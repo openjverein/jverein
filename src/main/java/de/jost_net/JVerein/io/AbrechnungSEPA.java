@@ -74,6 +74,7 @@ import de.jost_net.JVerein.server.MitgliedUtils;
 import de.jost_net.JVerein.util.AbrechnungslaufUtil;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
+import de.jost_net.JVerein.util.SepaZeichensatz;
 import de.jost_net.JVerein.util.SplitbuchungUtil;
 import de.jost_net.JVerein.util.StringTool;
 import de.willuhn.datasource.pseudo.PseudoIterator;
@@ -398,8 +399,8 @@ public class AbrechnungSEPA extends SEPASupport
       }
 
       gesamtsumme = gesamtsumme.add(summe);
-      String zweck = de.jost_net.OBanToo.StringLatin.Zeichen
-          .convert(String.join(", ", verwendungszwecke).toUpperCase());
+      String zweck = SepaZeichensatz
+          .konvertieren(String.join(", ", verwendungszwecke).toUpperCase());
       if (zweck.length() > 140)
       {
         zweck = zweck.substring(0, 137) + "...";
