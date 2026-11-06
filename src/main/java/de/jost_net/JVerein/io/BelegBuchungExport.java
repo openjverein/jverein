@@ -4,7 +4,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.net.MalformedURLException;
 import java.rmi.RemoteException;
 import java.nio.charset.Charset;
@@ -32,10 +31,11 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfImportedPage;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfWriter;
-import com.itextpdf.text.pdf.PdfPageEventHelper;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.control.BuchungsControl;
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.gui.view.BuchungListeView;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Beleg;
@@ -50,21 +50,14 @@ import de.willuhn.util.ProgressMonitor;
 
 public class BelegBuchungExport implements Exporter
 {
-  private static final float MARGIN = 30;
 
-  private static final float HEADER_HEIGHT = 75;
-
-  private static final float SPACING = 15;
-
-  private static final String VEREINSNAME = "Vereinsname e. V.";
+  private static final float MIN_HEIGHT = 80;
 
   private final List<PdfReader> pdfReaders = new ArrayList<>();
 
-  private Beleg aktuellerBeleg;
+  private String title;
 
-  private Font kopfFont;
-
-  private Font kopfRotFont;
+  private BigDecimal summeBetrag;
 
   @Override
   public String getName()
@@ -76,7 +69,9 @@ public class BelegBuchungExport implements Exporter
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
     if (objectType != BuchungListeView.class)
+    {
       return null;
+    }
 
     IOFormat f = new IOFormat()
     {
@@ -103,11 +98,10 @@ public class BelegBuchungExport implements Exporter
   {
     pdfReaders.clear();
 
+    // TODO auf andere Weise die Liste holen
     final Object[][] obs = new Object[1][];
-
     GUI.startSync(() -> {
       BuchungsControl control = (BuchungsControl) os[0];
-
       try
       {
         obs[0] = control.getTablePart().getItems().toArray();
@@ -117,334 +111,290 @@ public class BelegBuchungExport implements Exporter
         e.printStackTrace();
       }
     });
-
     Object[] objects = obs[0];
 
     if (file.isDirectory())
-      throw new ApplicationException("Das Exportziel ist ein Verzeichnis.");
+    {
+      throw new ApplicationException("Datei ist ein Verzeichnis");
+    }
 
     if (objects == null || objects.length == 0)
+    {
       throw new ApplicationException("Keine Buchungen vorhanden.");
+    }
 
     Map<Beleg, List<Buchung>> belegMap = new HashMap<>();
+    List<Buchung> buchungOhneBeleg = new ArrayList<>();
 
     for (Object o : objects)
     {
       if (o instanceof Buchung buchung)
       {
         DBIterator<Beleg> it = buchung.getBelegList();
-
+        if (!it.hasNext())
+        {
+          buchungOhneBeleg.add(buchung);
+        }
         while (it.hasNext())
         {
           Beleg beleg = findBeleg(belegMap, it.next());
-
           belegMap.computeIfAbsent(beleg, k -> new ArrayList<>()).add(buchung);
         }
       }
     }
 
     if (belegMap.isEmpty())
+    {
       throw new ApplicationException(
           "Keine Belege zu den Buchungen vorhanden.");
+    }
 
-    Document doc = new Document(PageSize.A4, MARGIN, MARGIN, HEADER_HEIGHT,
-        MARGIN);
-
+    Document doc = new Document(
+        params.getQuerformat() ? PageSize.A4.rotate() : PageSize.A4,
+        params.getLinks(), params.getRechts(), params.getOben(),
+        params.getUnten());
     PdfWriter writer = PdfWriter.getInstance(doc, new FileOutputStream(file));
-
-    Font normalFont = new Font(params.getFontHeader().getFamily(), 8,
-        Font.NORMAL, BaseColor.BLACK);
-
-    Font smallFont = new Font(params.getFontHeader().getFamily(), 7,
-        Font.NORMAL, BaseColor.BLACK);
-
-    Font redFont = new Font(params.getFontHeader().getFamily(), 9, Font.BOLD,
-        BaseColor.RED);
-
-    Font titleFont = new Font(params.getFontHeader().getFamily(), 14, Font.BOLD,
-        BaseColor.RED);
-
-    kopfFont = normalFont;
-    kopfRotFont = redFont;
-
     doc.open();
 
-    int i = 0;
+    title = (String) Einstellungen.getEinstellung(Property.NAME);
 
+    int i = 0;
     for (Entry<Beleg, List<Buchung>> entry : belegMap.entrySet())
     {
       Beleg beleg = entry.getKey();
-      List<Buchung> buchungen = entry.getValue();
-
-      aktuellerBeleg = beleg;
 
       if (i > 0)
+      {
         doc.newPage();
-
-      Paragraph verein = new Paragraph(VEREINSNAME, titleFont);
-
-      verein.setAlignment(Element.ALIGN_CENTER);
-      verein.setSpacingAfter(4);
-      doc.add(verein);
-
-      Paragraph titel = new Paragraph("BUCHUNGSNACHWEIS", redFont);
-
-      titel.setAlignment(Element.ALIGN_CENTER);
-      titel.setSpacingAfter(10);
-      doc.add(titel);
-
-      PdfPTable kopf = new PdfPTable(2);
-      kopf.setWidthPercentage(100);
-      kopf.setWidths(new float[] { 1, 1 });
-      kopf.setSpacingAfter(10);
-
-      kopf.addCell(createCell("Belegnummer: " + getBelegnummer(beleg),
-          normalFont, Element.ALIGN_LEFT));
-
-      kopf.addCell(createCell("Belegdatum: " + getBelegdatum(beleg), normalFont,
-          Element.ALIGN_LEFT));
-
-      doc.add(kopf);
-
-      PdfPTable table = new PdfPTable(7);
-
-      table.setWidthPercentage(100);
-
-      table.setWidths(new float[] { 1.5f, 3.0f, 2.5f, 1.5f, 1.2f, 1.8f, 1.5f });
-
-      table.setHeaderRows(1);
-      table.setSplitRows(true);
-      table.setSplitLate(false);
-
-      String[] headers = { "Datum", "Text", "Name", "Betrag", "Steuersatz",
-          "Steuerbetrag", "Konto" };
-
-      for (String header : headers)
-      {
-        PdfPCell cell = createCell(header, redFont, Element.ALIGN_CENTER);
-
-        cell.setBackgroundColor(new BaseColor(245, 245, 245));
-
-        table.addCell(cell);
       }
+      addBuchung(doc, writer, params, beleg, entry.getValue());
 
-      BigDecimal summeBetrag = BigDecimal.ZERO;
-      BigDecimal summeSteuer = BigDecimal.ZERO;
-
-      for (Buchung buchung : buchungen)
-      {
-        BigDecimal betrag = buchung.getBetrag();
-
-        if (betrag == null)
-          betrag = BigDecimal.ZERO;
-
-        BigDecimal steuerbetrag = getSteuerbetrag(buchung);
-
-        summeBetrag = summeBetrag.add(betrag);
-        summeSteuer = summeSteuer.add(steuerbetrag);
-
-        table.addCell(createCell(buchung.getDatum() != null
-            ? new JVDateFormatTTMMJJJJ().format(buchung.getDatum())
-            : "", smallFont, Element.ALIGN_LEFT));
-
-        table.addCell(
-            createCell(buchung.getZweck(), smallFont, Element.ALIGN_LEFT));
-
-        table.addCell(
-            createCell(buchung.getName(), smallFont, Element.ALIGN_LEFT));
-
-        table.addCell(createCell(Einstellungen.BIGDECIMALFORMAT.format(betrag),
-            smallFont, Element.ALIGN_RIGHT));
-
-        String steuersatz = "";
-
-        if (buchung.getSteuer() != null)
-        {
-          steuersatz = Einstellungen.BIGDECIMALFORMAT
-              .format(buchung.getSteuer().getSatz()) + " %";
-        }
-
-        table.addCell(createCell(steuersatz, smallFont, Element.ALIGN_RIGHT));
-
-        table.addCell(
-            createCell(Einstellungen.BIGDECIMALFORMAT.format(steuerbetrag),
-                smallFont, Element.ALIGN_RIGHT));
-
-        table.addCell(
-            createCell(getKonto(buchung), smallFont, Element.ALIGN_LEFT));
-      }
-
-      PdfPCell sumLabel = createCell("Summen", redFont, Element.ALIGN_RIGHT);
-
-      sumLabel.setColspan(3);
-      sumLabel.setBackgroundColor(new BaseColor(245, 245, 245));
-
-      table.addCell(sumLabel);
-
-      table.addCell(
-          createCell(Einstellungen.BIGDECIMALFORMAT.format(summeBetrag),
-              redFont, Element.ALIGN_RIGHT));
-
-      table.addCell(createCell("", redFont, Element.ALIGN_RIGHT));
-
-      table.addCell(
-          createCell(Einstellungen.BIGDECIMALFORMAT.format(summeSteuer),
-              redFont, Element.ALIGN_RIGHT));
-
-      table.addCell(createCell("", redFont, Element.ALIGN_LEFT));
-
-      doc.add(table);
-
-      addBeleg(doc, writer, beleg, normalFont, redFont);
+      addBeleg(doc, params, writer, beleg);
 
       monitor.setPercentComplete(++i * 100 / belegMap.size());
     }
-
+    if (!buchungOhneBeleg.isEmpty())
+    {
+      doc.newPage();
+      addBuchung(doc, writer, params, null, buchungOhneBeleg);
+    }
     doc.close();
 
     for (PdfReader reader : pdfReaders)
     {
       reader.close();
     }
-
     pdfReaders.clear();
-  }// ===============================================
-   // Belegformat erkennen
-   // ===============================================
+  }
 
-  private void addBeleg(Document doc, PdfWriter writer, Beleg beleg,
-      Font normalFont, Font redFont)
-      throws ApplicationException, IOException, DocumentException
+  private void addBuchung(Document doc, PdfWriter writer,
+      ExportLayoutParam params, Beleg beleg, List<Buchung> buchungen)
+      throws DocumentException, RemoteException
   {
-    File file = beleg.getFile();
+    addBelegKopf(doc, writer, params, beleg, 0, 0);
 
-    if (file == null || !file.isFile() || !file.canRead())
+    PdfPTable table = new PdfPTable(9);
+    table.setWidthPercentage(100);
+    table.setWidths(
+        new float[] { 1.5f, 3.0f, 2.5f, 1.5f, 1.2f, 1.8f, 1.5f, 1.5f, 1.5f });
+    table.setHeaderRows(1);
+
+    String[] headers = { "Datum", "Text", "Name", "Betrag", "Steuersatz",
+        "Netto", "Konto", "Buchungsart", "Buchungsklasse" };
+    for (String header : headers)
     {
-      throw new ApplicationException(
-          "Belegdatei nicht vorhanden oder nicht lesbar.");
+      PdfPCell cell = createCell(header, params.getFontHeader(),
+          Element.ALIGN_CENTER);
+      cell.setBackgroundColor(params.getColorHeader());
+      table.addCell(cell);
     }
 
-    String name = file.getName().toLowerCase();
+    summeBetrag = BigDecimal.ZERO;
+    BigDecimal summeNetto = BigDecimal.ZERO;
 
-    if (name.endsWith(".pdf"))
+    for (Buchung buchung : buchungen)
     {
-      addPdfBeleg(doc, writer, beleg, file);
+      BigDecimal betrag = buchung.getBetrag();
+
+      if (betrag == null)
+        betrag = BigDecimal.ZERO;
+
+      summeBetrag = summeBetrag.add(betrag);
+      summeNetto = summeNetto.add(buchung.getNetto());
+
+      table.addCell(createCell(buchung.getDatum() != null
+          ? new JVDateFormatTTMMJJJJ().format(buchung.getDatum())
+          : "", params.getFontNormal(), Element.ALIGN_LEFT));
+
+      table.addCell(createCell(buchung.getZweck(), params.getFontNormal(),
+          Element.ALIGN_LEFT));
+
+      table.addCell(createCell(buchung.getName(), params.getFontNormal(),
+          Element.ALIGN_LEFT));
+
+      table.addCell(createCell(Einstellungen.BIGDECIMALFORMAT.format(betrag),
+          params.getFontNormal(), Element.ALIGN_RIGHT));
+
+      String steuersatz = "";
+      if (buchung.getSteuer() != null)
+      {
+        steuersatz = Einstellungen.BIGDECIMALFORMAT
+            .format(buchung.getSteuer().getSatz()) + " %";
+      }
+      table.addCell(
+          createCell(steuersatz, params.getFontNormal(), Element.ALIGN_RIGHT));
+
+      table.addCell(
+          createCell(Einstellungen.BIGDECIMALFORMAT.format(buchung.getNetto()),
+              params.getFontNormal(), Element.ALIGN_RIGHT));
+
+      table.addCell(createCell(buchung.getKonto().getNummer(),
+          params.getFontNormal(), Element.ALIGN_LEFT));
+
+      table.addCell(createCell(buchung.getBuchungsart().getBezeichnung(),
+          params.getFontNormal(), Element.ALIGN_LEFT));
+
+      table.addCell(createCell(buchung.getBuchungsklasse().getBezeichnung(),
+          params.getFontNormal(), Element.ALIGN_LEFT));
     }
-    else if (name.endsWith(".jpg") || name.endsWith(".jpeg")
-        || name.endsWith(".png"))
+
+    PdfPCell sumLabel = createCell("Summen", params.getFontFett(),
+        Element.ALIGN_RIGHT);
+
+    sumLabel.setColspan(3);
+    sumLabel.setBackgroundColor(params.getColorTable());
+    table.addCell(sumLabel);
+
+    table.addCell(createCell(Einstellungen.BIGDECIMALFORMAT.format(summeBetrag),
+        params.getFontFett(), Element.ALIGN_RIGHT, params.getColorTable()));
+
+    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_RIGHT,
+        params.getColorTable()));
+
+    table.addCell(createCell(Einstellungen.BIGDECIMALFORMAT.format(summeNetto),
+        params.getFontFett(), Element.ALIGN_RIGHT, params.getColorTable()));
+
+    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_LEFT,
+        params.getColorTable()));
+    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_LEFT,
+        params.getColorTable()));
+    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_LEFT,
+        params.getColorTable()));
+
+    doc.add(table);
+  }
+
+  private void addBeleg(Document doc, ExportLayoutParam params,
+      PdfWriter writer, Beleg beleg) throws IOException, DocumentException
+  {
+    try
     {
-      addBildBeleg(doc, writer, beleg, file);
+      File file = beleg.getFile();
+
+      if (writer.getVerticalPosition(true) - params.getUnten() < MIN_HEIGHT)
+      {
+        doc.newPage();
+        addBelegKopf(doc, writer, params, beleg, 0, 0);
+      }
+
+      String mimeType = Files.probeContentType(file.toPath());
+
+      if ("application/pdf".equals(mimeType))
+      {
+        addPdfBeleg(doc, params, writer, beleg, file);
+      }
+      else if ("image/jpeg".equals(mimeType) || "image/png".equals(mimeType))
+      {
+        addBildBeleg(doc, writer, params, beleg, file);
+      }
+      else if ("text/plain".equals(mimeType))
+      {
+        addTextBeleg(doc, beleg, file, params.getFontNormal());
+      }
+      else
+      {
+        addFehlertext(doc, writer, params,
+            "Nicht unterstütztes Belegformat: " + mimeType);
+      }
     }
-    else if (name.endsWith(".txt"))
+    catch (ApplicationException e)
     {
-      addTextBeleg(doc, writer, beleg, file, normalFont);
-    }
-    else
-    {
-      throw new ApplicationException(
-          "Nicht unterstütztes Belegformat: " + name);
+      addFehlertext(doc, writer, params, e.getMessage());
     }
   }
 
-  // ===============================================
-  // PDF-Beleg
-  // ===============================================
+  private void addFehlertext(Document doc, PdfWriter writer,
+      ExportLayoutParam params, String text) throws DocumentException
+  {
+    Font font = new Font(params.getFontNormal());
+    font.setSize(20);
 
-  private void addPdfBeleg(Document doc, PdfWriter writer, Beleg beleg,
-      File file) throws IOException, DocumentException
+    Paragraph paragraph = new Paragraph(text, font);
+    paragraph.setAlignment(Element.ALIGN_CENTER);
+    paragraph.setSpacingBefore(20);
+    doc.add(paragraph);
+  }
+
+  private void addPdfBeleg(Document doc, ExportLayoutParam params,
+      PdfWriter writer, Beleg beleg, File file)
+      throws IOException, DocumentException
   {
     PdfReader reader = new PdfReader(file.getAbsolutePath());
-
-    // Reader muss bis zum Schließen des Dokuments
-    // geöffnet bleiben.
+    // Reader muss bis zum Schließen des Dokuments geöffnet bleiben.
     pdfReaders.add(reader);
 
     for (int p = 1; p <= reader.getNumberOfPages(); p++)
     {
-      PdfImportedPage page = writer.getImportedPage(reader, p);
-
-      boolean firstPage = p == 1;
-
-      float availableHeight;
-
-      if (firstPage)
-      {
-        availableHeight = writer.getVerticalPosition(true) - MARGIN - SPACING;
-
-        if (availableHeight < 80)
-        {
-          doc.newPage();
-          addBelegKopf(writer, beleg);
-
-          availableHeight = PageSize.A4.getHeight() - HEADER_HEIGHT - MARGIN;
-        }
-      }
-      else
+      if (p > 1)
       {
         doc.newPage();
-        addBelegKopf(writer, beleg);
-
-        availableHeight = PageSize.A4.getHeight() - HEADER_HEIGHT - MARGIN;
+        addBelegKopf(doc, writer, params, beleg, p, reader.getNumberOfPages());
       }
 
-      float availableWidth = PageSize.A4.getWidth() - 2 * MARGIN;
+      float availableHeight = writer.getVerticalPosition(true)
+          - params.getUnten();
+      float availableWidth = doc.getPageSize().getWidth() - params.getLinks()
+          - params.getRechts();
 
+      PdfImportedPage page = writer.getImportedPage(reader, p);
       float scale = Math.min(availableWidth / page.getWidth(),
           availableHeight / page.getHeight());
 
-      float width = page.getWidth() * scale;
-      float height = page.getHeight() * scale;
-
-      float x = (PageSize.A4.getWidth() - width) / 2;
-      float y = MARGIN;
+      float x = (availableWidth - page.getWidth() * scale) / 2
+          + params.getLinks();
+      float y = (availableHeight - page.getHeight() * scale) / 2
+          + params.getUnten();
 
       writer.getDirectContent().addTemplate(page, scale, 0, 0, scale, x, y);
     }
   }
 
-  // ===============================================
-  // Bildbeleg
-  // ===============================================
-
-  private void addBildBeleg(Document doc, PdfWriter writer, Beleg beleg,
-      File file) throws MalformedURLException, IOException, DocumentException
+  private void addBildBeleg(Document doc, PdfWriter writer,
+      ExportLayoutParam params, Beleg beleg, File file)
+      throws MalformedURLException, IOException, DocumentException
   {
     Image image = Image.getInstance(file.getAbsolutePath());
 
-    float availableHeight = writer.getVerticalPosition(true) - MARGIN - SPACING;
-
-    if (availableHeight < 80)
-    {
-      doc.newPage();
-      addBelegKopf(writer, beleg);
-
-      availableHeight = PageSize.A4.getHeight() - HEADER_HEIGHT - MARGIN;
-    }
-
-    float availableWidth = PageSize.A4.getWidth() - 2 * MARGIN;
-
+    float availableHeight = writer.getVerticalPosition(true)
+        - params.getUnten();
+    float availableWidth = doc.getPageSize().getWidth() - params.getLinks()
+        - params.getRechts();
     image.scaleToFit(availableWidth, availableHeight);
 
-    float x = (PageSize.A4.getWidth() - image.getScaledWidth()) / 2;
-
-    float y = MARGIN;
+    float x = (availableWidth - image.getScaledWidth()) / 2 + params.getLinks();
+    float y = (availableHeight - image.getScaledHeight()) / 2
+        + params.getUnten();
 
     image.setAbsolutePosition(x, y);
 
     writer.getDirectContent().addImage(image);
   }
 
-  // ===============================================
-  // TXT-Beleg
-  // ===============================================
-
-  private void addTextBeleg(Document doc, PdfWriter writer, Beleg beleg,
-      File file, Font normalFont) throws IOException, DocumentException
+  private void addTextBeleg(Document doc, Beleg beleg, File file, Font font)
+      throws IOException, DocumentException
   {
     byte[] bytes = Files.readAllBytes(file.toPath());
-
     String text = new String(bytes, StandardCharsets.UTF_8);
-
     if (text.indexOf('\uFFFD') >= 0)
     {
       text = new String(bytes, Charset.forName("windows-1252"));
@@ -456,138 +406,79 @@ public class BelegBuchungExport implements Exporter
       text = text.substring(1);
     }
 
-    // Einheitliche Zeilenumbrüche
-    text = text.replace("\r\n", "\n");
-    text = text.replace('\r', '\n');
-
-    // Formfeed als expliziten Seitenumbruch behandeln
-    String[] sections = text.split("\f", -1);
-
-    for (int i = 0; i < sections.length; i++)
-    {
-      if (i > 0)
-      {
-        doc.newPage();
-        addBelegKopf(writer, beleg);
-      }
-
-      Paragraph paragraph = new Paragraph(sections[i], normalFont);
-
-      paragraph.setLeading(11);
-      paragraph.setAlignment(Element.ALIGN_LEFT);
-      paragraph.setSpacingBefore(5);
-      paragraph.setSpacingAfter(5);
-
-      doc.add(paragraph);
-    }
+    Paragraph paragraph = new Paragraph(
+        text.replace("\r\n", "\n").replace('\r', '\n'), font);
+    paragraph.setLeading(11);
+    paragraph.setAlignment(Element.ALIGN_LEFT);
+    paragraph.setSpacingBefore(5);
+    paragraph.setSpacingAfter(5);
+    doc.add(paragraph);
   }
 
-  // ===============================================
-  // Wiederholter Belegkopf
-  // ===============================================
-
-  private void addBelegKopf(PdfWriter writer, Beleg beleg)
+  private void addBelegKopf(Document doc, PdfWriter writer,
+      ExportLayoutParam params, Beleg beleg, int seite, int seitenGes)
       throws DocumentException, RemoteException
   {
-    PdfContentByte cb = writer.getDirectContent();
-
-    ColumnText ct = new ColumnText(cb);
-
-    Paragraph verein = new Paragraph(VEREINSNAME, kopfRotFont);
-
+    Paragraph verein = new Paragraph(title, params.getFontHeader());
     verein.setAlignment(Element.ALIGN_CENTER);
     verein.setSpacingAfter(3);
+    doc.add(verein);
 
-    Paragraph info = new Paragraph("Belegnummer: " + getBelegnummer(beleg)
-        + "     Belegdatum: " + getBelegdatum(beleg), kopfFont);
+    StringBuilder sb = new StringBuilder();
+    if (beleg != null)
+    {
+      sb.append("Belegnummer: ");
+      sb.append(beleg.getBelegnummer());
+      sb.append("     Belegdatum: ");
+      sb.append(new JVDateFormatTTMMJJJJ().format(beleg.getDatum()));
+    }
+    else
+    {
+      sb.append("Buchungen ohne Beleg");
+    }
+    if (seitenGes > 0)
+    {
+      if (summeBetrag != null && summeBetrag.signum() != 0)
+      {
+        sb.append("    Summe: ");
+        sb.append(Einstellungen.BIGDECIMALFORMAT.format(summeBetrag));
+      }
 
+      sb.append("   Seite ");
+      sb.append(seite);
+      sb.append(" von ");
+      sb.append(seitenGes);
+    }
+
+    Paragraph info = new Paragraph(sb.toString(), params.getFontNormal());
     info.setAlignment(Element.ALIGN_CENTER);
+    info.setSpacingAfter(10);
+    doc.add(info);
 
-    ct.addElement(verein);
-    ct.addElement(info);
+    PdfContentByte cb = writer.getDirectContent();
 
-    ct.setSimpleColumn(MARGIN, PageSize.A4.getHeight() - HEADER_HEIGHT,
-        PageSize.A4.getWidth() - MARGIN, PageSize.A4.getHeight() - 10);
-
-    ct.go();
-
-    cb.setColorStroke(BaseColor.RED);
     cb.setLineWidth(0.5f);
-
-    cb.moveTo(MARGIN, PageSize.A4.getHeight() - HEADER_HEIGHT);
-
-    cb.lineTo(PageSize.A4.getWidth() - MARGIN,
-        PageSize.A4.getHeight() - HEADER_HEIGHT);
-
+    cb.moveTo(params.getLinks(), writer.getVerticalPosition(true));
+    cb.lineTo(doc.getPageSize().getWidth() - params.getRechts(),
+        writer.getVerticalPosition(true));
     cb.stroke();
   }
-  // ===============================================
-  // Tabellenzelle
-  // ===============================================
 
   private PdfPCell createCell(String value, Font font, int alignment)
   {
-    PdfPCell cell = new PdfPCell(new Phrase(value != null ? value : "", font));
+    return createCell(value, font, alignment, null);
+  }
 
+  private PdfPCell createCell(String value, Font font, int alignment,
+      BaseColor bg)
+  {
+    PdfPCell cell = new PdfPCell(new Phrase(value != null ? value : "", font));
+    cell.setBackgroundColor(bg);
     cell.setHorizontalAlignment(alignment);
     cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-    cell.setPadding(4);
     cell.setBorderColor(BaseColor.LIGHT_GRAY);
-
     return cell;
   }
-
-  // ===============================================
-  // Steuerbetrag berechnen
-  // ===============================================
-
-  private BigDecimal getSteuerbetrag(Buchung buchung) throws RemoteException
-  {
-    if (buchung.getSteuer() == null || buchung.getBetrag() == null)
-      return BigDecimal.ZERO;
-
-    BigDecimal satz = buchung.getSteuer().getSatz();
-
-    if (satz == null)
-      return BigDecimal.ZERO;
-
-    return buchung.getBetrag().multiply(satz).divide(new BigDecimal("100"), 2,
-        RoundingMode.HALF_UP);
-  }
-
-  // ===============================================
-  // Belegnummer
-  // An deine JVerein-Version anpassen
-  // ===============================================
-
-  private String getBelegnummer(Beleg beleg) throws RemoteException
-  {
-    return "";
-  }
-
-  // ===============================================
-  // Belegdatum
-  // An deine JVerein-Version anpassen
-  // ===============================================
-
-  private String getBelegdatum(Beleg beleg) throws RemoteException
-  {
-    return "";
-  }
-
-  // ===============================================
-  // Buchungskonto
-  // An deine JVerein-Version anpassen
-  // ===============================================
-
-  private String getKonto(Buchung buchung) throws RemoteException
-  {
-    return "";
-  }
-
-  // ===============================================
-  // Belegvergleich
-  // ===============================================
 
   private Beleg findBeleg(Map<Beleg, ?> map, Beleg beleg) throws RemoteException
   {
@@ -596,13 +487,8 @@ public class BelegBuchungExport implements Exporter
       if (BeanUtil.equals(b, beleg))
         return b;
     }
-
     return beleg;
   }
-
-  // ===============================================
-  // Dateiname
-  // ===============================================
 
   @Override
   public String getDateiname(Object object)
@@ -610,14 +496,10 @@ public class BelegBuchungExport implements Exporter
     return VorlageUtil.getName(VorlageTyp.BELEG_BUCHUNGEN_DATEINAME, null);
   }
 
-  // ===============================================
-  // Exportdialog
-  // ===============================================
-
   @Override
   public int getExportDialogOptions()
   {
-    return 0;
+    return AbstractPartExportDialog.OPTION_FILTER_PARAMS;
   }
 
 }
