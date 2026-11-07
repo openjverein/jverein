@@ -10,24 +10,17 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
-import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
 import com.itextpdf.text.Image;
-import com.itextpdf.text.PageSize;
 import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.Phrase;
-import com.itextpdf.text.pdf.ColumnText;
-import com.itextpdf.text.pdf.PdfContentByte;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfImportedPage;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfWriter;
@@ -37,6 +30,7 @@ import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.gui.view.BuchungListeView;
+import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -54,8 +48,6 @@ public class BelegBuchungExport implements Exporter
   private static final float MIN_HEIGHT = 80;
 
   private final List<PdfReader> pdfReaders = new ArrayList<>();
-
-  private String title;
 
   private BigDecimal summeBetrag;
 
@@ -123,7 +115,7 @@ public class BelegBuchungExport implements Exporter
       throw new ApplicationException("Keine Buchungen vorhanden.");
     }
 
-    Map<Beleg, List<Buchung>> belegMap = new HashMap<>();
+    Map<Beleg, List<Buchung>> belegMap = new LinkedHashMap<>();
     List<Buchung> buchungOhneBeleg = new ArrayList<>();
 
     for (Object o : objects)
@@ -131,7 +123,8 @@ public class BelegBuchungExport implements Exporter
       if (o instanceof Buchung buchung)
       {
         DBIterator<Beleg> it = buchung.getBelegList();
-        if (!it.hasNext())
+        if (!it.hasNext() && (buchung.getSplitTyp() == null
+            || buchung.getSplitTyp() == SplitbuchungTyp.SPLIT))
         {
           buchungOhneBeleg.add(buchung);
         }
@@ -149,91 +142,69 @@ public class BelegBuchungExport implements Exporter
           "Keine Belege zu den Buchungen vorhanden.");
     }
 
-    Document doc = new Document(
-        params.getQuerformat() ? PageSize.A4.rotate() : PageSize.A4,
-        params.getLinks(), params.getRechts(), params.getOben(),
-        params.getUnten());
-    PdfWriter writer = PdfWriter.getInstance(doc, new FileOutputStream(file));
-    doc.open();
-
-    title = (String) Einstellungen.getEinstellung(Property.NAME);
-
-    int i = 0;
-    for (Entry<Beleg, List<Buchung>> entry : belegMap.entrySet())
+    try (Reporter reporter = new Reporter(new FileOutputStream(file), params))
     {
-      Beleg beleg = entry.getKey();
-
-      if (i > 0)
+      int i = 0;
+      for (Entry<Beleg, List<Buchung>> entry : belegMap.entrySet())
       {
-        doc.newPage();
+        Beleg beleg = entry.getKey();
+
+        if (i > 0)
+        {
+          reporter.newPage();
+        }
+        addBuchung(reporter, params, beleg, entry.getValue());
+
+        addBeleg(reporter, params, beleg);
+
+        monitor.setPercentComplete(++i * 100 / belegMap.size());
       }
-      addBuchung(doc, writer, params, beleg, entry.getValue());
-
-      addBeleg(doc, params, writer, beleg);
-
-      monitor.setPercentComplete(++i * 100 / belegMap.size());
+      if (!buchungOhneBeleg.isEmpty())
+      {
+        reporter.newPage();
+        addBuchung(reporter, params, null, buchungOhneBeleg);
+      }
     }
-    if (!buchungOhneBeleg.isEmpty())
+    finally
     {
-      doc.newPage();
-      addBuchung(doc, writer, params, null, buchungOhneBeleg);
+      for (PdfReader reader : pdfReaders)
+      {
+        reader.close();
+      }
+      pdfReaders.clear();
     }
-    doc.close();
-
-    for (PdfReader reader : pdfReaders)
-    {
-      reader.close();
-    }
-    pdfReaders.clear();
   }
 
-  private void addBuchung(Document doc, PdfWriter writer,
-      ExportLayoutParam params, Beleg beleg, List<Buchung> buchungen)
+  private void addBuchung(Reporter reporter, ExportLayoutParam params,
+      Beleg beleg, List<Buchung> buchungen)
       throws DocumentException, RemoteException
   {
-    addBelegKopf(doc, writer, params, beleg, 0, 0);
-
-    PdfPTable table = new PdfPTable(9);
-    table.setWidthPercentage(100);
-    table.setWidths(
-        new float[] { 1.5f, 3.0f, 2.5f, 1.5f, 1.2f, 1.8f, 1.5f, 1.5f, 1.5f });
-    table.setHeaderRows(1);
-
-    String[] headers = { "Datum", "Text", "Name", "Betrag", "Steuersatz",
-        "Netto", "Konto", "Buchungsart", "Buchungsklasse" };
-    for (String header : headers)
-    {
-      PdfPCell cell = createCell(header, params.getFontHeader(),
-          Element.ALIGN_CENTER);
-      cell.setBackgroundColor(params.getColorHeader());
-      table.addCell(cell);
-    }
+    addBelegKopf(reporter, params, beleg, 0, 0);
+    addBuchungHeader(reporter, params);
 
     summeBetrag = BigDecimal.ZERO;
     BigDecimal summeNetto = BigDecimal.ZERO;
 
     for (Buchung buchung : buchungen)
     {
-      BigDecimal betrag = buchung.getBetrag();
-
-      if (betrag == null)
-        betrag = BigDecimal.ZERO;
+      BigDecimal betrag = buchung.getBetrag() != null ? buchung.getBetrag()
+          : BigDecimal.ZERO;
+      BigDecimal netto = buchung.getNetto() != null ? buchung.getNetto()
+          : BigDecimal.ZERO;
 
       summeBetrag = summeBetrag.add(betrag);
-      summeNetto = summeNetto.add(buchung.getNetto());
+      summeNetto = summeNetto.add(netto);
 
-      table.addCell(createCell(buchung.getDatum() != null
-          ? new JVDateFormatTTMMJJJJ().format(buchung.getDatum())
-          : "", params.getFontNormal(), Element.ALIGN_LEFT));
+      reporter.addColumn(buchung.getDatum(), Element.ALIGN_LEFT,
+          params.getFontNormal());
 
-      table.addCell(createCell(buchung.getZweck(), params.getFontNormal(),
-          Element.ALIGN_LEFT));
+      reporter.addColumn(buchung.getZweck(), Element.ALIGN_LEFT,
+          params.getFontNormal());
 
-      table.addCell(createCell(buchung.getName(), params.getFontNormal(),
-          Element.ALIGN_LEFT));
+      reporter.addColumn(buchung.getName(), Element.ALIGN_LEFT,
+          params.getFontNormal());
 
-      table.addCell(createCell(Einstellungen.BIGDECIMALFORMAT.format(betrag),
-          params.getFontNormal(), Element.ALIGN_RIGHT));
+      reporter.addColumn(betrag, null, params.getFontNormal(), false);
 
       String steuersatz = "";
       if (buchung.getSteuer() != null)
@@ -241,67 +212,84 @@ public class BelegBuchungExport implements Exporter
         steuersatz = Einstellungen.BIGDECIMALFORMAT
             .format(buchung.getSteuer().getSatz()) + " %";
       }
-      table.addCell(
-          createCell(steuersatz, params.getFontNormal(), Element.ALIGN_RIGHT));
 
-      table.addCell(
-          createCell(Einstellungen.BIGDECIMALFORMAT.format(buchung.getNetto()),
-              params.getFontNormal(), Element.ALIGN_RIGHT));
+      reporter.addColumn(steuersatz, Element.ALIGN_RIGHT,
+          params.getFontNormal());
 
-      table.addCell(createCell(buchung.getKonto().getNummer(),
-          params.getFontNormal(), Element.ALIGN_LEFT));
+      reporter.addColumn(netto, null, params.getFontNormal(), false);
 
-      table.addCell(createCell(buchung.getBuchungsart().getBezeichnung(),
-          params.getFontNormal(), Element.ALIGN_LEFT));
+      reporter.addColumn(buchung.getKonto().getNummer(), Element.ALIGN_LEFT,
+          params.getFontNormal());
 
-      table.addCell(createCell(buchung.getBuchungsklasse().getBezeichnung(),
-          params.getFontNormal(), Element.ALIGN_LEFT));
+      reporter.addColumn(buchung.getBuchungsart().getBezeichnung(),
+          Element.ALIGN_LEFT, params.getFontNormal());
+
+      reporter.addColumn(buchung.getBuchungsklasse().getBezeichnung(),
+          Element.ALIGN_LEFT, params.getFontNormal());
     }
 
-    PdfPCell sumLabel = createCell("Summen", params.getFontFett(),
-        Element.ALIGN_RIGHT);
+    // Summenzeile
+    reporter.addColumn("Summen", Element.ALIGN_RIGHT, params.getColorTable(),
+        true, params.getFontFett(), 3);
 
-    sumLabel.setColspan(3);
-    sumLabel.setBackgroundColor(params.getColorTable());
-    table.addCell(sumLabel);
+    reporter.addColumn(summeBetrag, params.getColorTable(),
+        params.getFontFett(), false);
 
-    table.addCell(createCell(Einstellungen.BIGDECIMALFORMAT.format(summeBetrag),
-        params.getFontFett(), Element.ALIGN_RIGHT, params.getColorTable()));
+    reporter.addColumn("", Element.ALIGN_RIGHT, params.getColorTable(),
+        params.getFontFett());
 
-    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_RIGHT,
-        params.getColorTable()));
+    reporter.addColumn(summeNetto, params.getColorTable(), params.getFontFett(),
+        false);
 
-    table.addCell(createCell(Einstellungen.BIGDECIMALFORMAT.format(summeNetto),
-        params.getFontFett(), Element.ALIGN_RIGHT, params.getColorTable()));
+    reporter.addColumn("", Element.ALIGN_LEFT, params.getColorTable(),
+        params.getFontFett());
 
-    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_LEFT,
-        params.getColorTable()));
-    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_LEFT,
-        params.getColorTable()));
-    table.addCell(createCell("", params.getFontFett(), Element.ALIGN_LEFT,
-        params.getColorTable()));
+    reporter.addColumn("", Element.ALIGN_LEFT, params.getColorTable(),
+        params.getFontFett());
 
-    doc.add(table);
+    reporter.addColumn("", Element.ALIGN_LEFT, params.getColorTable(),
+        params.getFontFett());
+
+    reporter.closeTable();
   }
 
-  private void addBeleg(Document doc, ExportLayoutParam params,
-      PdfWriter writer, Beleg beleg) throws IOException, DocumentException
+  private void addBuchungHeader(Reporter reporter, ExportLayoutParam params)
+      throws DocumentException
+  {
+    String[] headers = { "Datum", "Text", "Name", "Betrag", "Steuersatz",
+        "Netto", "Konto", "Buchungsart", "Buchungsklasse" };
+
+    int[] widths = { 15, 30, 25, 15, 12, 18, 15, 15, 15 };
+
+    for (int i = 0; i < headers.length; i++)
+    {
+      reporter.addHeaderColumn(headers[i], Element.ALIGN_LEFT, widths[i],
+          params.getColorHeader(), params.getFontHeader());
+    }
+
+    reporter.createHeader(100f, Element.ALIGN_LEFT);
+  }
+
+  private void addBeleg(Reporter reporter, ExportLayoutParam params,
+      Beleg beleg) throws IOException, DocumentException
   {
     try
     {
       File file = beleg.getFile();
+      PdfWriter writer = reporter.getWriter();
+      Document doc = reporter.getDocument();
 
       if (writer.getVerticalPosition(true) - params.getUnten() < MIN_HEIGHT)
       {
-        doc.newPage();
-        addBelegKopf(doc, writer, params, beleg, 0, 0);
+        reporter.newPage();
+        addBelegKopf(reporter, params, beleg, 0, 0);
       }
 
       String mimeType = Files.probeContentType(file.toPath());
 
       if ("application/pdf".equals(mimeType))
       {
-        addPdfBeleg(doc, params, writer, beleg, file);
+        addPdfBeleg(reporter, params, beleg, file);
       }
       else if ("image/jpeg".equals(mimeType) || "image/png".equals(mimeType))
       {
@@ -313,18 +301,18 @@ public class BelegBuchungExport implements Exporter
       }
       else
       {
-        addFehlertext(doc, writer, params,
-            "Nicht unterstütztes Belegformat: " + mimeType);
+        addFehlertext(reporter, params, "Nicht unterstütztes Belegformat: "
+            + mimeType + "\n Datei: " + file.getName());
       }
     }
     catch (ApplicationException e)
     {
-      addFehlertext(doc, writer, params, e.getMessage());
+      addFehlertext(reporter, params, e.getMessage());
     }
   }
 
-  private void addFehlertext(Document doc, PdfWriter writer,
-      ExportLayoutParam params, String text) throws DocumentException
+  private void addFehlertext(Reporter reporter, ExportLayoutParam params,
+      String text) throws DocumentException
   {
     Font font = new Font(params.getFontNormal());
     font.setSize(20);
@@ -332,23 +320,24 @@ public class BelegBuchungExport implements Exporter
     Paragraph paragraph = new Paragraph(text, font);
     paragraph.setAlignment(Element.ALIGN_CENTER);
     paragraph.setSpacingBefore(20);
-    doc.add(paragraph);
+    reporter.add(paragraph);
   }
 
-  private void addPdfBeleg(Document doc, ExportLayoutParam params,
-      PdfWriter writer, Beleg beleg, File file)
-      throws IOException, DocumentException
+  private void addPdfBeleg(Reporter reporter, ExportLayoutParam params,
+      Beleg beleg, File file) throws IOException, DocumentException
   {
     PdfReader reader = new PdfReader(file.getAbsolutePath());
     // Reader muss bis zum Schließen des Dokuments geöffnet bleiben.
     pdfReaders.add(reader);
+    PdfWriter writer = reporter.getWriter();
+    Document doc = reporter.getDocument();
 
     for (int p = 1; p <= reader.getNumberOfPages(); p++)
     {
       if (p > 1)
       {
-        doc.newPage();
-        addBelegKopf(doc, writer, params, beleg, p, reader.getNumberOfPages());
+        reporter.newPage();
+        addBelegKopf(reporter, params, beleg, p, reader.getNumberOfPages());
       }
 
       float availableHeight = writer.getVerticalPosition(true)
@@ -415,16 +404,19 @@ public class BelegBuchungExport implements Exporter
     doc.add(paragraph);
   }
 
-  private void addBelegKopf(Document doc, PdfWriter writer,
-      ExportLayoutParam params, Beleg beleg, int seite, int seitenGes)
+  private void addBelegKopf(Reporter reporter, ExportLayoutParam params,
+      Beleg beleg, int seite, int seitenGes)
       throws DocumentException, RemoteException
   {
-    Paragraph verein = new Paragraph(title, params.getFontHeader());
-    verein.setAlignment(Element.ALIGN_CENTER);
-    verein.setSpacingAfter(3);
-    doc.add(verein);
+    String title = (String) Einstellungen.getEinstellung(Property.NAME);
+    Paragraph titel = new Paragraph(title, params.getFontHeader());
+    titel.setAlignment(Element.ALIGN_CENTER);
+    reporter.add(titel);
+
+    reporter.add(new Paragraph());
 
     StringBuilder sb = new StringBuilder();
+
     if (beleg != null)
     {
       sb.append("Belegnummer: ");
@@ -436,6 +428,7 @@ public class BelegBuchungExport implements Exporter
     {
       sb.append("Buchungen ohne Beleg");
     }
+
     if (seitenGes > 0)
     {
       if (summeBetrag != null && summeBetrag.signum() != 0)
@@ -453,31 +446,8 @@ public class BelegBuchungExport implements Exporter
     Paragraph info = new Paragraph(sb.toString(), params.getFontNormal());
     info.setAlignment(Element.ALIGN_CENTER);
     info.setSpacingAfter(10);
-    doc.add(info);
 
-    PdfContentByte cb = writer.getDirectContent();
-
-    cb.setLineWidth(0.5f);
-    cb.moveTo(params.getLinks(), writer.getVerticalPosition(true));
-    cb.lineTo(doc.getPageSize().getWidth() - params.getRechts(),
-        writer.getVerticalPosition(true));
-    cb.stroke();
-  }
-
-  private PdfPCell createCell(String value, Font font, int alignment)
-  {
-    return createCell(value, font, alignment, null);
-  }
-
-  private PdfPCell createCell(String value, Font font, int alignment,
-      BaseColor bg)
-  {
-    PdfPCell cell = new PdfPCell(new Phrase(value != null ? value : "", font));
-    cell.setBackgroundColor(bg);
-    cell.setHorizontalAlignment(alignment);
-    cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-    cell.setBorderColor(BaseColor.LIGHT_GRAY);
-    return cell;
+    reporter.add(info);
   }
 
   private Beleg findBeleg(Map<Beleg, ?> map, Beleg beleg) throws RemoteException
