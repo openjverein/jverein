@@ -16,7 +16,7 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.view;
 
-import de.jost_net.JVerein.JVereinPlugin;
+import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.control.EinstellungControl;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.SaveButton;
@@ -70,7 +70,7 @@ public class EinstellungenAnzeigeView extends AbstractView
     cont2.addHeadline("Sonstige Feature Auswahl");
     cont2.addLabelPair("Dokumentenspeicherung",
         control.getDokumentenspeicherung());
-    if (JVereinPlugin.isArchiveServiceActive())
+    if (Einstellungen.isArchiveServiceActive())
     {
       cont2.addLabelPair("Dokumente per Jameica Messaging speichern",
           control.getDokumentenspeicherungMessaging());

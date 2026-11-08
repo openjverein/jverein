@@ -20,7 +20,6 @@ package de.jost_net.JVerein.rmi;
 import java.rmi.RemoteException;
 
 import de.willuhn.datasource.rmi.DBService;
-import de.willuhn.jameica.plugin.Version;
 import de.willuhn.jameica.system.Settings;
 import de.willuhn.util.ApplicationException;
 
@@ -35,20 +34,6 @@ public interface JVereinDBService extends DBService
   public final static Settings SETTINGS = new Settings(JVereinDBService.class);
 
   /**
-   * Aktualisiert die Datenbank.
-   */
-  public void update(Version oldVersion, Version newVersion)
-      throws RemoteException;
-
-  /**
-   * Initialisiert/Erzeugt die Datenbank.
-   * 
-   * @throws RemoteException
-   *           Wenn beim Initialisieren ein Fehler auftrat.
-   */
-  public void install() throws RemoteException;
-
-  /**
    * Setze einen neuen Treiber, nur möglich, wenn nicht gestartet
    * 
    * @param driver
@@ -57,15 +42,13 @@ public interface JVereinDBService extends DBService
   public void setDriver(DBSupport driver) throws RemoteException;
 
   /**
-   * Checkt die Konsistenz der Datenbank.
+   * Installiert und updated die Datenbank.
    * 
    * @throws RemoteException
-   *           Wenn es beim Pruefen der Datenbank-Konsistenz zu einem Fehler
-   *           kam.
+   *           Wenn es beim Update der Datenbank zu einem Fehler kam.
    * @throws ApplicationException
-   *           wenn die Datenbank-Konsistenz nicht gewaehrleistet ist.
    */
-  public void checkConsistency() throws RemoteException, ApplicationException;
+  public void update() throws RemoteException, ApplicationException;
 
   /**
    * Fuehrt ein SQL-Update-Statement aus und gibt die anzahl geänderter Zeilen

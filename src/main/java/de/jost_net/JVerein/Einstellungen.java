@@ -45,6 +45,7 @@ import de.jost_net.JVerein.util.JVDecimalFormat;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.jameica.hbci.rmi.HBCIDBService;
+import de.willuhn.jameica.messaging.LookupService;
 import de.willuhn.jameica.security.Wallet;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Settings;
@@ -909,4 +910,21 @@ public class Einstellungen
         .getResources().getWorkPath();
   }
 
+  public static boolean isArchiveServiceActive() throws RemoteException
+  {
+    if (Application.getPluginLoader()
+        .getPlugin("de.willuhn.jameica.messaging.Plugin") != null)
+    {
+      Logger.info("Archiv-Plugin ist lokal installiert");
+      return true;
+    }
+    String uri = LookupService
+        .lookup("tcp:de.willuhn.jameica.messaging.Plugin.connector.tcp");
+    if (uri != null)
+    {
+      Logger.info("Archiv-Plugin im LAN gefunden: " + uri);
+      return true;
+    }
+    return false;
+  }
 }
