@@ -51,6 +51,19 @@ public class JVereinDBServiceImpl extends DBServiceImpl
         SETTINGS.getString("database.driver", DBSupportH2Impl.class.getName()));
   }
 
+  public JVereinDBServiceImpl(DBSupport driver) throws RemoteException
+  {
+    super();
+
+    if (driver == null)
+      throw new RemoteException("no driver given");
+
+    this.setClassloader(Application.getClassLoader());
+    this.setClassFinder(Application.getClassLoader().getClassFinder());
+
+    this.driver = driver;
+  }
+
   /**
    * Konstruktor mit expliziter Angabe des Treibers.
    * 
@@ -78,7 +91,7 @@ public class JVereinDBServiceImpl extends DBServiceImpl
     }
   }
 
-  public void setDriver(String driver) throws RemoteException
+  public void setDriver(DBSupport driver) throws RemoteException
   {
     if (isStarted())
     {
@@ -88,15 +101,8 @@ public class JVereinDBServiceImpl extends DBServiceImpl
     if (driver == null)
       throw new RemoteException("no driver given");
     Logger.info("loading database driver: " + driver);
-    try
-    {
-      Class<?> c = Application.getClassLoader().load(driver);
-      this.driver = (DBSupport) c.getConstructor().newInstance();
-    }
-    catch (Throwable t)
-    {
-      throw new RemoteException("unable to load database driver " + driver, t);
-    }
+
+    this.driver = driver;
   }
 
   @Override
@@ -223,12 +229,6 @@ public class JVereinDBServiceImpl extends DBServiceImpl
         }
       }
     }
-  }
-
-  @Override
-  public String getSQLTimestamp(String content) throws RemoteException
-  {
-    return this.driver.getSQLTimestamp(content);
   }
 
   @Override
