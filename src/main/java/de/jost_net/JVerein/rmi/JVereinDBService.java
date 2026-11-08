@@ -54,7 +54,7 @@ public interface JVereinDBService extends DBService
    * @param driver
    * @throws RemoteException
    */
-  public void setDriver(String driver) throws RemoteException;
+  public void setDriver(DBSupport driver) throws RemoteException;
 
   /**
    * Checkt die Konsistenz der Datenbank.
@@ -66,19 +66,6 @@ public interface JVereinDBService extends DBService
    *           wenn die Datenbank-Konsistenz nicht gewaehrleistet ist.
    */
   public void checkConsistency() throws RemoteException, ApplicationException;
-
-  /**
-   * Liefert den Namen der SQL-Funktion, mit der die Datenbank aus einem
-   * DATE-Feld einen UNIX-Timestamp macht. Bei MySQL ist das z.Bsp.
-   * "UNIX_TIMESTAMP" und bei McKoi schlicht "TONUMBER".
-   * 
-   * @param content
-   *          der Feld-Name.
-   * @return Name der SQL-Funktion samt Parameter. Also zum Beispiel
-   *         "TONUMBER(datum)".
-   * @throws RemoteException
-   */
-  public String getSQLTimestamp(String content) throws RemoteException;
 
   /**
    * Fuehrt ein SQL-Update-Statement aus und gibt die anzahl geänderter Zeilen

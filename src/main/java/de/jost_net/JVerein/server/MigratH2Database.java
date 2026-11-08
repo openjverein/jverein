@@ -6,6 +6,7 @@ import java.rmi.RemoteException;
 import java.sql.Connection;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.jameica.messaging.StatusBarMessage;
 import de.willuhn.jameica.system.Application;
@@ -17,10 +18,10 @@ import de.willuhn.util.ProgressMonitor;
 
 public class MigratH2Database
 {
-  public static void start() throws ApplicationException
+  public static void start(DBSupport target) throws ApplicationException
   {
-    String source = DBSupportH2Impl.class.getName();
-    String target = DBSupportH2v2Impl.class.getName();
+    String source = JVereinDBService.SETTINGS.getString("database.driver",
+        DBSupportH2Impl.class.getName());
 
     Application.getController().start(new BackgroundTask()
     {
@@ -53,7 +54,7 @@ public class MigratH2Database
 
           Logger.info("Neue Datenbankverbindung in Settings speichern");
           new Settings(JVereinDBService.class).setAttribute("database.driver",
-              target);
+              target.getClass().getName());
 
           try
           {

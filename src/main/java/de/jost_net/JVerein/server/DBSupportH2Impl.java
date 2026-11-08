@@ -22,6 +22,7 @@ package de.jost_net.JVerein.server;
 import java.sql.Connection;
 
 import de.jost_net.JVerein.JVereinPlugin;
+import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
@@ -31,7 +32,7 @@ import de.willuhn.util.ApplicationException;
  * Implementierung des Datenbank-Supports fuer H2-Database
  * (http://www.h2database.com).
  */
-public class DBSupportH2Impl extends AbstractDBSupportImpl
+public class DBSupportH2Impl extends DBSupport
 {
 
   private static final long serialVersionUID = 8429636916402991936L;
@@ -42,18 +43,15 @@ public class DBSupportH2Impl extends AbstractDBSupportImpl
     Logger.info("switching dbservice to uppercase");
     System.setProperty(JVereinDBServiceImpl.class.getName() + ".uppercase",
         "true");
+
+    setJdbcBenutzer("jverein");
+    setJdbcPasswort("jverein");
   }
 
   @Override
   public String getJdbcDriver()
   {
     return "org.h2.Driver";
-  }
-
-  @Override
-  public String getJdbcPassword()
-  {
-    return "jverein";
   }
 
   @Override
@@ -72,9 +70,9 @@ public class DBSupportH2Impl extends AbstractDBSupportImpl
   }
 
   @Override
-  public String getJdbcUsername()
+  public void saveSettings()
   {
-    return "jverein";
+
   }
 
   @Override
@@ -93,15 +91,6 @@ public class DBSupportH2Impl extends AbstractDBSupportImpl
         throw new ApplicationException(e2.getMessage(), e2);
       }
     }
-  }
-
-  /**
-   * @see de.willuhn.jameica.hbci.rmi.DBSupport#getSQLTimestamp(java.lang.String)
-   */
-  @Override
-  public String getSQLTimestamp(String content)
-  {
-    return content;
   }
 
   /**

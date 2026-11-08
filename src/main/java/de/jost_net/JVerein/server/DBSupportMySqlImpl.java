@@ -16,12 +16,14 @@
  **********************************************************************/
 package de.jost_net.JVerein.server;
 
+import java.net.URI;
 import java.rmi.RemoteException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
@@ -30,7 +32,7 @@ import de.willuhn.util.ApplicationException;
 /**
  * Implementierung des Datenbank-Supports fuer MySQL.
  */
-public class DBSupportMySqlImpl extends AbstractDBSupportImpl
+public class DBSupportMySqlImpl extends DBSupport
 {
 
   private static final long serialVersionUID = 3516299482096025540L;
@@ -40,6 +42,25 @@ public class DBSupportMySqlImpl extends AbstractDBSupportImpl
   private final static String DRIVER_MYSQL = "com.mysql.cj.jdbc.Driver";
 
   private final static String DRIVER_MYSQL_OLD = "com.mysql.jdbc.Driver";
+
+  private String jdbcScheme = "jdbc:mysql";
+
+  private String jdbcParameters = "?useUnicode=Yes&characterEncoding=ISO8859_1";
+
+  public DBSupportMySqlImpl()
+  {
+    String url = JVereinDBService.SETTINGS.getString(
+        "database.driver.mysql.jdbcurl",
+        "jdbc:mysql://localhost:3306/jverein?useUnicode=Yes&characterEncoding=ISO8859_1");
+
+    parseJdbcUrl(url);
+
+    setJdbcBenutzer(JVereinDBService.SETTINGS
+        .getString("database.driver.mysql.username", "jverein"));
+
+    setJdbcPasswort(JVereinDBService.SETTINGS
+        .getString("database.driver.mysql.password", ""));
+  }
 
   /**
    * @see de.willuhn.jameica.hbci.rmi.DBSupport#getJdbcDriver()
@@ -86,34 +107,64 @@ public class DBSupportMySqlImpl extends AbstractDBSupportImpl
   }
 
   /**
-   * @see de.willuhn.jameica.hbci.rmi.DBSupport#getJdbcPassword()
-   */
-  @Override
-  public String getJdbcPassword()
-  {
-    String key = "database.driver.mysql.password";
-    return JVereinDBService.SETTINGS.getString(key, null).trim();
-  }
-
-  /**
    * @see de.willuhn.jameica.hbci.rmi.DBSupport#getJdbcUrl()
    */
   @Override
   public String getJdbcUrl()
   {
-    return JVereinDBService.SETTINGS.getString("database.driver.mysql.jdbcurl",
-        "jdbc:mysql://localhost:3306/jverein?useUnicode=Yes&characterEncoding=ISO8859_1")
-        .trim();
+    return jdbcScheme + "://" + getServer() + ":" + getJdbcPort() + "/"
+        + getJdbcDatenbank() + jdbcParameters;
   }
 
-  /**
-   * @see de.willuhn.jameica.hbci.rmi.DBSupport#getJdbcUsername()
-   */
   @Override
-  public String getJdbcUsername()
+  public void saveSettings()
   {
-    return JVereinDBService.SETTINGS
-        .getString("database.driver.mysql.username", "jverein").trim();
+    JVereinDBService.SETTINGS.setAttribute("database.driver.mysql.jdbcurl",
+        getJdbcUrl());
+
+    JVereinDBService.SETTINGS.setAttribute("database.driver.mysql.username",
+        getJdbcUsername());
+
+    JVereinDBService.SETTINGS.setAttribute("database.driver.mysql.password",
+        getJdbcPassword());
+  }
+
+  public void parseJdbcUrl(String jdbcUrl)
+  {
+    try
+    {
+      if (jdbcUrl == null || !jdbcUrl.startsWith("jdbc:"))
+        throw new IllegalArgumentException("Ungültige JDBC-URL");
+
+      String url = jdbcUrl.substring("jdbc:".length());
+
+      URI uri = new URI(url);
+
+      if (!"mysql".equals(uri.getScheme())
+          && !"mariadb".equals(uri.getScheme()))
+        throw new IllegalArgumentException("Unbekanntes JDBC-Schema");
+
+      jdbcScheme = "jdbc:" + uri.getScheme();
+
+      setJdbcServer(uri.getHost());
+
+      int port = uri.getPort();
+      setJdbcPort(port > 0 ? String.valueOf(port) : "3306");
+
+      String path = uri.getPath();
+      if (path != null && path.startsWith("/"))
+        path = path.substring(1);
+
+      setJdbcDatenbank(path);
+
+      String query = uri.getRawQuery();
+      jdbcParameters = query != null ? "?" + query : "";
+    }
+    catch (Exception e)
+    {
+      throw new IllegalArgumentException(
+          "Ungültige MySQL/MariaDB-JDBC-URL: " + jdbcUrl, e);
+    }
   }
 
   @Override
@@ -132,15 +183,6 @@ public class DBSupportMySqlImpl extends AbstractDBSupportImpl
         throw new ApplicationException(e2.getMessage(), e2);
       }
     }
-  }
-
-  /**
-   * @see de.willuhn.jameica.hbci.rmi.DBSupport#getSQLTimestamp(java.lang.String)
-   */
-  @Override
-  public String getSQLTimestamp(String content)
-  {
-    return String.format("(UNIX_TIMESTAMP(%s)*1000)", new Object[] { content });
   }
 
   /**
