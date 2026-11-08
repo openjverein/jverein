@@ -20,9 +20,6 @@ public class MigratDatabase
 {
   public static void start(DBSupport target) throws ApplicationException
   {
-    String source = JVereinDBService.SETTINGS.getString("database.driver",
-        DBSupportH2Impl.class.getName());
-
     Application.getController().start(new BackgroundTask()
     {
       @Override
@@ -32,8 +29,7 @@ public class MigratDatabase
         JVereinDBServiceImpl targetService = null;
         try
         {
-          sourceService = new JVereinDBServiceImpl(source);
-          sourceService.start();
+          sourceService = (JVereinDBServiceImpl) Einstellungen.getDBService();
 
           targetService = new JVereinDBServiceImpl(target);
           targetService.start();
@@ -90,17 +86,6 @@ public class MigratDatabase
         }
         finally
         {
-          if (sourceService != null)
-          {
-            try
-            {
-              sourceService.stop(true);
-            }
-            catch (Exception e)
-            {
-              Logger.error("error while closing old db service", e);
-            }
-          }
           if (targetService != null)
           {
             try
