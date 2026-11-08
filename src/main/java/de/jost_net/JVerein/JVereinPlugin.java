@@ -26,12 +26,10 @@ import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.server.JVereinDBServiceImpl;
 import de.willuhn.jameica.gui.extension.ExtensionRegistry;
 import de.willuhn.jameica.messaging.BootMessage;
-import de.willuhn.jameica.messaging.LookupService;
 import de.willuhn.jameica.plugin.AbstractPlugin;
 import de.willuhn.jameica.plugin.Version;
 import de.willuhn.jameica.services.ArchiveService;
 import de.willuhn.jameica.system.Application;
-import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
@@ -43,13 +41,13 @@ import de.willuhn.util.ApplicationException;
 public class JVereinPlugin extends AbstractPlugin
 {
 
-  private Settings settings;
-
   /**
    * MessageConsumer, mit dem JVerein über neu eingetroffene Umsätze aus
    * Hibiscus informiert wird.
    */
   private UmsatzMessageConsumer umc = null;
+
+  private boolean firstStart = false;
 
   /**
    * constructor.
@@ -58,8 +56,6 @@ public class JVereinPlugin extends AbstractPlugin
   public JVereinPlugin()
   {
     super();
-    settings = new Settings(this.getClass());
-    settings.setStoreWhenRead(true);
   }
 
   /**
@@ -74,18 +70,7 @@ public class JVereinPlugin extends AbstractPlugin
   {
     Logger.info("starting init process for jverein");
 
-    update();
-
-    call(new ServiceCall()
-    {
-
-      @Override
-      public void call(JVereinDBService service)
-          throws ApplicationException, RemoteException
-      {
-        service.checkConsistency();
-      }
-    });
+    call(service -> service.update());
 
     Application.getCallback().getStartupMonitor().addPercentComplete(5);
     ExtensionRegistry.register(new JVereinNavigation(), "jverein.main");
@@ -104,7 +89,7 @@ public class JVereinPlugin extends AbstractPlugin
   @Override
   public void install()
   {
-    //
+    firstStart = true;
   }
 
   /**
@@ -114,15 +99,7 @@ public class JVereinPlugin extends AbstractPlugin
   public void update(final Version oldVersion) throws ApplicationException
   {
     final Version newVersion = getManifest().getVersion();
-    call(new ServiceCall()
-    {
 
-      @Override
-      public void call(JVereinDBService service) throws RemoteException
-      {
-        service.update(oldVersion, newVersion);
-      }
-    });
     if (newVersion.getMajor() > oldVersion.getMajor()
         || newVersion.getMinor() > oldVersion.getMinor())
     {
@@ -145,16 +122,6 @@ public class JVereinPlugin extends AbstractPlugin
   public void shutDown()
   {
     //
-  }
-
-  /**
-   * Prueft, ob die MD5-Checksumme der Datenbank geprueft werden soll.
-   * 
-   * @return true, wenn die Checksumme geprueft werden soll.
-   */
-  public boolean getCheckDatabase()
-  {
-    return settings.getBoolean("checkdatabase", true);
   }
 
   /**
@@ -216,43 +183,6 @@ public class JVereinPlugin extends AbstractPlugin
           Logger.error("error while closing db service", e);
         }
       }
-    }
-  }
-
-  public static boolean isArchiveServiceActive() throws RemoteException
-  {
-    if (Application.getPluginLoader()
-        .getPlugin("de.willuhn.jameica.messaging.Plugin") != null)
-    {
-      Logger.info("Archiv-Plugin ist lokal installiert");
-      return true;
-    }
-    String uri = LookupService
-        .lookup("tcp:de.willuhn.jameica.messaging.Plugin.connector.tcp");
-    if (uri != null)
-    {
-      Logger.info("Archiv-Plugin im LAN gefunden: " + uri);
-      return true;
-    }
-    return false;
-  }
-
-  private void update() throws ApplicationException
-  {
-    try
-    {
-      call(new ServiceCall()
-      {
-        @Override
-        public void call(JVereinDBService service) throws RemoteException
-        {
-          service.install();
-        }
-      });
-    }
-    catch (Exception e)
-    {
-      throw new ApplicationException(e);
     }
   }
 }

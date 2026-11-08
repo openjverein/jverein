@@ -41,7 +41,7 @@ public abstract class AbstractH2Test extends AbstractJVereinTest
     {
       db = new TestJVereinDBService();
       db.start();
-      db.checkConsistency();
+      db.update();
 
       Runtime.getRuntime().addShutdownHook(new Thread(() -> {
         try

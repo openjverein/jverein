@@ -11,7 +11,6 @@ import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.jameica.messaging.StatusBarMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
-import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -37,7 +36,7 @@ public class MigratDatabase
           // Macht das Update der DB, erstellt alle Tabellen etc.
           // TODO (Warum auch immer diese Funktion...)
           Logger.info("Erstelle neu Datenbank");
-          targetService.checkConsistency();
+          targetService.update();
 
           Logger.info("Migriere Datenbank");
           Class<?> c = Class.forName("de.willuhn.jameica.system.MigrateDB");
@@ -49,7 +48,7 @@ public class MigratDatabase
           Logger.info("Migration erfolgreich abgeschlossen");
 
           Logger.info("Neue Datenbankverbindung in Settings speichern");
-          new Settings(JVereinDBService.class).setAttribute("database.driver",
+          JVereinDBService.SETTINGS.setAttribute("database.driver",
               target.getClass().getName());
 
           try

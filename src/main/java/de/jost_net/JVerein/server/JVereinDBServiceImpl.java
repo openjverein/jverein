@@ -26,11 +26,9 @@ import java.sql.Types;
 import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.datasource.db.DBServiceImpl;
-import de.willuhn.jameica.plugin.Version;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
-import de.willuhn.util.ProgressMonitor;
 
 public class JVereinDBServiceImpl extends DBServiceImpl
     implements JVereinDBService
@@ -45,35 +43,13 @@ public class JVereinDBServiceImpl extends DBServiceImpl
    */
   public JVereinDBServiceImpl() throws RemoteException
   {
+    super();
+
     // TODO sollte bei noch nicht existierender DB und unterstützung von Jameica
     // H2v2 sein, als default
-    this(
-        SETTINGS.getString("database.driver", DBSupportH2Impl.class.getName()));
-  }
+    String driverClass = SETTINGS.getString("database.driver",
+        DBSupportH2Impl.class.getName());
 
-  public JVereinDBServiceImpl(DBSupport driver) throws RemoteException
-  {
-    super();
-
-    if (driver == null)
-      throw new RemoteException("no driver given");
-
-    this.setClassloader(Application.getClassLoader());
-    this.setClassFinder(Application.getClassLoader().getClassFinder());
-
-    this.driver = driver;
-  }
-
-  /**
-   * Konstruktor mit expliziter Angabe des Treibers.
-   * 
-   * @param driverClass
-   *          der zu verwendende Treiber.
-   * @throws RemoteException
-   */
-  protected JVereinDBServiceImpl(String driverClass) throws RemoteException
-  {
-    super();
     this.setClassloader(Application.getClassLoader());
     this.setClassFinder(Application.getClassLoader().getClassFinder());
     if (driverClass == null)
@@ -91,6 +67,27 @@ public class JVereinDBServiceImpl extends DBServiceImpl
     }
   }
 
+  /**
+   * Konstruktor mit expliziter Angabe des Treibers.
+   * 
+   * @param driverClass
+   *          der zu verwendende Treiber.
+   * @throws RemoteException
+   */
+  public JVereinDBServiceImpl(DBSupport driver) throws RemoteException
+  {
+    super();
+
+    if (driver == null)
+      throw new RemoteException("no driver given");
+
+    this.setClassloader(Application.getClassLoader());
+    this.setClassFinder(Application.getClassLoader().getClassFinder());
+
+    this.driver = driver;
+  }
+
+  @Override
   public void setDriver(DBSupport driver) throws RemoteException
   {
     if (isStarted())
@@ -151,22 +148,9 @@ public class JVereinDBServiceImpl extends DBServiceImpl
   }
 
   @Override
-  public void checkConsistency() throws RemoteException, ApplicationException
+  public void update() throws RemoteException, ApplicationException
   {
-    this.driver.checkConsistency(getConnection());
-  }
-
-  @Override
-  public void install() throws RemoteException
-  {
-    ProgressMonitor monitor = Application.getCallback().getStartupMonitor();
-    monitor.setStatusText("Installiere JVerein");
-  }
-
-  @Override
-  public void update(Version oldVersion, Version newVersion)
-  {
-    //
+    this.driver.update(getConnection());
   }
 
   // TODO Überschrieben um es public zu machen. Wird für Migration gebraucht

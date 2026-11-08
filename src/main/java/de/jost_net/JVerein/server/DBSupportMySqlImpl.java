@@ -25,9 +25,7 @@ import java.sql.Statement;
 
 import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
-import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
-import de.willuhn.util.ApplicationException;
 
 /**
  * Implementierung des Datenbank-Supports fuer MySQL.
@@ -165,33 +163,6 @@ public class DBSupportMySqlImpl extends DBSupport
       throw new IllegalArgumentException(
           "Ungültige MySQL/MariaDB-JDBC-URL: " + jdbcUrl, e);
     }
-  }
-
-  @Override
-  public void checkConsistency(Connection conn) throws ApplicationException
-  {
-    if (!Application.inClientMode())
-    {
-      try
-      {
-        new JVereinUpdateProvider(this, conn,
-            Application.getCallback().getStartupMonitor());
-      }
-      catch (Exception e2)
-      {
-        Logger.error("Datenbankupdate kann nicht ausgeführt werden.", e2);
-        throw new ApplicationException(e2.getMessage(), e2);
-      }
-    }
-  }
-
-  /**
-   * @see de.willuhn.jameica.hbci.rmi.DBSupport#getInsertWithID()
-   */
-  @Override
-  public boolean getInsertWithID()
-  {
-    return false;
   }
 
   private long lastCheck = 0;

@@ -25,6 +25,8 @@ import java.io.Serializable;
 import java.rmi.RemoteException;
 import java.sql.Connection;
 
+import de.jost_net.JVerein.server.JVereinUpdateProvider;
+import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
 import de.willuhn.sql.ScriptExecutor;
 import de.willuhn.util.ApplicationException;
@@ -71,8 +73,23 @@ public abstract class DBSupport implements Serializable
    * @throws ApplicationException
    *           wenn die Datenbank-Konsistenz nicht gewaehrleistet ist.
    */
-  public abstract void checkConsistency(Connection conn)
-      throws RemoteException, ApplicationException;
+  public void update(Connection conn)
+      throws RemoteException, ApplicationException
+  {
+    if (!Application.inClientMode())
+    {
+      try
+      {
+        new JVereinUpdateProvider(this, conn,
+            Application.getCallback().getStartupMonitor());
+      }
+      catch (Exception e2)
+      {
+        Logger.error("Datenbankupdate kann nicht ausgeführt werden.", e2);
+        throw new ApplicationException(e2.getMessage(), e2);
+      }
+    }
+  }
 
   /**
    * Fuehrt ein SQL-Update-Script auf der Datenbank aus.
@@ -131,11 +148,14 @@ public abstract class DBSupport implements Serializable
    *           Siehe auch:
    *           de.willuhn.datasource.db.DBServiceImpl#getInsertWithID()
    */
-  public abstract boolean getInsertWithID() throws RemoteException;
+  public boolean getInsertWithID() throws RemoteException
+  {
+    return false;
+  }
 
   public String getJdbcDatenbank()
   {
-    return datenbank;
+    return datenbank == null ? "" : datenbank;
   }
 
   /**
@@ -152,12 +172,12 @@ public abstract class DBSupport implements Serializable
    */
   public String getJdbcPassword()
   {
-    return passwort;
+    return passwort == null ? "" : passwort;
   }
 
   public String getJdbcPort()
   {
-    return port;
+    return port == null ? "" : port;
   }
 
   /**
@@ -174,12 +194,12 @@ public abstract class DBSupport implements Serializable
    */
   public String getJdbcUsername()
   {
-    return benutzer;
+    return benutzer == null ? "" : benutzer;
   }
 
   public String getServer()
   {
-    return server;
+    return server == null ? "" : server;
   }
 
   /**
@@ -190,16 +210,6 @@ public abstract class DBSupport implements Serializable
   public int getTransactionIsolationLevel()
   {
     return -1;
-  }
-
-  /**
-   * Richtet ggf. die Datenbank ein.
-   * 
-   * @throws RemoteException
-   */
-  public void install() throws RemoteException
-  {
-
   }
 
   public abstract void saveSettings();
@@ -228,5 +238,4 @@ public abstract class DBSupport implements Serializable
   {
     this.server = server;
   }
-
 }
