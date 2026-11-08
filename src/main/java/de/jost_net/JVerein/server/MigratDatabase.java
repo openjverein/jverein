@@ -33,8 +33,6 @@ public class MigratDatabase
           targetService = new JVereinDBServiceImpl(target);
           targetService.start();
 
-          // Macht das Update der DB, erstellt alle Tabellen etc.
-          // TODO (Warum auch immer diese Funktion...)
           Logger.info("Erstelle neu Datenbank");
           targetService.update();
 
