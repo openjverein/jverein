@@ -11,6 +11,7 @@ import de.jost_net.JVerein.server.DBSupportMySqlImpl;
 import de.jost_net.JVerein.server.MigratDatabase;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.input.Input;
+import de.willuhn.jameica.gui.input.PasswordInput;
 import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.util.ApplicationException;
@@ -40,7 +41,7 @@ public class DBControl extends AbstractDetailControl
 
     private final String name;
 
-    private Class<? extends DBSupport> clazz;
+    private final Class<? extends DBSupport> clazz;
 
     DBType(String name, Class<? extends DBSupport> clazz)
     {
@@ -140,7 +141,7 @@ public class DBControl extends AbstractDetailControl
     {
       return password;
     }
-    password = new TextInput("", 35);
+    password = new PasswordInput("");
     password.setName("Passwort");
     return password;
   }
@@ -160,7 +161,7 @@ public class DBControl extends AbstractDetailControl
       dbSupport.setJdbcPasswort((String) getPasswort().getValue());
 
       MigratDatabase.start(dbSupport);
-    });
+    }, null, false, "walking.png");
   }
 
   private void updateDBType()
@@ -211,10 +212,14 @@ public class DBControl extends AbstractDetailControl
     }
   }
 
-  public String getBestehendeDB() throws RemoteException
+  public DBSupport getBestehendeDB() throws RemoteException
   {
-    DBType type = DBType
-        .getByClass(Einstellungen.getDBService().getDriver().getClass());
-    return type == null ? "" : type.toString();
+    return Einstellungen.getDBService().getDriver();
+  }
+
+  public DBType getBestehendeDBType() throws RemoteException
+  {
+    DBSupport driver = getBestehendeDB();
+    return DBType.getByClass(driver.getClass());
   }
 }

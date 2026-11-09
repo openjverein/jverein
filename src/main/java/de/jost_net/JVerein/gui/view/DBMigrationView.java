@@ -18,9 +18,11 @@ package de.jost_net.JVerein.gui.view;
 
 import de.jost_net.JVerein.gui.parts.ButtonAreaRtoL;
 import de.jost_net.JVerein.gui.parts.HelpButton;
+import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.gui.control.DBControl;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
+import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.util.LabelGroup;
 
 public class DBMigrationView extends AbstractView
@@ -33,7 +35,13 @@ public class DBMigrationView extends AbstractView
     DBControl control = new DBControl(this);
 
     LabelGroup top = new LabelGroup(getParent(), "Bestehende Datenbank");
-    top.addText(control.getBestehendeDB(), true);
+
+    DBSupport db = control.getBestehendeDB();
+    top.addLabelPair("Treiber", new TextInput(db.getJdbcDriver()));
+    top.addLabelPair("Datenbank", new TextInput(db.getJdbcDatenbank()));
+    top.addLabelPair("Server", new TextInput(db.getServer()));
+    top.addLabelPair("Port", new TextInput(db.getJdbcPort()));
+    top.addLabelPair("Benutzer", new TextInput(db.getJdbcUsername()));
 
     LabelGroup group = new LabelGroup(getParent(), "Neue Datenbank");
     group.addInput(control.getDBArt());
