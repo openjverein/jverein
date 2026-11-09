@@ -25,7 +25,6 @@ import de.jost_net.JVerein.JVereinPlugin;
 import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.jameica.system.Application;
-import de.willuhn.logging.Logger;
 
 /**
  * Implementierung des Datenbank-Supports fuer H2-Database
@@ -38,13 +37,35 @@ public class DBSupportH2Impl extends DBSupport
 
   public DBSupportH2Impl()
   {
-    // H2-Datenbank verwendet uppercase Identifier
-    Logger.info("switching dbservice to uppercase");
-    System.setProperty(JVereinDBServiceImpl.class.getName() + ".uppercase",
-        "true");
+    String url = JVereinDBService.SETTINGS.getString(
+        "database.driver.h2.jdbcurl",
+        "jdbc:h2:" + Application.getPluginLoader()
+            .getPlugin(JVereinPlugin.class).getResources().getWorkPath()
+            + "/h2db/jverein");
 
-    setJdbcBenutzer("jverein");
-    setJdbcPasswort("jverein");
+    parseJdbcUrl(url);
+
+    setJdbcBenutzer(JVereinDBService.SETTINGS
+        .getString("database.driver.h2.username", "jverein"));
+
+    setJdbcPasswort(JVereinDBService.SETTINGS
+        .getString("database.driver.h2.password", "jverein"));
+  }
+
+  private void parseJdbcUrl(String jdbcUrl)
+  {
+    if (jdbcUrl == null || !jdbcUrl.startsWith("jdbc:h2:"))
+      throw new IllegalArgumentException("Ungültige H2-JDBC-URL: " + jdbcUrl);
+
+    String url = jdbcUrl.substring("jdbc:h2:".length());
+
+    // Parameter abtrennen (z. B. AUTO_SERVER=TRUE)
+    int parameterIndex = url.indexOf(';');
+
+    String database = parameterIndex >= 0 ? url.substring(0, parameterIndex)
+        : url;
+
+    setJdbcDatenbank(database);
   }
 
   @Override
@@ -56,22 +77,28 @@ public class DBSupportH2Impl extends DBSupport
   @Override
   public String getJdbcUrl()
   {
-    String url = "jdbc:h2:" + Application.getPluginLoader()
-        .getPlugin(JVereinPlugin.class).getResources().getWorkPath()
-        + "/h2db/jverein";
+    String url = "jdbc:h2:" + getJdbcDatenbank();
 
     if (JVereinDBService.SETTINGS.getBoolean("database.driver.h2.auto_server",
         false))
     {
       url += ";AUTO_SERVER=TRUE";
     }
+
     return url;
   }
 
   @Override
   public void saveSettings()
   {
-    // Alle Settings sind Hardcodiert
+    JVereinDBService.SETTINGS.setAttribute("database.driver.h2.jdbcurl",
+        getJdbcUrl());
+
+    JVereinDBService.SETTINGS.setAttribute("database.driver.h2.username",
+        getJdbcUsername());
+
+    JVereinDBService.SETTINGS.setAttribute("database.driver.h2.password",
+        getJdbcPassword());
   }
 
   /**
@@ -80,6 +107,12 @@ public class DBSupportH2Impl extends DBSupport
   @Override
   public void checkConnection(Connection conn)
   {
-    // brauchen wir bei nicht, da Embedded
+    // brauchen wir bei H2 nicht, da Embedded
+  }
+
+  @Override
+  public boolean useUppercase()
+  {
+    return true;
   }
 }

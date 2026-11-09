@@ -24,6 +24,7 @@ import java.io.FileReader;
 import java.io.Serializable;
 import java.rmi.RemoteException;
 import java.sql.Connection;
+import java.util.Objects;
 
 import de.jost_net.JVerein.server.JVereinUpdateProvider;
 import de.willuhn.jameica.system.Application;
@@ -237,5 +238,20 @@ public abstract class DBSupport implements Serializable
   public void setJdbcServer(String server)
   {
     this.server = server;
+  }
+
+  public boolean isSameDatabase(DBSupport other)
+  {
+    if (other == null || getClass() != other.getClass())
+      return false;
+
+    return Objects.equals(getJdbcUrl(), other.getJdbcUrl())
+        && Objects.equals(getJdbcUsername(), other.getJdbcUsername());
+
+  }
+
+  public boolean useUppercase()
+  {
+    return false;
   }
 }
