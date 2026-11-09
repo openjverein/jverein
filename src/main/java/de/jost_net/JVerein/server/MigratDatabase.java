@@ -30,6 +30,12 @@ public class MigratDatabase
         {
           sourceService = (JVereinDBServiceImpl) Einstellungen.getDBService();
 
+          if (sourceService.getDriver().isSameDatabase(target))
+          {
+            throw new ApplicationException(
+                "Quell- und Zieldatenbank sind identisch. Eine Migration ist nicht notwendig.");
+          }
+
           targetService = new JVereinDBServiceImpl(target);
           targetService.start();
 
@@ -46,6 +52,8 @@ public class MigratDatabase
           Logger.info("Migration erfolgreich abgeschlossen");
 
           Logger.info("Neue Datenbankverbindung in Settings speichern");
+
+          target.saveSettings();
           JVereinDBService.SETTINGS.setAttribute("database.driver",
               target.getClass().getName());
 

@@ -49,7 +49,7 @@ public class DBSupportMySqlImpl extends DBSupport
   {
     String url = JVereinDBService.SETTINGS.getString(
         "database.driver.mysql.jdbcurl",
-        "jdbc:mysql://localhost:3306/jverein?useUnicode=Yes&characterEncoding=ISO8859_1");
+        jdbcScheme + "://localhost:3306/jverein" + jdbcParameters);
 
     parseJdbcUrl(url);
 
@@ -127,7 +127,7 @@ public class DBSupportMySqlImpl extends DBSupport
         getJdbcPassword());
   }
 
-  public void parseJdbcUrl(String jdbcUrl)
+  private void parseJdbcUrl(String jdbcUrl)
   {
     try
     {

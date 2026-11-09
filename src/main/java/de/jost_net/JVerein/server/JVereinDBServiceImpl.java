@@ -153,12 +153,26 @@ public class JVereinDBServiceImpl extends DBServiceImpl
     this.driver.update(getConnection());
   }
 
-  // TODO Überschrieben um es public zu machen. Wird für Migration gebraucht
-  // Evtl. Sollte die Migration auch in dieser Klasse gestartet werden
+  // Überschrieben um es public zu machen. Wird für Migration gebraucht
   @Override
   public Connection getConnection() throws RemoteException
   {
     return super.getConnection();
+  }
+
+  @Override
+  public synchronized void start() throws RemoteException
+  {
+    System.setProperty(JVereinDBServiceImpl.class.getName() + ".uppercase",
+        driver.useUppercase() ? "true" : "false");
+
+    super.start();
+  }
+
+  @Override
+  public DBSupport getDriver()
+  {
+    return driver;
   }
 
   @Override
@@ -233,12 +247,6 @@ public class JVereinDBServiceImpl extends DBServiceImpl
       throw new SQLException(re.getMessage());
     }
     super.checkConnection(conn);
-  }
-
-  @Override
-  public DBSupport getDriver() throws RemoteException
-  {
-    return driver;
   }
 
 }
