@@ -49,28 +49,20 @@ public class MigratDatabase
 
           method.invoke(null, sourceService.getConnection(),
               targetService.getConnection(), monitor);
-          monitor.log("Migration erfolgreich abgeschlossen");
 
           Logger.info("Neue Datenbankverbindung in Settings speichern");
           new Settings(JVereinDBService.class).setAttribute("database.driver",
               target.getClass().getName());
           target.saveSettings();
 
-          // TODO welche Meldung?
-          // Application.getMessagingFactory()
-          // .sendMessage(new StatusBarMessage(
-          // "Migration erfolgreich beendet, neue Datenbank gestartet.",
-          // StatusBarMessage.TYPE_SUCCESS));
-          monitor.setStatusText(
-              "Migration erfolgreich beendet, neue Datenbank gestartet.");
-          monitor.setStatus(ProgressMonitor.STATUS_DONE);
-
           // ALte Datenbank beenden, neue starten
           sourceService.stop(true);
           sourceService.setDriver(target);
           sourceService.start();
 
-          monitor.log("Server mit neuer Datenbank neu gestarte");
+          monitor.setStatusText("Server mit neuer Datenbank neu gestarte");
+          monitor.setStatus(ProgressMonitor.STATUS_DONE);
+
         }
         catch (ClassNotFoundException | NoSuchMethodException
             | IllegalAccessException e)

@@ -47,8 +47,6 @@ public class JVereinPlugin extends AbstractPlugin
    */
   private UmsatzMessageConsumer umc = null;
 
-  private boolean firstStart = false;
-
   /**
    * constructor.
    * 
@@ -89,7 +87,6 @@ public class JVereinPlugin extends AbstractPlugin
   @Override
   public void install()
   {
-    firstStart = true;
   }
 
   /**

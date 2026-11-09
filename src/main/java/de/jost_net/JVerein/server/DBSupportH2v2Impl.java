@@ -40,41 +40,15 @@ public class DBSupportH2v2Impl extends DBSupport
 
   private static final long serialVersionUID = 8429636916402991936L;
 
-  private String jdbcParameters = "";
-
   public DBSupportH2v2Impl()
   {
-    String jdbcUrl = JVereinDBService.SETTINGS.getString(
-        "database.driver.h2v2.jdbcurl",
-        "jdbc:h2v2:" + Application.getPluginLoader()
-            .getPlugin(JVereinPlugin.class).getResources().getWorkPath()
-            + "/h2db/jverein-h2v2");
-
-    parseJdbcUrl(jdbcUrl);
-
     setJdbcBenutzer(JVereinDBService.SETTINGS
         .getString("database.driver.h2v2.username", "jverein"));
 
     setJdbcPasswort(JVereinDBService.SETTINGS
         .getString("database.driver.h2v2.password", "jverein"));
-  }
 
-  private void parseJdbcUrl(String jdbcUrl)
-  {
-    if (jdbcUrl == null || !jdbcUrl.startsWith("jdbc:h2v2:"))
-      throw new IllegalArgumentException("Ungültige H2-JDBC-URL: " + jdbcUrl);
-
-    String url = jdbcUrl.substring("jdbc:h2v2:".length());
-
-    // Parameter abtrennen (z. B. AUTO_SERVER=TRUE)
-    int parameterIndex = url.indexOf(';');
-
-    String database = parameterIndex >= 0 ? url.substring(0, parameterIndex)
-        : url;
-
-    jdbcParameters = parameterIndex >= 0 ? url.substring(parameterIndex) : "";
-
-    setJdbcDatenbank(database);
+    setJdbcDatenbank("jverein-h2v2");
   }
 
   @Override
@@ -129,10 +103,12 @@ public class DBSupportH2v2Impl extends DBSupport
   @Override
   public String getJdbcUrl()
   {
-    String url = "jdbc:h2v2:" + getJdbcDatenbank();
+    String url = "jdbc:h2v2:" + Application.getPluginLoader()
+        .getPlugin(JVereinPlugin.class).getResources().getWorkPath() + "/h2db/"
+        + getJdbcDatenbank();
 
     if (JVereinDBService.SETTINGS.getBoolean("database.driver.h2.auto_server",
-        false) && !jdbcParameters.contains("AUTO_SERVER=TRUE"))
+        false))
     {
       url += ";AUTO_SERVER=TRUE";
     }
@@ -145,15 +121,12 @@ public class DBSupportH2v2Impl extends DBSupport
       url += ";CIPHER=" + cipher;
     }
 
-    return url + jdbcParameters;
+    return url;
   }
 
   @Override
   public void saveSettings()
   {
-    JVereinDBService.SETTINGS.setAttribute("database.driver.h2v2.jdbcurl",
-        getJdbcUrl());
-
     JVereinDBService.SETTINGS.setAttribute("database.driver.h2v2.username",
         getJdbcUsername());
 
