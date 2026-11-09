@@ -8,9 +8,9 @@ import java.sql.Connection;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
-import de.willuhn.jameica.messaging.StatusBarMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
+import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -24,11 +24,11 @@ public class MigratDatabase
       @Override
       public void run(ProgressMonitor monitor) throws ApplicationException
       {
-        JVereinDBServiceImpl sourceService = null;
-        JVereinDBServiceImpl targetService = null;
+        JVereinDBService sourceService = null;
+        JVereinDBService targetService = null;
         try
         {
-          sourceService = (JVereinDBServiceImpl) Einstellungen.getDBService();
+          sourceService = Einstellungen.getDBService();
 
           if (sourceService.getDriver().isSameDatabase(target))
           {
@@ -39,43 +39,38 @@ public class MigratDatabase
           targetService = new JVereinDBServiceImpl(target);
           targetService.start();
 
-          Logger.info("Erstelle neu Datenbank");
+          monitor.log("Erstelle neu Datenbank");
           targetService.update();
 
-          Logger.info("Migriere Datenbank");
+          monitor.log("Migriere Datenbank");
           Class<?> c = Class.forName("de.willuhn.jameica.system.MigrateDB");
           Method method = c.getMethod("migrate", Connection.class,
               Connection.class, ProgressMonitor.class);
 
           method.invoke(null, sourceService.getConnection(),
               targetService.getConnection(), monitor);
-          Logger.info("Migration erfolgreich abgeschlossen");
+          monitor.log("Migration erfolgreich abgeschlossen");
+
+          // ALte Datenbank beenden, neue starten
+          sourceService.stop(true);
+          sourceService.setDriver(target);
+          sourceService.start();
+
+          monitor.log("Server mit neuer Datenbank neu gestarte");
 
           Logger.info("Neue Datenbankverbindung in Settings speichern");
-
-          target.saveSettings();
-          JVereinDBService.SETTINGS.setAttribute("database.driver",
+          new Settings(JVereinDBService.class).setAttribute("database.driver",
               target.getClass().getName());
+          target.saveSettings();
 
-          try
-          {
-            // Alte Datenbank beenden, neue starten
-            Einstellungen.getDBService().stop(true);
-            Einstellungen.getDBService().setDriver(target);
-            Einstellungen.getDBService().start();
-
-            Logger.info("Server mit nuer Datenbank neu gestarte");
-
-            Application.getMessagingFactory()
-                .sendMessage(new StatusBarMessage(
-                    "Migration erfolgreich beendet, neue Datenbank gestartet.",
-                    StatusBarMessage.TYPE_SUCCESS));
-          }
-          catch (RemoteException e)
-          {
-            Logger.error("Fehler beim Neustarts des Services", e);
-          }
-
+          // TODO welche Meldung?
+          // Application.getMessagingFactory()
+          // .sendMessage(new StatusBarMessage(
+          // "Migration erfolgreich beendet, neue Datenbank gestartet.",
+          // StatusBarMessage.TYPE_SUCCESS));
+          monitor.setStatusText(
+              "Migration erfolgreich beendet, neue Datenbank gestartet.");
+          monitor.setStatus(ProgressMonitor.STATUS_DONE);
         }
         catch (ClassNotFoundException | NoSuchMethodException
             | IllegalAccessException | InvocationTargetException e)
