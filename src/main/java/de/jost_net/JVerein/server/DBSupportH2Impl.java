@@ -35,15 +35,17 @@ public class DBSupportH2Impl extends DBSupport
 
   private static final long serialVersionUID = 8429636916402991936L;
 
+  private String jdbcParameters = "";
+
   public DBSupportH2Impl()
   {
-    String url = JVereinDBService.SETTINGS.getString(
+    String jdbcUrl = JVereinDBService.SETTINGS.getString(
         "database.driver.h2.jdbcurl",
         "jdbc:h2:" + Application.getPluginLoader()
             .getPlugin(JVereinPlugin.class).getResources().getWorkPath()
             + "/h2db/jverein");
 
-    parseJdbcUrl(url);
+    parseJdbcUrl(jdbcUrl);
 
     setJdbcBenutzer(JVereinDBService.SETTINGS
         .getString("database.driver.h2.username", "jverein"));
@@ -65,6 +67,8 @@ public class DBSupportH2Impl extends DBSupport
     String database = parameterIndex >= 0 ? url.substring(0, parameterIndex)
         : url;
 
+    jdbcParameters = parameterIndex >= 0 ? url.substring(parameterIndex) : "";
+
     setJdbcDatenbank(database);
   }
 
@@ -80,12 +84,11 @@ public class DBSupportH2Impl extends DBSupport
     String url = "jdbc:h2:" + getJdbcDatenbank();
 
     if (JVereinDBService.SETTINGS.getBoolean("database.driver.h2.auto_server",
-        false))
+        false) && !jdbcParameters.contains("AUTO_SERVER=TRUE"))
     {
       url += ";AUTO_SERVER=TRUE";
     }
-
-    return url;
+    return url + jdbcParameters;
   }
 
   @Override

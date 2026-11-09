@@ -2,9 +2,6 @@ package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
 
-import org.eclipse.swt.widgets.Event;
-import org.eclipse.swt.widgets.Listener;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.parts.ButtonRtoL;
 import de.jost_net.JVerein.rmi.DBSupport;
@@ -16,6 +13,7 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.input.Input;
 import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
+import de.willuhn.util.ApplicationException;
 
 public class DBControl extends AbstractDetailControl
 {
@@ -88,17 +86,7 @@ public class DBControl extends AbstractDetailControl
     dbArt = new SelectInput(DBType.values(), null);
     dbArt.setPleaseChoose("Bitte auswählen");
     dbArt.setName("DB-Art");
-    Listener l = new Listener()
-    {
-      @Override
-      public void handleEvent(Event event)
-      {
-        updateDBType();
-      }
-    };
-    dbArt.addListener(l);
-
-    l.handleEvent(null);
+    dbArt.addListener(e -> updateDBType());
     return dbArt;
   }
 
@@ -161,6 +149,10 @@ public class DBControl extends AbstractDetailControl
   {
     return new ButtonRtoL("Migration starten", c -> {
 
+      if (dbSupport == null)
+      {
+        throw new ApplicationException("Datenbank-Art auswählen.");
+      }
       dbSupport.setJdbcServer((String) getServer().getValue());
       dbSupport.setJdbcPort((String) getPort().getValue());
       dbSupport.setJdbcDatenbank((String) getDatenbank().getValue());
@@ -175,6 +167,11 @@ public class DBControl extends AbstractDetailControl
   {
     DBType type = (DBType) dbArt.getValue();
 
+    if (type == null)
+    {
+      dbSupport = null;
+      return;
+    }
     dbSupport = createDBSupport(type);
 
     getServer().setValue(dbSupport.getServer());
@@ -214,7 +211,7 @@ public class DBControl extends AbstractDetailControl
     }
   }
 
-  public String getBestehdeneDB() throws RemoteException
+  public String getBestehendeDB() throws RemoteException
   {
     DBType type = DBType
         .getByClass(Einstellungen.getDBService().getDriver().getClass());

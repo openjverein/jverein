@@ -33,7 +33,7 @@ public class DBMigrationView extends AbstractView
     DBControl control = new DBControl(this);
 
     LabelGroup top = new LabelGroup(getParent(), "Bestehende Datenbank");
-    top.addText(control.getBestehdeneDB(), true);
+    top.addText(control.getBestehendeDB(), true);
 
     LabelGroup group = new LabelGroup(getParent(), "Neue Datenbank");
     group.addInput(control.getDBArt());

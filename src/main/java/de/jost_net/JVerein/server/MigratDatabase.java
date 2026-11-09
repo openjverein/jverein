@@ -51,13 +51,6 @@ public class MigratDatabase
               targetService.getConnection(), monitor);
           monitor.log("Migration erfolgreich abgeschlossen");
 
-          // ALte Datenbank beenden, neue starten
-          sourceService.stop(true);
-          sourceService.setDriver(target);
-          sourceService.start();
-
-          monitor.log("Server mit neuer Datenbank neu gestarte");
-
           Logger.info("Neue Datenbankverbindung in Settings speichern");
           new Settings(JVereinDBService.class).setAttribute("database.driver",
               target.getClass().getName());
@@ -71,12 +64,25 @@ public class MigratDatabase
           monitor.setStatusText(
               "Migration erfolgreich beendet, neue Datenbank gestartet.");
           monitor.setStatus(ProgressMonitor.STATUS_DONE);
+
+          // ALte Datenbank beenden, neue starten
+          sourceService.stop(true);
+          sourceService.setDriver(target);
+          sourceService.start();
+
+          monitor.log("Server mit neuer Datenbank neu gestarte");
         }
         catch (ClassNotFoundException | NoSuchMethodException
-            | IllegalAccessException | InvocationTargetException e)
+            | IllegalAccessException e)
         {
           throw new ApplicationException(
               "Die aktuelle Jameica Version unterstützt die Migration nicht");
+        }
+        catch (InvocationTargetException e)
+        {
+          Logger.error("Fehler bei der Migration", e.getCause());
+          throw new ApplicationException(
+              "Fehler bei der Migration: " + e.getCause().getMessage());
         }
         catch (RemoteException e)
         {
