@@ -85,7 +85,8 @@ public class DBControl extends AbstractDetailControl
     {
       return dbArt;
     }
-    dbArt = new SelectInput(DBType.values(), DBType.MYSQL);
+    dbArt = new SelectInput(DBType.values(), null);
+    dbArt.setPleaseChoose("Bitte auswählen");
     dbArt.setName("DB-Art");
     Listener l = new Listener()
     {

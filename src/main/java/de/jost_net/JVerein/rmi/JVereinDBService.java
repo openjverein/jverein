@@ -18,6 +18,7 @@
 package de.jost_net.JVerein.rmi;
 
 import java.rmi.RemoteException;
+import java.sql.Connection;
 
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.system.Settings;
@@ -49,6 +50,8 @@ public interface JVereinDBService extends DBService
    * @throws ApplicationException
    */
   public void update() throws RemoteException, ApplicationException;
+
+  public Connection getConnection() throws RemoteException;
 
   /**
    * Fuehrt ein SQL-Update-Statement aus und gibt die anzahl geänderter Zeilen

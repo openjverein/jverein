@@ -245,8 +245,7 @@ public abstract class DBSupport implements Serializable
     if (other == null || getClass() != other.getClass())
       return false;
 
-    return Objects.equals(getJdbcUrl(), other.getJdbcUrl())
-        && Objects.equals(getJdbcUsername(), other.getJdbcUsername());
+    return Objects.equals(getJdbcUrl(), other.getJdbcUrl());
 
   }
 
