@@ -221,10 +221,14 @@ public class BelegBuchungExport implements Exporter
       reporter.addColumn(buchung.getKonto().getNummer(), Element.ALIGN_LEFT,
           params.getFontNormal());
 
-      reporter.addColumn(buchung.getBuchungsart().getBezeichnung(),
+      reporter.addColumn(
+          buchung.getBuchungsart() == null ? ""
+              : buchung.getBuchungsart().getBezeichnung(),
           Element.ALIGN_LEFT, params.getFontNormal());
 
-      reporter.addColumn(buchung.getBuchungsklasse().getBezeichnung(),
+      reporter.addColumn(
+          buchung.getBuchungsklasse() == null ? ""
+              : buchung.getBuchungsklasse().getBezeichnung(),
           Element.ALIGN_LEFT, params.getFontNormal());
     }
 
