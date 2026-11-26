@@ -45,6 +45,21 @@
     <release.javadoc.dir>${release.root}/javadoc</release.javadoc.dir>
     <assembly.plugin.xml>${release.plugin.dir}/plugin.xml</assembly.plugin.xml>
     <plugin.zip.path>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}/${release.filename}</plugin.zip.path>
+
+    <dep.plugin.build-helper.version>3.9.0</dep.plugin.build-helper.version>
+    <dep.plugin.download.version>1.13.0</dep.plugin.download.version>
+    <dep.plugin.license.version>2.10.1</dep.plugin.license.version>
+    <dep.plugin.maven-antrun.version>3.2.0</dep.plugin.maven-antrun.version>
+    <dep.plugin.maven-assembly.version>3.8.0</dep.plugin.maven-assembly.version>
+    <dep.plugin.maven-compiler.version>3.16.0</dep.plugin.maven-compiler.version>
+    <dep.plugin.maven-dependency.version>3.11.0</dep.plugin.maven-dependency.version>
+    <dep.plugin.maven-enforcer.version>3.7.0</dep.plugin.maven-enforcer.version>
+    <dep.plugin.maven-install.version>3.2.0</dep.plugin.maven-install.version>
+    <dep.plugin.maven-jar.version>3.5.1</dep.plugin.maven-jar.version>
+    <dep.plugin.maven-javadoc.version>3.12.0</dep.plugin.maven-javadoc.version>
+    <dep.plugin.maven-resources.version>3.5.0</dep.plugin.maven-resources.version>
+    <dep.plugin.maven-source.version>3.4.0</dep.plugin.maven-source.version>
+    <dep.plugin.maven-surefire.version>3.6.1</dep.plugin.maven-surefire.version>
   </properties>
 
   <dependencies>
@@ -310,13 +325,13 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.16.0</version>
+        <version>${dep.plugin.maven-compiler.version}</version>
       </plugin>
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>3.7.0</version>
+        <version>${dep.plugin.maven-enforcer.version}</version>
         <executions>
           <execution>
             <id>enforce-build-prerequisites</id>
@@ -340,7 +355,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>build-helper-maven-plugin</artifactId>
-        <version>3.9.0</version>
+        <version>${dep.plugin.build-helper.version}</version>
         <executions>
           <execution>
             <id>parse-project-version</id>
@@ -355,7 +370,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.6.1</version>
+        <version>${dep.plugin.maven-surefire.version}</version>
         <configuration>
           <argLine>-javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${bytebuddy.agent.version}/byte-buddy-agent-${bytebuddy.agent.version}.jar</argLine>
           <useModulePath>false</useModulePath>
@@ -365,7 +380,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
-        <version>3.5.1</version>
+        <version>${dep.plugin.maven-jar.version}</version>
         <configuration>
           <archive>
             <manifest>
@@ -411,7 +426,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
-        <version>3.11.0</version>
+        <version>${dep.plugin.maven-dependency.version}</version>
         <executions>
           <execution>
             <id>copy-runtime-dependencies-to-target-release-layout</id>
@@ -431,7 +446,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-resources-plugin</artifactId>
-        <version>3.5.0</version>
+        <version>${dep.plugin.maven-resources.version}</version>
         <executions>
           <execution>
             <id>generate-release-plugin-xml</id>
@@ -459,7 +474,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-javadoc-plugin</artifactId>
-        <version>3.12.0</version>
+        <version>${dep.plugin.maven-javadoc.version}</version>
         <executions>
           <execution>
             <id>generate-release-javadoc</id>
@@ -483,7 +498,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>
-        <version>3.4.0</version>
+        <version>${dep.plugin.maven-source.version}</version>
         <executions>
           <execution>
             <id>attach-sources</id>
@@ -498,7 +513,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-assembly-plugin</artifactId>
-        <version>3.8.0</version>
+        <version>${dep.plugin.maven-assembly.version}</version>
         <executions>
           <execution>
             <id>assemble-release-zip</id>
@@ -520,7 +535,7 @@
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>license-maven-plugin</artifactId>
-				<version>2.10.1</version>
+				<version>${dep.plugin.license.version}</version>
 				<executions>
 					<execution>
 						<id>add-third-party-for-view</id>
@@ -609,7 +624,7 @@
           <plugin>
             <groupId>com.googlecode.maven-download-plugin</groupId>
             <artifactId>download-maven-plugin</artifactId>
-            <version>1.13.0</version>
+            <version>${dep.plugin.download.version}</version>
             <executions>
               <execution>
                 <id>download-jameica</id>
@@ -661,7 +676,7 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-antrun-plugin</artifactId>
-            <version>3.2.0</version>
+            <version>${dep.plugin.maven-antrun.version}</version>
             <executions>
               <execution>
                 <id>prepare-host-working-copies</id>
@@ -708,7 +723,7 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-install-plugin</artifactId>
-            <version>3.2.0</version>
+            <version>${dep.plugin.maven-install.version}</version>
             <executions>
               <execution>
                 <id>install-jameica-lib</id>
