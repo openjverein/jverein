@@ -59,7 +59,7 @@ public class KontenrahmenExportXMLv2 extends KontenrahmenExport
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != Buchungsklasse.class)
+    if (!Buchungsklasse.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -85,7 +85,8 @@ public class KontenrahmenExportXMLv2 extends KontenrahmenExport
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(VorlageTyp.KONTENRAHMEN_DATEINAME_V2) + ".xml";
   }

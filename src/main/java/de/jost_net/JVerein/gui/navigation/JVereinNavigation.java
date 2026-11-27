@@ -21,6 +21,7 @@ import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.AboutAction;
 import de.jost_net.JVerein.gui.action.DokumentationAction;
 import de.jost_net.JVerein.gui.action.ExportAction;
+import de.jost_net.JVerein.gui.action.KontenrahmenExportAction;
 import de.jost_net.JVerein.gui.action.KontenrahmenImportAction;
 import de.jost_net.JVerein.gui.action.LesefelddefinitionenAction;
 import de.jost_net.JVerein.gui.action.StartViewAction;
@@ -416,8 +417,7 @@ public class JVereinNavigation implements Extension
       }
       einstellungenbuchfuehrung.addChild(new JVereinNavigationItem(
           einstellungenbuchfuehrung, "Kontenrahmen-Export",
-          new ExportAction(DokumentationUtil.KONTENRAHMEN),
-          "document-save.png"));
+          new KontenrahmenExportAction(), "document-save.png"));
       einstellungenbuchfuehrung.addChild(new JVereinNavigationItem(
           einstellungenbuchfuehrung, "Kontenrahmen-Import",
           new KontenrahmenImportAction(), "file-import.png"));
