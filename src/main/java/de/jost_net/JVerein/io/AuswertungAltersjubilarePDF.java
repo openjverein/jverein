@@ -78,7 +78,7 @@ public class AuswertungAltersjubilarePDF
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportBereich bereich)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
     return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_ALTERSJUBILARE_DATEINAME,
         filterMap) + ".pdf";

@@ -241,12 +241,13 @@ public class WirtschaftsplanCSV implements Exporter
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportBereich bereich)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil
-        .getName(filterMap == null ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_DATEINAME
-            : VorlageTyp.WIRTSCHAFTSPLAN_DATEINAME, filterMap)
-        + ".csv";
+    return VorlageUtil.getName(
+        objects.length > 1 ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_DATEINAME
+            : VorlageTyp.WIRTSCHAFTSPLAN_DATEINAME,
+        objects[0]) + ".csv";
   }
 
   @Override

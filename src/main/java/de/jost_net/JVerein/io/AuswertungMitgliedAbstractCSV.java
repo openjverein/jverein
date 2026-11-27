@@ -25,9 +25,9 @@ public abstract class AuswertungMitgliedAbstractCSV
 
   @Override
   public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
-      ExportBereich bereich)
+      ExportOptionen optionen)
   {
-    if (bereich != ExportBereich.IS_NICHTMITGLIEDER)
+    if (optionen != ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_DATEINAME,
           filterMap, getExportName()) + ".csv";

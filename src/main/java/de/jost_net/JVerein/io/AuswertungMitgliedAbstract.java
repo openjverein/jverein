@@ -23,9 +23,9 @@ public abstract class AuswertungMitgliedAbstract implements Exporter
 {
 
   @Override
-  public String getTitle(Map<Filter, String> filterMap, ExportBereich bereich)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
-    if (bereich != ExportBereich.IS_NICHTMITGLIEDER)
+    if (optionen != ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_TITEL,
           filterMap, getExportName());
@@ -39,9 +39,9 @@ public abstract class AuswertungMitgliedAbstract implements Exporter
 
   @Override
   public String getSubtitle(Map<Filter, String> filterMap,
-      ExportBereich bereich)
+      Object[] objects, ExportOptionen optionen)
   {
-    if (bereich != ExportBereich.IS_NICHTMITGLIEDER)
+    if (optionen != ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_SUBTITEL,
           filterMap, getExportName());

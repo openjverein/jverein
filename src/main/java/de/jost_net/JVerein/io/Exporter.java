@@ -43,7 +43,7 @@ public interface Exporter extends IO
    */
   public final static Session SESSION = new Session();
 
-  public enum ExportBereich
+  public enum ExportOptionen
   {
     IS_ANLAGENKONTO,
     IS_NICHTMITGLIEDER
@@ -73,22 +73,23 @@ public interface Exporter extends IO
    * Dateiname für Report generieren
    * 
    * @param objects
-   * @param bereich
-   *          TODO
+   * @param optionen
    * 
    * @throws RemoteException
    */
   public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
-      ExportBereich bereich) throws RemoteException;
+      ExportOptionen optionen) throws RemoteException;
 
   /**
    * Titel für Report generieren
    * 
    * @param filterMap
-   * @param bereich
+   * @param objects TODO
+   * @param optionen
    * @return Titel
    */
-  default String getTitle(Map<Filter, String> filterMap, ExportBereich bereich)
+  default String getTitle(Map<Filter, String> filterMap,
+      Object[] objects, ExportOptionen optionen)
   {
     return null;
   }
@@ -97,11 +98,12 @@ public interface Exporter extends IO
    * Subtitel für Report generieren
    * 
    * @param filterMap
-   * @param bereich
+   * @param objects TODO
+   * @param optionen
    * @return Subtitle
    */
   default String getSubtitle(Map<Filter, String> filterMap,
-      ExportBereich bereich)
+      Object[] objects, ExportOptionen optionen)
   {
     return null;
   }

@@ -79,9 +79,9 @@ public class BuchungAuswertungExportCSV implements Exporter
 
   @Override
   public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
-      ExportBereich bereich) throws RemoteException
+      ExportOptionen optionen) throws RemoteException
   {
-    if (bereich != ExportBereich.IS_ANLAGENKONTO)
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
       return VorlageUtil.getName(VorlageTyp.CSVBUCHUNGEN_DATEINAME, filterMap)
           + ".csv";

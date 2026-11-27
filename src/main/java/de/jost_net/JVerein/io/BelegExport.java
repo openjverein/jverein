@@ -164,7 +164,7 @@ public class BelegExport implements Exporter
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportBereich bereich)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
     return "Belegexport";
   }

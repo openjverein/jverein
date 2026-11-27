@@ -35,7 +35,7 @@ import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.io.ExportLayoutParam;
 import de.jost_net.JVerein.io.Exporter;
-import de.jost_net.JVerein.io.Exporter.ExportBereich;
+import de.jost_net.JVerein.io.Exporter.ExportOptionen;
 import de.jost_net.JVerein.io.FileViewer;
 import de.jost_net.JVerein.io.IOFormat;
 import de.jost_net.JVerein.io.IORegistry;
@@ -208,17 +208,17 @@ public class ExportDialog extends AbstractDialog<Object>
 
       ExportLayoutParam params;
 
-      ExportBereich bereich = null;
+      ExportOptionen bereich = null;
       if (control instanceof BuchungsControl buchungsControl
           && !buchungsControl.getGeldkonto())
       {
-        bereich = ExportBereich.IS_ANLAGENKONTO;
+        bereich = ExportOptionen.IS_ANLAGENKONTO;
       }
 
       if (control instanceof MitgliedControl mitgliedControl
           && mitgliedControl.getMitgliedAuswahl() != MitgliedAuswahl.MITGLIEDER)
       {
-        bereich = ExportBereich.IS_NICHTMITGLIEDER;
+        bereich = ExportOptionen.IS_NICHTMITGLIEDER;
       }
 
       if (pdfFormat)
@@ -226,8 +226,8 @@ public class ExportDialog extends AbstractDialog<Object>
         // Layout Parameter abfragen
         ExporterExportDialog d = new ExporterExportDialog(
             exporter.hasColortable2(), prefix, ExportArt.PDF,
-            exporter.getTitle(filterMap, bereich),
-            exporter.getSubtitle(filterMap, bereich),
+            exporter.getTitle(filterMap, objects, bereich),
+            exporter.getSubtitle(filterMap, objects, bereich),
             exporter.getDateiname(filterMap, objects, bereich),
             exporter.getExportDialogOptions());
         if (!d.open())
@@ -239,8 +239,8 @@ public class ExportDialog extends AbstractDialog<Object>
       else
       {
         params = new ExportLayoutParam();
-        params.setTitle(exporter.getTitle(filterMap, bereich));
-        params.setSubtitle(exporter.getSubtitle(filterMap, bereich));
+        params.setTitle(exporter.getTitle(filterMap, objects, bereich));
+        params.setSubtitle(exporter.getSubtitle(filterMap, objects, bereich));
       }
 
       final String filename;

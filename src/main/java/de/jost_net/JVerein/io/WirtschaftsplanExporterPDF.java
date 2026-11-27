@@ -93,12 +93,13 @@ public class WirtschaftsplanExporterPDF implements Exporter
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportBereich bereich)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil
-        .getName(filterMap == null ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_DATEINAME
-            : VorlageTyp.WIRTSCHAFTSPLAN_DATEINAME, filterMap)
-        + ".pdf";
+    return VorlageUtil.getName(
+        objects.length > 1 ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_DATEINAME
+            : VorlageTyp.WIRTSCHAFTSPLAN_DATEINAME,
+        objects[0]) + ".pdf";
   }
 
   @Override
@@ -489,19 +490,22 @@ public class WirtschaftsplanExporterPDF implements Exporter
   }
 
   @Override
-  public String getTitle(Map<Filter, String> filterMap, ExportBereich bereich)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil
-        .getName(filterMap == null ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_TITEL
-            : VorlageTyp.WIRTSCHAFTSPLAN_TITEL, filterMap);
+        .getName(objects.length > 1 ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_TITEL
+            : VorlageTyp.WIRTSCHAFTSPLAN_TITEL, objects[0]);
   }
 
   @Override
-  public String getSubtitle(Map<Filter, String> filterMap, ExportBereich bereich)
+  public String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil
-        .getName(filterMap == null ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_SUBTITEL
-            : VorlageTyp.WIRTSCHAFTSPLAN_SUBTITEL, filterMap);
+    return VorlageUtil.getName(
+        objects.length > 1 ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_SUBTITEL
+            : VorlageTyp.WIRTSCHAFTSPLAN_SUBTITEL,
+        objects[0]);
   }
 
   @Override

@@ -87,10 +87,10 @@ public class BuchungsjournalExportPDF implements Exporter
 
   @Override
   public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
-      ExportBereich bereich) throws RemoteException
+      ExportOptionen optionen) throws RemoteException
   {
 
-    if (bereich != ExportBereich.IS_ANLAGENKONTO)
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
       return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_DATEINAME,
           filterMap) + ".pdf";
@@ -103,9 +103,9 @@ public class BuchungsjournalExportPDF implements Exporter
   }
 
   @Override
-  public String getTitle(Map<Filter, String> filterMap, ExportBereich bereich)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
-    if (bereich != ExportBereich.IS_ANLAGENKONTO)
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
       return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_TITEL, filterMap);
     }
@@ -118,9 +118,9 @@ public class BuchungsjournalExportPDF implements Exporter
 
   @Override
   public String getSubtitle(Map<Filter, String> filterMap,
-      ExportBereich bereich)
+      Object[] objects, ExportOptionen optionen)
   {
-    if (bereich != ExportBereich.IS_ANLAGENKONTO)
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
       return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_SUBTITEL,
           filterMap);
