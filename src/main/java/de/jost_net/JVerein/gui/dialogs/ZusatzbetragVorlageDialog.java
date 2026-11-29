@@ -60,7 +60,7 @@ public class ZusatzbetragVorlageDialog
   }
 
   @Override
-  protected void paint(Composite parent) throws Exception
+  protected void paintDialog(Composite parent) throws Exception
   {
     this.getZusatzbetragVorlagen().paint(parent);
     ButtonArea b = new ButtonArea();
