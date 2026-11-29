@@ -36,7 +36,8 @@ public class BelegExport implements Exporter
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != BelegControl.class)
+    if (!Beleg.class.isAssignableFrom(objectType)
+        && !AbstractBelegDBObject.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -164,7 +165,8 @@ public class BelegExport implements Exporter
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return "Belegexport";
   }
