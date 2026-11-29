@@ -20,10 +20,14 @@ import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
+import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Steuer;
@@ -114,7 +118,7 @@ public class SplitBuchung
   {
     for (Buchung b : splitbuchungen)
     {
-      if (b.getSplitTyp() == SplitbuchungTyp.HAUPT)
+      if (b.getSplitTyp() != null && b.getSplitTyp() == SplitbuchungTyp.HAUPT)
       {
         return b;
       }
@@ -176,6 +180,7 @@ public class SplitBuchung
     Buchung hauptbuchung = getMaster();
     try
     {
+      Set<Beleg> belegSet = new HashSet<>();
       for (Buchung b : splitbuchungen)
       {
         if (b.getSplitTyp() != null && b.getSplitTyp() == SplitbuchungTyp.HAUPT)
@@ -188,6 +193,26 @@ public class SplitBuchung
         {
           try
           {
+            DBIterator<Beleg> belege = b.getBelegList();
+            while (belege.hasNext())
+            {
+              Beleg beleg = belege.next();
+              // Contains geht bei RemoteObject nicht, muss über BeanUtil
+              // gemacht werden
+              boolean found = false;
+              for (Beleg bel : belegSet)
+              {
+                if (BeanUtil.equals(bel, beleg))
+                {
+                  found = true;
+                  break;
+                }
+              }
+              if (!found)
+              {
+                belegSet.add(beleg);
+              }
+            }
             b.delete();
           }
           catch (ApplicationException ex)
@@ -197,10 +222,18 @@ public class SplitBuchung
           }
         }
       }
+      // Alle Beleg der Splitbuchungen der alten Hauptbuchung zuordnen
+      for (Beleg beleg : belegSet)
+      {
+        hauptbuchung.addBeleg(beleg);
+      }
+
       DBTransaction.commit();
       splitbuchungen.clear();
     }
-    catch (Exception e)
+    catch (
+
+    Exception e)
     {
       DBTransaction.rollback();
       if (restore)
@@ -314,6 +347,15 @@ public class SplitBuchung
     try
     {
       prepareStore();
+
+      // Belege von der Hauptbuchung entfernen
+      Buchung haupt = getMaster();
+      DBIterator<Beleg> belege = haupt.getBelegList();
+      while (belege.hasNext())
+      {
+        haupt.removeBeleg(belege.next());
+      }
+
       for (Buchung b : getBuchungen())
       {
         if (b.isToDelete())
@@ -323,6 +365,15 @@ public class SplitBuchung
         else
         {
           b.store();
+          if (SplitbuchungTyp.SPLIT == b.getSplitTyp())
+          {
+            // Alle Belege der Hauptbuchung der Splitbuchung zuordnen
+            belege.begin();
+            while (belege.hasNext())
+            {
+              b.addBeleg(belege.next());
+            }
+          }
         }
       }
       if (hauptBuchungen != null && hauptBuchungen.length > 1)
@@ -361,6 +412,14 @@ public class SplitBuchung
         {
           master.setSplitTyp(SplitbuchungTyp.HAUPT);
           master.setSplitId(Long.valueOf(master.getID()));
+
+          // Belege von der Hauptbuchung entfernen
+          belege = master.getBelegList();
+          while (belege.hasNext())
+          {
+            master.removeBeleg(belege.next());
+          }
+
           master.store();
 
           createGegenbuchung().store();
@@ -372,6 +431,13 @@ public class SplitBuchung
               split = createSplitbuchung(master, b, zweckeVonHauptbuchung,
                   kommentareVonHauptbuchung);
               split.store();
+
+              // Alle Belege der Hauptbuchung der Splitbuchung zuordnen
+              belege.begin();
+              while (belege.hasNext())
+              {
+                split.addBeleg(belege.next());
+              }
             }
           }
         }
