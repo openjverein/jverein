@@ -117,7 +117,7 @@ public class BuchungMenu extends ContextMenu
         && (Boolean) Einstellungen.getEinstellung(Property.ANLAGENKONTEN))
     {
       addItem(new SingleGegenBuchungItem("Neues Anlagenkonto",
-          new AnlagenkontoNeuAction(), "document-new.png"));
+          new AnlagenkontoNeuAction(), "system-file-manager.png"));
     }
     String text = "Buchungsart zuordnen";
     try
