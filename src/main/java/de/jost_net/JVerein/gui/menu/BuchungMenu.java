@@ -162,7 +162,7 @@ public class BuchungMenu extends ContextMenu
           new BelegZuordnenAction(null, control), "emblem-documents.png"));
     }
     addItem(new CheckedContextMenuItem("Buchungsreport",
-        new BuchungReportAction(control), "document-new.png"));
+        new BuchungReportAction(control), "file-pdf.png"));
 
     Plugin syntax = Application.getPluginLoader()
         .getPlugin("de.willuhn.jameica.fibu.Fibu");
