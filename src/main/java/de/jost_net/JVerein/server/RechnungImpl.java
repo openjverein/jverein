@@ -411,6 +411,7 @@ public class RechnungImpl extends AbstractJVereinDBObject
     setBetrag(sollb.getBetrag());
     setKommentar("");
     setZahler(mitglied);
+    setFaelligkeit(sollb.getDatum());
   }
 
   @Override
@@ -582,7 +583,7 @@ public class RechnungImpl extends AbstractJVereinDBObject
         "ist.re = rechnung.id");
     it.addFilter(
         "abs(COALESCE(ist.betrag,0) - " + getTableName() + ".betrag) >= 0.01");
-    it.addFilter(getTableName() + ".datum <= ?", new Date());
+    it.addFilter(getTableName() + ".faelligkeit <= ?", new Date());
     it.addColumn("count(*) as sum");
     return it.next().getInteger("sum");
   }
@@ -666,6 +667,18 @@ public class RechnungImpl extends AbstractJVereinDBObject
   public void setNummer(String nummer) throws RemoteException
   {
     setAttribute("nummer", nummer);
+  }
+
+  @Override
+  public Date getFaelligkeit() throws RemoteException
+  {
+    return (Date) getAttribute("faelligkeit");
+  }
+
+  @Override
+  public void setFaelligkeit(Date faelligkeit) throws RemoteException
+  {
+    setAttribute("faelligkeit", faelligkeit);
   }
 
   @Override

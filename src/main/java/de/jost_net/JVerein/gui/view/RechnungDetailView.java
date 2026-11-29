@@ -45,6 +45,7 @@ public class RechnungDetailView extends AbstractDetailView
 
     left.addInput(control.getNummer());
     left.addInput(control.getRechnungsdatum());
+    left.addInput(control.getFaelligkeit());
     left.addInput(control.getMitglied());
     left.addInput(control.getZahler());
     left.addInput(control.getBetrag());
