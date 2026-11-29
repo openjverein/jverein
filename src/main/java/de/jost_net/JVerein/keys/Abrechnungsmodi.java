@@ -16,7 +16,12 @@
  **********************************************************************/
 package de.jost_net.JVerein.keys;
 
+import java.rmi.RemoteException;
 import java.util.ArrayList;
+
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Einstellungen.Property;
+import de.willuhn.logging.Logger;
 
 /**
  * Abrechnungsmodi
@@ -78,7 +83,7 @@ public class Abrechnungsmodi implements KeyEnum
       case KEINBEITRAG:
         return "Keine Beitragsabrechnung";
       case ALLE:
-        return "Alle";
+        return "Mit Beitragsabrechnung";
       case MO:
         return "Monatsbeiträge";
       case VI:
@@ -112,23 +117,43 @@ public class Abrechnungsmodi implements KeyEnum
 
   public static Abrechnungsmodi[] getArray()
   {
-    ArrayList<Abrechnungsmodi> ret = new ArrayList<>();
-    ret.add(new Abrechnungsmodi(KEINBEITRAG));
-    ret.add(new Abrechnungsmodi(ALLE));
-    ret.add(new Abrechnungsmodi(MO));
-    ret.add(new Abrechnungsmodi(VI));
-    ret.add(new Abrechnungsmodi(HA));
-    ret.add(new Abrechnungsmodi(JA));
-    ret.add(new Abrechnungsmodi(JAHAVIMO));
-    ret.add(new Abrechnungsmodi(JAVIMO));
-    ret.add(new Abrechnungsmodi(HAVIMO));
-    ret.add(new Abrechnungsmodi(VIMO));
-    ret.add(new Abrechnungsmodi(EINGETRETENEMITGLIEDER));
-    ret.add(new Abrechnungsmodi(ABGEMELDETEMITGLIEDER));
-    ret.add(new Abrechnungsmodi(GUTSCHRIFT));
-    ret.add(new Abrechnungsmodi(FORDERUNG));
-    ret.add(new Abrechnungsmodi(ARBEITSEINSATZ));
-    return ret.toArray(new Abrechnungsmodi[0]);
+    try
+    {
+      ArrayList<Abrechnungsmodi> ret = new ArrayList<>();
+      Beitragsmodel model = Beitragsmodel.getByKey(
+          (Integer) Einstellungen.getEinstellung(Property.BEITRAGSMODEL));
+      ret.add(new Abrechnungsmodi(KEINBEITRAG));
+      if (model == Beitragsmodel.GLEICHERTERMINFUERALLE
+          || model == Beitragsmodel.FLEXIBEL)
+      {
+        ret.add(new Abrechnungsmodi(ALLE));
+      }
+      if (model == Beitragsmodel.MONATLICH12631)
+      {
+        ret.add(new Abrechnungsmodi(MO));
+        ret.add(new Abrechnungsmodi(VI));
+        ret.add(new Abrechnungsmodi(HA));
+        ret.add(new Abrechnungsmodi(JA));
+        ret.add(new Abrechnungsmodi(JAHAVIMO));
+        ret.add(new Abrechnungsmodi(JAVIMO));
+        ret.add(new Abrechnungsmodi(HAVIMO));
+        ret.add(new Abrechnungsmodi(VIMO));
+      }
+      ret.add(new Abrechnungsmodi(EINGETRETENEMITGLIEDER));
+      ret.add(new Abrechnungsmodi(ABGEMELDETEMITGLIEDER));
+      ret.add(new Abrechnungsmodi(GUTSCHRIFT));
+      ret.add(new Abrechnungsmodi(FORDERUNG));
+      if ((Boolean) Einstellungen.getEinstellung(Property.ARBEITSEINSATZ))
+      {
+        ret.add(new Abrechnungsmodi(ARBEITSEINSATZ));
+      }
+      return ret.toArray(new Abrechnungsmodi[0]);
+    }
+    catch (RemoteException ex)
+    {
+      Logger.error("Fehler beim betsimmen der Abrechnungsmodi", ex);
+      return new Abrechnungsmodi[0];
+    }
   }
 
   @Override
