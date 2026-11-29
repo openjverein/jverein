@@ -151,7 +151,7 @@ public class Abrechnungsmodi implements KeyEnum
     }
     catch (RemoteException ex)
     {
-      Logger.error("Fehler beim betsimmen der Abrechnungsmodi", ex);
+      Logger.error("Fehler beim bestimmen der Abrechnungsmodi.", ex);
       return new Abrechnungsmodi[0];
     }
   }
