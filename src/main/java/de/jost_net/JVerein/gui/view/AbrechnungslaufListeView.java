@@ -45,10 +45,12 @@ public class AbrechnungslaufListeView extends AbstractView
     ColumnLayout cl = new ColumnLayout(group.getComposite(), 2);
 
     SimpleContainer left = new SimpleContainer(cl.getComposite());
-    Input von = control.getFilterInput(Filter.DATUM_VON);
-    left.addInput(von);
+    left.addInput(control.getFilterInput(Filter.ABRECHNUNGSLAUF_MODUS));
+    left.addInput(control.getFilterInput(Filter.ENTHALTENER_TEXT));
 
     SimpleContainer right = new SimpleContainer(cl.getComposite());
+    Input von = control.getFilterInput(Filter.DATUM_VON);
+    right.addInput(von);
     Input bis = control.getFilterInput(Filter.DATUM_BIS);
     right.addInput(bis);
 

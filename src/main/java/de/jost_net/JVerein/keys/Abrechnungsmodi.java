@@ -16,6 +16,8 @@
  **********************************************************************/
 package de.jost_net.JVerein.keys;
 
+import java.util.ArrayList;
+
 /**
  * Abrechnungsmodi
  */
@@ -106,6 +108,27 @@ public class Abrechnungsmodi implements KeyEnum
       default:
         return null;
     }
+  }
+
+  public static Abrechnungsmodi[] getArray()
+  {
+    ArrayList<Abrechnungsmodi> ret = new ArrayList<>();
+    ret.add(new Abrechnungsmodi(KEINBEITRAG));
+    ret.add(new Abrechnungsmodi(ALLE));
+    ret.add(new Abrechnungsmodi(MO));
+    ret.add(new Abrechnungsmodi(VI));
+    ret.add(new Abrechnungsmodi(HA));
+    ret.add(new Abrechnungsmodi(JA));
+    ret.add(new Abrechnungsmodi(JAHAVIMO));
+    ret.add(new Abrechnungsmodi(JAVIMO));
+    ret.add(new Abrechnungsmodi(HAVIMO));
+    ret.add(new Abrechnungsmodi(VIMO));
+    ret.add(new Abrechnungsmodi(EINGETRETENEMITGLIEDER));
+    ret.add(new Abrechnungsmodi(ABGEMELDETEMITGLIEDER));
+    ret.add(new Abrechnungsmodi(GUTSCHRIFT));
+    ret.add(new Abrechnungsmodi(FORDERUNG));
+    ret.add(new Abrechnungsmodi(ARBEITSEINSATZ));
+    return ret.toArray(new Abrechnungsmodi[0]);
   }
 
   @Override

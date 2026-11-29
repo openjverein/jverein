@@ -536,7 +536,14 @@ public abstract class FilterControl extends AbstractListeControl
         }
         if (alle)
         {
-          ((SelectInput) input).setPleaseChoose(ALLE);
+          if (filter == Filter.ABRECHNUNGSLAUF_MODUS)
+          {
+            ((SelectInput) input).setPleaseChoose("  ");
+          }
+          else
+          {
+            ((SelectInput) input).setPleaseChoose(ALLE);
+          }
         }
         input.setName(filter.getAnzeigeText());
         input.addListener(new FilterListener());
