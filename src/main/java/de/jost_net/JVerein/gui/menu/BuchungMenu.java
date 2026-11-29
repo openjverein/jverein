@@ -132,19 +132,19 @@ public class BuchungMenu extends ContextMenu
       // Dann nicht
     }
     addItem(new CheckedContextMenuItem(text,
-        new BuchungBuchungsartZuordnungAction(), "view-refresh.png"));
+        new BuchungBuchungsartZuordnungAction(), "ellipsis-v.png"));
 
     if (geldkonto)
     {
       addItem(new CheckedContextMenuItem("Sollbuchung zuordnen",
-          new BuchungSollbuchungZuordnungAction(control), "view-refresh.png"));
+          new BuchungSollbuchungZuordnungAction(control), "calculator.png"));
     }
     try
     {
       if ((Boolean) Einstellungen.getEinstellung(Property.PROJEKTEANZEIGEN))
       {
         addItem(new CheckedContextMenuItem("Projekt zuordnen",
-            new BuchungProjektZuordnungAction(), "view-refresh.png"));
+            new BuchungProjektZuordnungAction(), "screwdriver.png"));
       }
     }
     catch (RemoteException e)
@@ -154,12 +154,12 @@ public class BuchungMenu extends ContextMenu
     if (geldkonto)
     {
       addItem(new CheckedContextMenuItem("Kontoauszug zuordnen",
-          new BuchungKontoauszugZuordnungAction(), "view-refresh.png"));
+          new BuchungKontoauszugZuordnungAction(), "system-file-manager.png"));
     }
     if ((Boolean) Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
     {
       addItem(new CheckedContextMenuItem("Beleg zuordnen",
-          new BelegZuordnenAction(null, control), "view-refresh.png"));
+          new BelegZuordnenAction(null, control), "emblem-documents.png"));
     }
     addItem(new CheckedContextMenuItem("Buchungsreport",
         new BuchungReportAction(control), "document-new.png"));
