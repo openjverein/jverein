@@ -231,9 +231,7 @@ public class SplitBuchung
       DBTransaction.commit();
       splitbuchungen.clear();
     }
-    catch (
-
-    Exception e)
+    catch (Exception e)
     {
       DBTransaction.rollback();
       if (restore)
