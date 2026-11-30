@@ -424,7 +424,14 @@ public class AuswertungMitgliederstatistikPDF implements Exporter
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (!Mitglied.class.isAssignableFrom(objectType))
+    return getIOFormats(objectType, null);
+  }
+
+  @Override
+  public IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen optionen)
+  {
+    if (!Mitglied.class.isAssignableFrom(objectType)
+        || optionen == ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return null;
     }
@@ -450,24 +457,28 @@ public class AuswertungMitgliederstatistikPDF implements Exporter
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(
-        VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME, filterMap) + ".pdf";
+        VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME, filterMap)
+        + ".pdf";
   }
 
   @Override
-  public String getTitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_TITEL,
         filterMap);
   }
 
   @Override
-  public String getSubtitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil
-        .getName(VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL, filterMap);
+    return VorlageUtil.getName(
+        VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL, filterMap);
   }
 
   @Override
