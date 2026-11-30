@@ -17,10 +17,13 @@
 package de.jost_net.JVerein.gui.action;
 
 import java.rmi.RemoteException;
+import java.util.Date;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.control.KontoControl;
+import de.jost_net.JVerein.gui.dialogs.DatumEingabeDialog;
 import de.jost_net.JVerein.keys.Kontoart;
+import de.jost_net.JVerein.rmi.Anfangsbestand;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.hbci.gui.dialogs.KontoAuswahlDialog;
@@ -61,7 +64,7 @@ public class HibiscusKontenImportAction implements Action
       catch (Exception e)
       {
         Logger.error("Error while choosing konto", e);
-        GUI.getStatusBar().setErrorText("Fehler bei der Auswahl des Kontos.");
+        throw new ApplicationException("Fehler bei der Auswahl des Kontos.");
       }
     }
 
@@ -71,6 +74,28 @@ public class HibiscusKontenImportAction implements Action
     final Konto k = (Konto) context;
     try
     {
+      Date datum = new Date();
+      DatumEingabeDialog dialog = new DatumEingabeDialog();
+      dialog.setTitle("Bitte Eröffnungsdatum eingeben.");
+      try
+      {
+        datum = dialog.open();
+        if (datum == null)
+        {
+          return;
+        }
+      }
+      catch (OperationCanceledException oce)
+      {
+        throw oce;
+      }
+      catch (Exception e)
+      {
+        String text = "Fehler bei der Eingabe des Eröffnungsdatums.";
+        Logger.error(text, e);
+        throw new ApplicationException(text);
+      }
+
       de.jost_net.JVerein.rmi.Konto jvereinkonto = (de.jost_net.JVerein.rmi.Konto) Einstellungen
           .getDBService()
           .createObject(de.jost_net.JVerein.rmi.Konto.class, null);
@@ -78,10 +103,19 @@ public class HibiscusKontenImportAction implements Action
       jvereinkonto.setBezeichnung(k.getBezeichnung());
       jvereinkonto.setHibiscusId(Integer.valueOf(k.getID()));
       jvereinkonto.setKontoArt(Kontoart.GELD);
+      jvereinkonto.setEroeffnung(datum);
       jvereinkonto.store();
       control.refreshTable();
       GUI.getStatusBar().setSuccessText(
           String.format("Konto %s importiert.", k.getKontonummer()));
+
+      // Anfangsbestand erzeugen
+      Anfangsbestand ab = Einstellungen.getDBService()
+          .createObject(Anfangsbestand.class, null);
+      ab.setKonto(jvereinkonto);
+      ab.setDatum(jvereinkonto.getEroeffnung());
+      ab.setBetrag(0d);
+      ab.store();
     }
     catch (RemoteException e)
     {
