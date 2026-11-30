@@ -39,10 +39,8 @@ import com.itextpdf.text.DocumentException;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
-import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Formularfeld;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.GenericIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -63,7 +61,7 @@ public class FormularfelderExportCSV implements Exporter
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (!Formular.class.isAssignableFrom(objectType))
+    if (!Formularfeld.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -108,38 +106,35 @@ public class FormularfelderExportCSV implements Exporter
       throw new DocumentException(e);
     }
 
-    if (objects.length > 1)
+    for (Object o : objects)
     {
-      throw new ApplicationException(
-          "Nur Export der Formularfelder von einem Formular möglich");
-    }
-    GenericIterator<Formularfeld> it = ((Formular) objects[0])
-        .getFormularfelder(0);
-    while (it.hasNext())
-    {
-      Formularfeld ff = it.next();
-      Map<String, Object> ffmap = new HashMap<>();
-      ffmap.put("Name", ff.getName());
-      ffmap.put("Seite", ff.getSeite());
-      ffmap.put("X", ff.getX());
-      ffmap.put("Y", ff.getY());
-      ffmap.put("Font", ff.getFont());
-      ffmap.put("Fontsize", ff.getFontsize());
-      ffmap.put("Fontstyle", ff.getFontstyle());
-      ffmap.put("Ausrichtung", ff.getAusrichtung().getKey());
-      writer.write(ffmap, header);
-
+      if (o instanceof Formularfeld ff)
+      {
+        Map<String, Object> ffmap = new HashMap<>();
+        ffmap.put("Name", ff.getName());
+        ffmap.put("Seite", ff.getSeite());
+        ffmap.put("X", ff.getX());
+        ffmap.put("Y", ff.getY());
+        ffmap.put("Font", ff.getFont());
+        ffmap.put("Fontsize", ff.getFontsize());
+        ffmap.put("Fontstyle", ff.getFontstyle());
+        ffmap.put("Ausrichtung", ff.getAusrichtung().getKey());
+        writer.write(ffmap, header);
+      }
     }
     writer.close();
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     try
     {
       return VorlageUtil.getName(VorlageTyp.FORMULARFELDER_DATEINAME,
-          ((Formular) objects[0]).getBezeichnung()) + ".csv";
+          objects.length == 0 ? ""
+              : ((Formularfeld) objects[0]).getFormular().getBezeichnung())
+          + ".csv";
     }
     catch (RemoteException e)
     {

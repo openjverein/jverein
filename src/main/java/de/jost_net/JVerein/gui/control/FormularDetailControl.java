@@ -46,6 +46,7 @@ import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.server.FormularImpl;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.GenericIterator;
+import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
@@ -251,7 +252,8 @@ public class FormularDetailControl extends VorZurueckControl implements Savable
     {
       return exportButton;
     }
-    exportButton = new ExportButton(DokumentationUtil.FORMULARE, formular);
+    exportButton = new ExportButton(DokumentationUtil.FORMULARE,
+        PseudoIterator.asList(formular.getFormularfelder(0)).toArray());
     if (getFormular().getArt() == FormularArt.HINTERGRUND)
     {
       exportButton.setEnabled(false);
