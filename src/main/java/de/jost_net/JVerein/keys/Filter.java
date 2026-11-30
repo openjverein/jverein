@@ -39,6 +39,8 @@ public enum Filter
       FilterArt.SELECT, Abrechnungslauf.class),
   ABRECHNUNGSLAUF_AB("filter_abrechnungslauf_ab", "Abrechnungslauf ab", "4",
       FilterArt.INTEGER),
+  ABRECHNUNGSLAUF_MODUS("filter_abrechnungslauf_modus", "Modus",
+      FilterControl.ALLE, FilterArt.SELECT, Abrechnungsmodi.getArray()),
   ARBEITSEINSATZ_AUSWERTUNG("filter_auswertung", "Auswertung", "2024",
       FilterArt.SELECT, ArbeitseinsatzAuswertung.values()),
   AUSFUEHRUNG("filter_ausfuehrungstag", "Ausführung", FilterControl.ALLE,

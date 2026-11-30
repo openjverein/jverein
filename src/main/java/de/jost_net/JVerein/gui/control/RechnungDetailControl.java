@@ -113,6 +113,8 @@ public class RechnungDetailControl extends VorZurueckControl implements Savable
 
   private ButtonRtoL belegButton;
 
+  private DateInput faelligkeit;
+
   public RechnungDetailControl(AbstractView view)
   {
     super(view);
@@ -144,6 +146,24 @@ public class RechnungDetailControl extends VorZurueckControl implements Savable
     rechnungsDatum.setName("Rechnungsdatum");
     rechnungsDatum.disable();
     return rechnungsDatum;
+  }
+
+  public DateInput getFaelligkeit() throws RemoteException
+  {
+    if (faelligkeit != null)
+    {
+      return faelligkeit;
+    }
+
+    Date d = getRechnung().getFaelligkeit();
+    if (d.equals(Einstellungen.NODATE))
+    {
+      d = null;
+    }
+    faelligkeit = new DateInput(d, new JVDateFormatTTMMJJJJ());
+    faelligkeit.setName("Fälligkeit");
+    faelligkeit.disable();
+    return faelligkeit;
   }
 
   public TextInput getMitglied() throws RemoteException

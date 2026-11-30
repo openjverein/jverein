@@ -69,6 +69,8 @@ public class RechnungControl extends FilterControl
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     rechnungList.addColumn("Rechnungsdatum", "datum",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    rechnungList.addColumn("Fälligkeit", "faelligkeit",
+        new DateFormatter(new JVDateFormatTTMMJJJJ()));
     rechnungList.addColumn("Mitglied", "mitglied");
     rechnungList.addColumn(new Column("zahler", "Zahler"), false);
     rechnungList.addColumn("Betrag", "betrag",

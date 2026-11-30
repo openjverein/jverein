@@ -163,6 +163,10 @@ public interface Rechnung extends AbstractBelegDBObject, IAdresse,
 
   public void setNummer(String nummer) throws RemoteException;
 
+  public Date getFaelligkeit() throws RemoteException;
+
+  public void setFaelligkeit(Date faelligkeit) throws RemoteException;
+
   public Beleg erzeugeBeleg(BelegTyp typ, Formular formular)
       throws RemoteException, ApplicationException;
 }
