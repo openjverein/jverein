@@ -64,7 +64,7 @@ public class HibiscusKontenImportAction implements Action
       catch (Exception e)
       {
         Logger.error("Error while choosing konto", e);
-        GUI.getStatusBar().setErrorText("Fehler bei der Auswahl des Kontos.");
+        throw new ApplicationException("Fehler bei der Auswahl des Kontos.");
       }
     }
 
@@ -93,7 +93,7 @@ public class HibiscusKontenImportAction implements Action
       {
         String text = "Fehler bei der Eingabe des Eröffnungsdatums.";
         Logger.error(text, e);
-        GUI.getStatusBar().setErrorText(text);
+        throw new ApplicationException(text);
       }
 
       de.jost_net.JVerein.rmi.Konto jvereinkonto = (de.jost_net.JVerein.rmi.Konto) Einstellungen
