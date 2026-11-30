@@ -16,6 +16,7 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.action;
 
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
 
@@ -114,7 +115,7 @@ public class HibiscusKontenImportAction implements Action
           .createObject(Anfangsbestand.class, null);
       ab.setKonto(jvereinkonto);
       ab.setDatum(jvereinkonto.getEroeffnung());
-      ab.setBetrag(0d);
+      ab.setBetrag(BigDecimal.ZERO);
       ab.store();
     }
     catch (RemoteException e)
