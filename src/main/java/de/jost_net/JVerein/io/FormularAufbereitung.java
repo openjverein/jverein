@@ -751,7 +751,7 @@ public class FormularAufbereitung
     }
     Invoice invoice = new Invoice()
         // Fälligkeitsdatum
-        .setDueDate(cal1.getTime())
+        .setDueDate(re.getFaelligkeit())
         // Lieferdatum
         .setDeliveryDate(cal1.getTime())
         // Rechnungsdatum
