@@ -208,18 +208,7 @@ public class ExportDialog extends AbstractDialog<Object>
 
       ExportLayoutParam params;
 
-      ExportOptionen bereich = null;
-      if (control instanceof BuchungsControl buchungsControl
-          && !buchungsControl.getGeldkonto())
-      {
-        bereich = ExportOptionen.IS_ANLAGENKONTO;
-      }
-
-      if (control instanceof MitgliedControl mitgliedControl
-          && mitgliedControl.getMitgliedAuswahl() != MitgliedAuswahl.MITGLIEDER)
-      {
-        bereich = ExportOptionen.IS_NICHTMITGLIEDER;
-      }
+      ExportOptionen bereich = getOptionen();
 
       if (pdfFormat)
       {
@@ -366,6 +355,22 @@ public class ExportDialog extends AbstractDialog<Object>
     }
   }
 
+  private ExportOptionen getOptionen()
+  {
+    if (control instanceof BuchungsControl buchungsControl
+        && !buchungsControl.getGeldkonto())
+    {
+      return ExportOptionen.IS_ANLAGENKONTO;
+    }
+
+    if (control instanceof MitgliedControl mitgliedControl
+        && mitgliedControl.getMitgliedAuswahl() != MitgliedAuswahl.MITGLIEDER)
+    {
+      return ExportOptionen.IS_NICHTMITGLIEDER;
+    }
+    return null;
+  }
+
   private static boolean hasFileExtension(String[] fileExtensions,
       String expectedExtension)
   {
@@ -418,6 +423,7 @@ public class ExportDialog extends AbstractDialog<Object>
     String lastFormat = settings.getString("lastformat", null);
     Exp selected = null;
 
+    ExportOptionen optionen = getOptionen();
     for (int i = 0; i < exporters.length; ++i)
     {
       Exporter exp = exporters[i];
@@ -425,7 +431,7 @@ public class ExportDialog extends AbstractDialog<Object>
       {
         continue;
       }
-      IOFormat[] formats = exp.getIOFormats(type);
+      IOFormat[] formats = exp.getIOFormats(type, optionen);
       if (formats == null || formats.length == 0)
       {
         Logger.debug("exporter " + exp.getName()

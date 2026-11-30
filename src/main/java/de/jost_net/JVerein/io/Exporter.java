@@ -49,6 +49,11 @@ public interface Exporter extends IO
     IS_NICHTMITGLIEDER
   }
 
+  default IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen bereich)
+  {
+    return getIOFormats(objectType);
+  }
+
   /**
    * Exportiert die genannten Objekte in den angegebenen OutputStream.
    * 
@@ -84,12 +89,13 @@ public interface Exporter extends IO
    * Titel für Report generieren
    * 
    * @param filterMap
-   * @param objects TODO
+   * @param objects
+   *          TODO
    * @param optionen
    * @return Titel
    */
-  default String getTitle(Map<Filter, String> filterMap,
-      Object[] objects, ExportOptionen optionen)
+  default String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return null;
   }
@@ -98,12 +104,13 @@ public interface Exporter extends IO
    * Subtitel für Report generieren
    * 
    * @param filterMap
-   * @param objects TODO
+   * @param objects
+   *          TODO
    * @param optionen
    * @return Subtitle
    */
-  default String getSubtitle(Map<Filter, String> filterMap,
-      Object[] objects, ExportOptionen optionen)
+  default String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return null;
   }

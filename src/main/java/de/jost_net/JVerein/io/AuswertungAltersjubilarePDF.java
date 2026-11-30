@@ -53,7 +53,14 @@ public class AuswertungAltersjubilarePDF
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (!Mitglied.class.isAssignableFrom(objectType))
+    return getIOFormats(objectType, null);
+  }
+
+  @Override
+  public IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen optionen)
+  {
+    if (!Mitglied.class.isAssignableFrom(objectType)
+        || optionen == ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return null;
     }
@@ -78,7 +85,8 @@ public class AuswertungAltersjubilarePDF
   }
 
   @Override
-  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_ALTERSJUBILARE_DATEINAME,
         filterMap) + ".pdf";

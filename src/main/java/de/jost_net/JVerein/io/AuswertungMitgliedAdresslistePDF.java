@@ -136,9 +136,7 @@ public class AuswertungMitgliedAdresslistePDF
       GUI.getStatusBar().setSuccessText(
           String.format("Auswertung fertig. %d Sätze.", objects.length));
     }
-    catch (
-
-    Exception e)
+    catch (Exception e)
     {
       Logger.error("error while creating report", e);
       throw new ApplicationException("Fehler", e);
