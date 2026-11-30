@@ -109,6 +109,11 @@ public class DBSupportH2v2Impl extends AbstractDBSupportImpl
     {
       url += ";AUTO_SERVER=TRUE";
     }
+
+    final String cipher = JVereinDBService.SETTINGS
+        .getString("database.driver.h2.encryption.algorithm", "XTEA");
+    url += ";CIPHER=" + cipher;
+
     return url;
   }
 
