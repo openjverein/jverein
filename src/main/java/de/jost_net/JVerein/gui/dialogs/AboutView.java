@@ -14,7 +14,7 @@
  * heiner@jverein.de
  * www.jverein.de
  **********************************************************************/
-package de.jost_net.JVerein.gui.view;
+package de.jost_net.JVerein.gui.dialogs;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
@@ -22,11 +22,12 @@ import org.eclipse.swt.widgets.Label;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.JVereinPlugin;
+import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.Version;
-import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.dialogs.AbstractDialog;
 import de.willuhn.jameica.gui.input.LabelInput;
+import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.FormTextPart;
 import de.willuhn.jameica.gui.util.ButtonArea;
 import de.willuhn.jameica.gui.util.LabelGroup;
@@ -34,7 +35,6 @@ import de.willuhn.jameica.gui.util.SWTUtil;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 import de.willuhn.jameica.plugin.AbstractPlugin;
 import de.willuhn.jameica.system.Application;
-import de.willuhn.util.ApplicationException;
 
 public class AboutView extends AbstractDialog<Object>
 {
@@ -79,15 +79,21 @@ public class AboutView extends AbstractDialog<Object>
     group.addLabelPair("Arbeitsverzeichnis",
         new LabelInput("" + p.getResources().getWorkPath()));
 
-    ButtonArea buttons = group.createButtonArea(1);
-    buttons.addButton(i18n.tr("Schließen"), new Action()
-    {
-      @Override
-      public void handleAction(Object context) throws ApplicationException
-      {
-        close();
-      }
-    }, null, true, "window-close.png");
+    LabelGroup dbGroup = new LabelGroup(parent, "Datenbank-Einstellungen");
+
+    DBSupport driver = Einstellungen.getDBService().getDriver();
+
+    dbGroup.addLabelPair("JDBC-Treiber",
+        new TextInput("" + driver.getJdbcDriver()));
+    dbGroup.addLabelPair("JDBC-URL", new TextInput("" + driver.getJdbcUrl()));
+    dbGroup.addLabelPair("JDBC-Username",
+        new TextInput("" + driver.getJdbcUsername()));
+    dbGroup.addLabelPair("JDBC-Passwort",
+        new TextInput("" + driver.getJdbcPassword()));
+
+    ButtonArea buttons = dbGroup.createButtonArea(1);
+    buttons.addButton(i18n.tr("Schließen"), c -> close(), null, true,
+        "window-close.png");
 
     getShell().setSize(getShell().computeSize(SWT.DEFAULT, SWT.DEFAULT));
   }
