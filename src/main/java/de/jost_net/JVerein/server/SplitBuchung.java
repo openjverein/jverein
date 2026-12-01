@@ -348,7 +348,7 @@ public class SplitBuchung
     if (!getSumme(buchungen, SplitbuchungTyp.HAUPT).equals(gegen))
     {
       throw new ApplicationException(
-          "Die Minusbuchung muss den gleichen Betrag mit umgekehrtem Vorzeichen wie die Hauptbuchung haben.");
+          "Die Gegenbuchung muss den gleichen Betrag mit umgekehrtem Vorzeichen wie die Hauptbuchung haben.");
     }
     BigDecimal differenz = getSumme(buchungen, SplitbuchungTyp.HAUPT)
         .subtract(getSumme(buchungen, SplitbuchungTyp.SPLIT));
