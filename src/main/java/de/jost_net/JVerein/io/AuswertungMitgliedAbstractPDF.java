@@ -16,8 +16,10 @@
  **********************************************************************/
 package de.jost_net.JVerein.io;
 
+import java.util.Map;
+
 import de.jost_net.JVerein.Queries.MitgliedQuery.MitgliedAuswahl;
-import de.jost_net.JVerein.gui.control.MitgliedControl;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.util.VorlageUtil;
 
@@ -28,19 +30,19 @@ public abstract class AuswertungMitgliedAbstractPDF
   protected MitgliedAuswahl mitgliedauswahl = MitgliedAuswahl.MITGLIEDER;
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    if (((MitgliedControl) object).getMitgliedAuswahl()
-        .equals(MitgliedAuswahl.MITGLIEDER))
+    if (optionen != ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_DATEINAME,
-          object, getExportName()) + ".pdf";
+          filterMap, getExportName()) + ".pdf";
     }
     else
     {
       mitgliedauswahl = MitgliedAuswahl.NICHTMITGLIEDER;
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_NICHT_MITGLIED_DATEINAME,
-          object, getExportName()) + ".pdf";
+          filterMap, getExportName()) + ".pdf";
     }
   }
 

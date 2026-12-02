@@ -20,10 +20,15 @@ import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
+import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Steuer;
@@ -33,8 +38,9 @@ import de.willuhn.util.ApplicationException;
 
 public class SplitBuchung
 {
-  private ArrayList<Buchung> splitbuchungen = new ArrayList<>();
+  private List<Buchung> splitbuchungen = new ArrayList<>();
 
+  // Wird nur beim Splitten von mehr als einer Buchung benötigt
   private Buchung[] hauptBuchungen = null;
 
   private int anzahl = 0;
@@ -44,10 +50,26 @@ public class SplitBuchung
     this(new Buchung[] { b });
   }
 
+  /**
+   * Erstellt Splitbuchungen aus allen übergebenen Buchungen nach dem gleichen
+   * Muster. Die Splitbuchung muss am Ende über splitbuchung.store() gespeichert
+   * werden, nicht über buchung.store()!
+   * 
+   * @param buchungen
+   * @throws RemoteException
+   * @throws ApplicationException
+   */
   public SplitBuchung(Buchung[] buchungen)
       throws RemoteException, ApplicationException
   {
+
+    if (buchungen == null || buchungen.length == 0)
+    {
+      throw new ApplicationException("Es wurden keine Buchungen übergeben.");
+    }
+
     anzahl = buchungen.length;
+
     hauptBuchungen = buchungen;
 
     Buchung b = buchungen[0];
@@ -70,16 +92,16 @@ public class SplitBuchung
     {
       // Wenn keine Buchung gefunden wurde, gibt es auch keine Gegenbuchung.
       // Dann wird die jetzt erstellt.
-      createGegenbuchung();
+      createGegenbuchung(b);
     }
     while (it.hasNext())
     {
-      Buchung buchung = (Buchung) it.next();
-      addBuchung(buchung);
+      addBuchung(it.next());
     }
   }
 
-  private DBIterator<Buchung> getBuchungIt(String id) throws RemoteException
+  private static DBIterator<Buchung> getBuchungIt(String id)
+      throws RemoteException
   {
     DBIterator<Buchung> it = Einstellungen.getDBService()
         .createList(Buchung.class);
@@ -98,7 +120,7 @@ public class SplitBuchung
    * 
    * @return
    */
-  public ArrayList<Buchung> getBuchungen()
+  public List<Buchung> getBuchungen()
   {
     return new ArrayList<>(splitbuchungen);
   }
@@ -107,18 +129,19 @@ public class SplitBuchung
    * Die Hauptbuchung
    * 
    * @return
+   * @throws ApplicationException
    * @throws RemoteException
    */
-  public Buchung getMaster() throws RemoteException
+  public Buchung getMaster() throws ApplicationException, RemoteException
   {
     for (Buchung b : splitbuchungen)
     {
-      if (b.getSplitTyp() == SplitbuchungTyp.HAUPT)
+      if (b.getSplitTyp() != null && b.getSplitTyp() == SplitbuchungTyp.HAUPT)
       {
         return b;
       }
     }
-    throw new RemoteException("Hauptbuchung fehlt");
+    throw new ApplicationException("Hauptbuchung fehlt");
   }
 
   /**
@@ -150,8 +173,14 @@ public class SplitBuchung
    */
   public BigDecimal getSumme(Integer typ) throws RemoteException
   {
+    return getSumme(splitbuchungen, typ);
+  }
+
+  private static BigDecimal getSumme(List<Buchung> buchungen, Integer typ)
+      throws RemoteException
+  {
     BigDecimal summe = BigDecimal.ZERO;
-    for (Buchung b : splitbuchungen)
+    for (Buchung b : buchungen)
     {
       if (typ.equals(b.getSplitTyp()) && !b.isToDelete()
           && b.getBetrag() != null)
@@ -168,11 +197,14 @@ public class SplitBuchung
    * @throws RemoteException
    * @throws ApplicationException
    */
-  public void aufloesen() throws RemoteException, ApplicationException
+  public void aufloesen(boolean restore)
+      throws RemoteException, ApplicationException
   {
     DBTransaction.starten();
+    Buchung hauptbuchung = getMaster();
     try
     {
+      Set<Beleg> belegSet = new HashSet<>();
       for (Buchung b : splitbuchungen)
       {
         if (b.getSplitTyp() != null && b.getSplitTyp() == SplitbuchungTyp.HAUPT)
@@ -183,15 +215,64 @@ public class SplitBuchung
         }
         else
         {
-          b.delete();
+          try
+          {
+            DBIterator<Beleg> belege = b.getBelegList();
+            while (belege.hasNext())
+            {
+              Beleg beleg = belege.next();
+              // Contains geht bei RemoteObject nicht, muss über BeanUtil
+              // gemacht werden
+              boolean found = false;
+              for (Beleg bel : belegSet)
+              {
+                if (BeanUtil.equals(bel, beleg))
+                {
+                  found = true;
+                  break;
+                }
+              }
+              if (!found)
+              {
+                belegSet.add(beleg);
+              }
+            }
+            b.delete();
+          }
+          catch (ApplicationException ex)
+          {
+            throw new ApplicationException(
+                ex.getMessage() + " Bei Buchung Nr. " + b.getID());
+          }
         }
       }
+      // Alle Beleg der Splitbuchungen der alten Hauptbuchung zuordnen
+      for (Beleg beleg : belegSet)
+      {
+        hauptbuchung.addBeleg(beleg);
+      }
+
       DBTransaction.commit();
       splitbuchungen.clear();
     }
     catch (Exception e)
     {
       DBTransaction.rollback();
+      if (restore)
+      {
+        // Splitbuchung neu aufbauen
+        splitbuchungen = new ArrayList<>();
+        hauptbuchung.setSplitId(Long.valueOf(hauptbuchung.getID()));
+        hauptbuchung.setSplitTyp(SplitbuchungTyp.HAUPT);
+        addBuchung(hauptbuchung);
+        // Die zugehörigen Buchungen müssen noch in der BD stehen
+        DBIterator<Buchung> it = getBuchungIt(hauptbuchung.getID());
+        while (it.hasNext())
+        {
+          Buchung buchung = (Buchung) it.next();
+          addBuchung(buchung);
+        }
+      }
       throw e;
     }
   }
@@ -214,20 +295,63 @@ public class SplitBuchung
     return false;
   }
 
+  /**
+   * Prüft die Splitbuchung vor dem Speichern auf Fehler.
+   * 
+   * @throws RemoteException
+   * @throws ApplicationException
+   */
   public void prepareStore() throws RemoteException, ApplicationException
   {
-    if (splitbuchungen.size() == 0) // Splitbuchungen wurden aufgelöst
+    checkSplitbuchung(splitbuchungen);
+  }
+
+  /**
+   * Prüft die Splitbuchung in der buchung enthalten ist auf konsistenz.
+   * 
+   * @param buchung
+   * @throws RemoteException
+   * @throws ApplicationException
+   */
+  public static void check(Buchung buchung)
+      throws RemoteException, ApplicationException
+  {
+    if (buchung.getSplitId() == null)
+    {
+      throw new ApplicationException("Buchung ist keine Splitbuchung.");
+    }
+    DBIterator<Buchung> it = getBuchungIt(buchung.getSplitId().toString());
+
+    List<Buchung> splitList = new ArrayList<>();
+    while (it.hasNext())
+    {
+      Buchung b = (Buchung) it.next();
+      // Bei der übergebenen Buchung das Original und nicht den Eintrag aus
+      // der DB nehmen.
+      if (BeanUtil.equals(buchung, b))
+      {
+        b = buchung;
+      }
+      splitList.add(b);
+    }
+    checkSplitbuchung(splitList);
+  }
+
+  private static void checkSplitbuchung(List<Buchung> buchungen)
+      throws RemoteException, ApplicationException
+  {
+    if (buchungen.size() == 0) // Splitbuchungen wurden aufgelöst
     {
       return;
     }
-    BigDecimal gegen = getSumme(SplitbuchungTyp.GEGEN).negate();
-    if (!getSumme(SplitbuchungTyp.HAUPT).equals(gegen))
+    BigDecimal gegen = getSumme(buchungen, SplitbuchungTyp.GEGEN).negate();
+    if (!getSumme(buchungen, SplitbuchungTyp.HAUPT).equals(gegen))
     {
       throw new ApplicationException(
-          "Die Minusbuchung muss den gleichen Betrag mit umgekehrtem Vorzeichen wie die Hauptbuchung haben.");
+          "Die Gegenbuchung muss den gleichen Betrag mit umgekehrtem Vorzeichen wie die Hauptbuchung haben.");
     }
-    BigDecimal differenz = getSumme(SplitbuchungTyp.HAUPT)
-        .subtract(getSumme(SplitbuchungTyp.SPLIT));
+    BigDecimal differenz = getSumme(buchungen, SplitbuchungTyp.HAUPT)
+        .subtract(getSumme(buchungen, SplitbuchungTyp.SPLIT));
     if (differenz.signum() != 0)
     {
       throw new ApplicationException(
@@ -239,10 +363,15 @@ public class SplitBuchung
     Steuer steuer_haupt = null;
     Steuer steuer_gegen = null;
 
-    for (Buchung b : getBuchungen())
+    for (Buchung b : buchungen)
     {
       if (b.getSplitTyp() == SplitbuchungTyp.HAUPT)
       {
+        if (ba_haupt != null)
+        {
+          throw new ApplicationException(
+              "Es sind zwei Hauptbuchungen enthalten");
+        }
         ba_haupt = b.getBuchungsart();
         if (ba_haupt == null)
         {
@@ -253,6 +382,11 @@ public class SplitBuchung
       }
       if (b.getSplitTyp() == SplitbuchungTyp.GEGEN)
       {
+        if (ba_gegen != null)
+        {
+          throw new ApplicationException(
+              "Es sind zwei Gegenbuchungen enthalten");
+        }
         ba_gegen = b.getBuchungsart();
         if (ba_gegen == null)
         {
@@ -288,6 +422,15 @@ public class SplitBuchung
     try
     {
       prepareStore();
+
+      // Belege von der Hauptbuchung entfernen
+      Buchung haupt = getMaster();
+      DBIterator<Beleg> belege = haupt.getBelegList();
+      while (belege.hasNext())
+      {
+        haupt.removeBeleg(belege.next());
+      }
+
       for (Buchung b : getBuchungen())
       {
         if (b.isToDelete())
@@ -297,6 +440,15 @@ public class SplitBuchung
         else
         {
           b.store();
+          if (SplitbuchungTyp.SPLIT == b.getSplitTyp())
+          {
+            // Alle Belege der Hauptbuchung der Splitbuchung zuordnen
+            belege.begin();
+            while (belege.hasNext())
+            {
+              b.addBeleg(belege.next());
+            }
+          }
         }
       }
       if (hauptBuchungen != null && hauptBuchungen.length > 1)
@@ -335,17 +487,32 @@ public class SplitBuchung
         {
           master.setSplitTyp(SplitbuchungTyp.HAUPT);
           master.setSplitId(Long.valueOf(master.getID()));
+
+          // Belege von der Hauptbuchung entfernen
+          belege = master.getBelegList();
+          while (belege.hasNext())
+          {
+            master.removeBeleg(belege.next());
+          }
+
           master.store();
 
-          createGegenbuchung().store();
+          createGegenbuchung(master).store();
 
           for (Buchung b : getBuchungen())
           {
             if (!b.isToDelete() && (b.getSplitTyp() == SplitbuchungTyp.SPLIT))
             {
-              split = createSplitbuchung(master, b, zweckeVonHauptbuchung,
+              split = createSplitBuchung(master, b, zweckeVonHauptbuchung,
                   kommentareVonHauptbuchung);
               split.store();
+
+              // Alle Belege der Hauptbuchung der Splitbuchung zuordnen
+              belege.begin();
+              while (belege.hasNext())
+              {
+                split.addBeleg(belege.next());
+              }
             }
           }
         }
@@ -372,7 +539,7 @@ public class SplitBuchung
   public Buchung createSplitBuchung()
       throws RemoteException, ApplicationException
   {
-    return createSplitbuchung(getMaster(), getMaster(), null, null);
+    return createSplitBuchung(getMaster(), getMaster(), null, null);
   }
 
   /**
@@ -382,12 +549,12 @@ public class SplitBuchung
    * @throws RemoteException
    * @throws ApplicationException
    */
-  private Buchung createGegenbuchung()
+  private Buchung createGegenbuchung(Buchung master)
       throws RemoteException, ApplicationException
   {
-    Buchung buch = createSplitBuchung();
+    Buchung buch = createSplitBuchung(master, master, null, null);
     addBuchung(buch);
-    buch.setBetrag(getMaster().getBetrag().negate());
+    buch.setBetrag(master.getBetrag().negate());
     buch.setSplitTyp(SplitbuchungTyp.GEGEN);
     return buch;
   }
@@ -404,7 +571,7 @@ public class SplitBuchung
    * @return
    * @throws RemoteException
    */
-  private Buchung createSplitbuchung(Buchung master, Buchung origin,
+  private Buchung createSplitBuchung(Buchung master, Buchung origin,
       HashMap<Buchung, Boolean> zweckeVonHauptbuchung,
       HashMap<Buchung, Boolean> kommentareVonHauptbuchung)
       throws RemoteException

@@ -16,11 +16,20 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.view;
 
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.RowData;
+import org.eclipse.swt.layout.RowLayout;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Composite;
+
 import de.jost_net.JVerein.gui.control.JahresvergleichControl;
+import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.LabelGroup;
+import de.willuhn.jameica.gui.util.SimpleContainer;
 
 /** Oberfläche zum Erstellen des Jahresvergleichs. */
 public class JahresvergleichView extends AbstractView
@@ -32,9 +41,40 @@ public class JahresvergleichView extends AbstractView
     JahresvergleichControl control = new JahresvergleichControl(this);
 
     LabelGroup zeitraum = new LabelGroup(getParent(), "Bericht konfigurieren");
-    control.paintZeitraeume(zeitraum.getComposite());
+    SimpleContainer eingaben = new SimpleContainer(zeitraum.getComposite(),
+        true, 2);
+    eingaben.addLabelPair("Geschäftsjahr", control.getAktuellesJahrInput());
+    eingaben.addLabelPair("Vergleichsjahr", control.getVorjahrInput());
+    eingaben.addLabelPair("Zeitraum", control.getZeitraumAktuellInput());
+    eingaben.addLabelPair("Vergleichszeitraum",
+        control.getZeitraumVorjahrInput());
+
+    Composite abschnitte = new Composite(eingaben.getComposite(), SWT.NONE);
+    GridData abschnitteData = new GridData(GridData.FILL_HORIZONTAL);
+    abschnitteData.horizontalSpan = 2;
+    abschnitte.setLayoutData(abschnitteData);
+    RowLayout abschnitteLayout = new RowLayout(SWT.HORIZONTAL);
+    abschnitteLayout.wrap = true;
+    abschnitteLayout.spacing = 12;
+    abschnitte.setLayout(abschnitteLayout);
+
+    control.getGesamtUebersichtInput().setName("1. Gesamtübersicht");
+    control.getGesamtUebersichtInput().paint(abschnitte);
+    control.getBuchungsartenvergleichInput()
+        .setName("2. Buchungsartenvergleich");
+    control.getBuchungsartenvergleichInput().paint(abschnitte);
+    control.getProjektvergleichInput().setName("3. Projektvergleich");
+    control.getProjektvergleichInput().paint(abschnitte);
+    for (Control option : abschnitte.getChildren())
+    {
+      option.setLayoutData(new RowData());
+    }
+
+    LabelGroup vorschau = new LabelGroup(getParent(), "Jahresvergleich", true);
+    control.getVergleichTablePart().paint(vorschau.getComposite());
 
     ButtonArea buttons = new ButtonArea();
+    buttons.addButton(new HelpButton(DokumentationUtil.JAHRESVERGLEICH));
     buttons.addButton(control.getPDFButton());
     buttons.paint(getParent());
   }

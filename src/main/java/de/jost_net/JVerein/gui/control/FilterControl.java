@@ -28,6 +28,7 @@ import de.jost_net.JVerein.gui.input.BigDecimalInput;
 import de.jost_net.JVerein.gui.input.BuchungsartInput;
 import de.jost_net.JVerein.gui.input.IntegerNullInput;
 import de.jost_net.JVerein.gui.input.KontoauswahlInput;
+import de.jost_net.JVerein.gui.input.MitgliedInput;
 import de.jost_net.JVerein.gui.input.BuchungsartInput.buchungsarttyp;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.AbstractInputAuswahl;
@@ -35,6 +36,8 @@ import de.jost_net.JVerein.keys.Differenz;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Filter.FilterArt;
 import de.jost_net.JVerein.rmi.Buchungsart;
+import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.keys.KeyEnum;
@@ -179,14 +182,30 @@ public abstract class FilterControl extends AbstractListeControl
   public Map<Filter, String> getFilterText(boolean alle) throws RemoteException
   {
     Map<Filter, String> map = new HashMap<>();
+
     for (Filter filter : Filter.values())
     {
+      // Diese Filter gibt es nicht, sie werden aus dem KontoFilter gesetzt
+      if (filter == Filter.KONTO_NR || filter == Filter.KONTO_BEZEICHNUNG)
+      {
+        continue;
+      }
+
       Input input = filterMap.get(filter);
       Object value = input == null ? null : input.getValue();
       String text = "";
+
       if (value == null
           || (value instanceof String && ((String) value).isBlank()))
       {
+        if (filter == Filter.KONTO)
+        {
+          if (alle)
+          {
+            map.put(Filter.KONTO_NR, "");
+            map.put(Filter.KONTO_BEZEICHNUNG, "");
+          }
+        }
         if (alle)
         {
           value = "";
@@ -196,6 +215,7 @@ public abstract class FilterControl extends AbstractListeControl
           continue;
         }
       }
+
       if (value instanceof Date)
       {
         text = new SimpleDateFormat("yyyyMMdd").format(value);
@@ -223,11 +243,19 @@ public abstract class FilterControl extends AbstractListeControl
       {
         text = value.toString();
       }
+
       if (alle || (!text.isBlank() && !text.equals(ALLE)))
       {
         map.put(filter, text);
+
+        if (filter == Filter.KONTO && value instanceof Konto konto)
+        {
+          map.put(Filter.KONTO_NR, konto.getNummer());
+          map.put(Filter.KONTO_BEZEICHNUNG, konto.getBezeichnung());
+        }
       }
     }
+
     return map;
   }
 
@@ -544,6 +572,33 @@ public abstract class FilterControl extends AbstractListeControl
             false, true, kontenfilter);
         input.addListener(new FilterListener());
         input.setName(filter.getAnzeigeText());
+        break;
+      case MITGLIED:
+        Mitglied mg = null;
+        if (settingValue != null && !settingValue.isBlank())
+        {
+          try
+          {
+            mg = (Mitglied) Einstellungen.getDBService()
+                .createObject(Mitglied.class, settingValue);
+          }
+          catch (ObjectNotFoundException e)
+          {
+            //
+          }
+        }
+        input = new MitgliedInput().getMitgliedInput(input, mg,
+            (Integer) Einstellungen.getEinstellung(Property.MITGLIEDAUSWAHL));
+        input.addListener(new FilterListener());
+        input.setName(filter.getAnzeigeText());
+        if (input instanceof SelectInput)
+        {
+          ((SelectInput) input).setPleaseChoose(ALLE);
+          if (mg == null)
+          {
+            ((SelectInput) input).setPreselected(null);
+          }
+        }
         break;
       case BUCHUNGSART:
         input = (SelectInput) new BuchungsartInput().getBuchungsartInput(null,

@@ -17,15 +17,14 @@
 package de.jost_net.JVerein.io;
 
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.math.RoundingMode;
-import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+
+import de.jost_net.JVerein.Einstellungen;
 
 /** Datenmodell für den Vergleich zweier Geschäftsjahre. */
 public final class JahresvergleichDaten
@@ -135,9 +134,7 @@ public final class JahresvergleichDaten
       }
       BigDecimal prozent = getVeraenderung().multiply(BigDecimal.valueOf(100))
           .divide(vorjahr, 2, RoundingMode.HALF_UP);
-      DecimalFormat format = new DecimalFormat("0.00",
-          DecimalFormatSymbols.getInstance(Locale.GERMANY));
-      return format.format(prozent) + " %";
+      return Einstellungen.BIGDECIMALFORMAT.format(prozent) + " %";
     }
   }
 

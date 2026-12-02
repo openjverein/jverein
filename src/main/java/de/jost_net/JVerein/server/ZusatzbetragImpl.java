@@ -383,8 +383,9 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
   @Override
   public boolean isAktiv(Date datum) throws RemoteException
   {
-    if (!getMitglied().isAngemeldet(datum) && !(Boolean) Einstellungen
-        .getEinstellung(Property.ZUSATZBETRAGAUSGETRETENE))
+    if (!getMitglied().isAngemeldet(getFaelligkeit())
+        && !(Boolean) Einstellungen
+            .getEinstellung(Property.ZUSATZBETRAGAUSGETRETENE))
     {
       return false;
     }
@@ -413,7 +414,8 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
   @Override
   public void naechsteFaelligkeit() throws RemoteException
   {
-    Date vorh = Datum.addInterval(getFaelligkeit(), getIntervall());
+    Date vorh = Datum.addInterval(getFaelligkeit(), getIntervall(),
+        getStartdatum());
     if (vorh == null)
     {
       throw new RemoteException("Datum kann nicht weiter vorgesetzt werden");

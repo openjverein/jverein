@@ -19,32 +19,39 @@ package de.jost_net.JVerein.gui.control;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.swt.graphics.RGB;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.dialogs.SaldoPartExportDialog;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.JahresvergleichDaten;
 import de.jost_net.JVerein.io.JahresvergleichDaten.Abschnitt;
 import de.jost_net.JVerein.io.JahresvergleichDaten.Kennzahl;
 import de.jost_net.JVerein.io.JahresvergleichDaten.Werte;
+import de.jost_net.JVerein.io.JahresvergleichDaten.Zeilentyp;
 import de.jost_net.JVerein.io.JahresvergleichPDF;
-import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.keys.VorlageTyp;
+import de.jost_net.JVerein.server.JahresvergleichService;
 import de.jost_net.JVerein.server.PseudoDBObject;
 import de.jost_net.JVerein.util.Geschaeftsjahr;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
-import de.willuhn.datasource.rmi.DBIterator;
+import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
+import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.input.CheckboxInput;
 import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.Button;
-import de.willuhn.jameica.gui.util.SimpleContainer;
+import de.willuhn.jameica.gui.parts.Column;
+import de.willuhn.jameica.gui.util.Color;
+import de.willuhn.jameica.gui.util.Font;
 import de.willuhn.jameica.system.OperationCanceledException;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -60,6 +67,11 @@ public class JahresvergleichControl
 
   private SelectInput aktuellesJahrInput;
   private SelectInput vorjahrInput;
+
+  private TextInput zeitraumAktuellInput;
+  private TextInput zeitraumVorjahrInput;
+
+  private JVereinTablePart vergleichTablePart;
 
   private List<Integer> geschaeftsjahre;
 
@@ -90,8 +102,111 @@ public class JahresvergleichControl
 
   public Button getPDFButton()
   {
-    return new Button("PDF erstellen", context -> exportPDF(), null, false,
+    return new Button("PDF", context -> exportPDF(), null, false,
         "file-pdf.png");
+  }
+
+  public SelectInput getAktuellesJahrInput() throws Exception
+  {
+    initInputs();
+    return aktuellesJahrInput;
+  }
+
+  public SelectInput getVorjahrInput() throws Exception
+  {
+    initInputs();
+    return vorjahrInput;
+  }
+
+  public TextInput getZeitraumAktuellInput() throws Exception
+  {
+    initInputs();
+    return zeitraumAktuellInput;
+  }
+
+  public TextInput getZeitraumVorjahrInput() throws Exception
+  {
+    initInputs();
+    return zeitraumVorjahrInput;
+  }
+
+  public CheckboxInput getGesamtUebersichtInput() throws Exception
+  {
+    initInputs();
+    return gesamtUebersichtInput;
+  }
+
+  public CheckboxInput getBuchungsartenvergleichInput() throws Exception
+  {
+    initInputs();
+    return buchungsartenvergleichInput;
+  }
+
+  public CheckboxInput getProjektvergleichInput() throws Exception
+  {
+    initInputs();
+    return projektvergleichInput;
+  }
+
+  public JVereinTablePart getVergleichTablePart() throws Exception
+  {
+    initInputs();
+    if (vergleichTablePart == null)
+    {
+      vergleichTablePart = new JVereinTablePart(new ArrayList<>(), null)
+      {
+        @Override
+        protected void orderBy(int index)
+        {
+          // Die Reihenfolge im Bericht folgt der fachlichen Gliederung.
+        }
+
+        @Override
+        protected void orderBy(String colName)
+        {
+          // Gespeicherte Sortierungen dürfen die Berichtsgliederung nicht ändern.
+        }
+      };
+      vergleichTablePart.addColumn("Position", "position");
+      vergleichTablePart.addColumn("Aktuell", "aktuell",
+          new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT), false,
+          Column.ALIGN_RIGHT);
+      vergleichTablePart.addColumn("Vorjahr", "vorjahr",
+          new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT), false,
+          Column.ALIGN_RIGHT);
+      vergleichTablePart.addColumn("Veränderung", "veraenderung",
+          new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT), false,
+          Column.ALIGN_RIGHT);
+      vergleichTablePart.addColumn("Veränderung %", "veraenderungProzent");
+      vergleichTablePart.setFormatter(item -> {
+        try
+        {
+          PseudoDBObject zeile = (PseudoDBObject) item.getData();
+          Zeilentyp typ = (Zeilentyp) zeile.getAttribute("zeilentyp");
+          Abschnitt abschnitt = (Abschnitt) zeile.getAttribute("abschnitt");
+          Kennzahl kennzahl = (Kennzahl) zeile.getAttribute("kennzahl");
+          boolean kapitel = Boolean.TRUE
+              .equals(zeile.getAttribute("kapitel"));
+          if (kapitel || typ == Zeilentyp.GRUPPENKOPF
+              || typ == Zeilentyp.ZWISCHENSUMME)
+          {
+            item.setBackground(getHelleHervorhebungsfarbe());
+            item.setFont(Font.BOLD.getSWTFont());
+          }
+          else if (abschnitt == Abschnitt.PROJEKT
+              && kennzahl == Kennzahl.SALDO)
+          {
+            item.setFont(Font.BOLD.getSWTFont());
+          }
+        }
+        catch (RemoteException e)
+        {
+          Logger.error("Fehler beim Formatieren des Jahresvergleichs.", e);
+        }
+      });
+      aktualisiereVergleichTablePart();
+    }
+    return vergleichTablePart;
   }
 
   private Geschaeftsjahr getAktuellesJahr() throws Exception
@@ -130,72 +245,182 @@ public class JahresvergleichControl
     {
       return geschaeftsjahre;
     }
-    int aktuell = getAktuellesJahr().getBeginnGeschaeftsjahrjahr();
-    int fruehestes = aktuell;
-    int spaetestes = aktuell;
-    DBIterator<Buchung> iterator = Einstellungen.getDBService()
-        .createList(Buchung.class);
-    iterator.addFilter("datum is not null");
-    iterator.setOrder("order by datum");
-    while (iterator.hasNext())
-    {
-      Buchung buchung = iterator.next();
-      int jahr = new Geschaeftsjahr(buchung.getDatum())
-          .getBeginnGeschaeftsjahrjahr();
-      fruehestes = Math.min(fruehestes, jahr);
-      spaetestes = Math.max(spaetestes, jahr);
-    }
-    geschaeftsjahre = new ArrayList<>();
-    for (int jahr = spaetestes; jahr >= fruehestes; jahr--)
-    {
-      geschaeftsjahre.add(jahr);
-    }
-    if (!geschaeftsjahre.contains(aktuell - 1))
-    {
-      geschaeftsjahre.add(aktuell - 1);
-      Collections.sort(geschaeftsjahre, Collections.reverseOrder());
-    }
+    geschaeftsjahre = JahresvergleichService.getGeschaeftsjahre(
+        getAktuellesJahr().getBeginnGeschaeftsjahrjahr());
     return geschaeftsjahre;
   }
 
-  public void paintZeitraeume(org.eclipse.swt.widgets.Composite parent)
-      throws Exception
+  private void initInputs() throws Exception
   {
-    SimpleContainer container = new SimpleContainer(parent, true, 2);
+    if (aktuellesJahrInput != null)
+    {
+      return;
+    }
     List<Integer> jahre = getGeschaeftsjahre();
     aktuellesJahrInput = new SelectInput(jahre, getAktuellesJahr()
         .getBeginnGeschaeftsjahrjahr());
     vorjahrInput = new SelectInput(jahre, getVorjahr()
         .getBeginnGeschaeftsjahrjahr());
-    TextInput aktuell = new TextInput(getZeitraumAktuell());
-    aktuell.disable();
-    TextInput vorher = new TextInput(getZeitraumVorjahr());
-    vorher.disable();
-    aktuellesJahrInput.addListener(e -> aktualisiereZeitraeume(aktuell, vorher));
-    vorjahrInput.addListener(e -> aktualisiereZeitraeume(aktuell, vorher));
-    container.addLabelPair("Geschäftsjahr", aktuellesJahrInput);
-    container.addLabelPair("Vergleichsjahr", vorjahrInput);
-    container.addLabelPair("Zeitraum", aktuell);
-    container.addLabelPair("Vergleichszeitraum", vorher);
+    zeitraumAktuellInput = new TextInput(getZeitraumAktuell());
+    zeitraumAktuellInput.disable();
+    zeitraumVorjahrInput = new TextInput(getZeitraumVorjahr());
+    zeitraumVorjahrInput.disable();
     gesamtUebersichtInput = new CheckboxInput(true);
     buchungsartenvergleichInput = new CheckboxInput(true);
     projektvergleichInput = new CheckboxInput(true);
-    container.addLabelPair("1. Gesamtübersicht", gesamtUebersichtInput);
-    container.addLabelPair("2. Buchungsartenvergleich",
-        buchungsartenvergleichInput);
-    container.addLabelPair("3. Projektvergleich", projektvergleichInput);
+    aktuellesJahrInput.addListener(e -> aktualisiereAnzeige());
+    vorjahrInput.addListener(e -> aktualisiereAnzeige());
+    gesamtUebersichtInput.addListener(e -> aktualisiereVergleichTablePart());
+    buchungsartenvergleichInput
+        .addListener(e -> aktualisiereVergleichTablePart());
+    projektvergleichInput.addListener(e -> aktualisiereVergleichTablePart());
   }
 
-  private void aktualisiereZeitraeume(TextInput aktuell, TextInput vorher)
+  private void aktualisiereAnzeige()
   {
     try
     {
-      aktuell.setValue(getZeitraumAktuell());
-      vorher.setValue(getZeitraumVorjahr());
+      zeitraumAktuellInput.setValue(getZeitraumAktuell());
+      zeitraumVorjahrInput.setValue(getZeitraumVorjahr());
+      aktualisiereVergleichTablePart();
     }
     catch (Exception e)
     {
-      Logger.error("Fehler beim Aktualisieren der Vergleichszeiträume.", e);
+      Logger.error("Fehler beim Aktualisieren des Jahresvergleichs.", e);
+    }
+  }
+
+  private void aktualisiereVergleichTablePart()
+  {
+    if (vergleichTablePart == null)
+    {
+      return;
+    }
+    try
+    {
+      vergleichTablePart.removeAll();
+      EnumSet<Abschnitt> abschnitte = getAusgewaehlteAbschnitte();
+      if (abschnitte.isEmpty())
+      {
+        return;
+      }
+      JahresvergleichDaten daten = erstelleDaten(abschnitte);
+      Abschnitt vorherigerAbschnitt = null;
+      String vorherigesProjekt = null;
+      boolean hatBuchungsklasse = false;
+      for (Abschnitt abschnitt : Abschnitt.values())
+      {
+        if (!abschnitte.contains(abschnitt))
+        {
+          continue;
+        }
+        List<JahresvergleichDaten.Vergleichszeile> zeilen = daten
+            .getZeilen(abschnitt);
+        if (zeilen.isEmpty())
+        {
+          continue;
+        }
+        if (vorherigerAbschnitt != null)
+        {
+          vergleichTablePart.addItem(erstelleTrennzeile());
+        }
+        vergleichTablePart
+            .addItem(erstelleKapitelUeberschrift(abschnitt));
+        for (JahresvergleichDaten.Vergleichszeile zeile : zeilen)
+        {
+          if (abschnitt == Abschnitt.BUCHUNGSART
+              && zeile.getTyp() == Zeilentyp.GRUPPENKOPF)
+          {
+            if (hatBuchungsklasse)
+            {
+              vergleichTablePart.addItem(erstelleTrennzeile());
+            }
+            hatBuchungsklasse = true;
+          }
+          if (abschnitt == Abschnitt.PROJEKT)
+          {
+            if (vorherigesProjekt != null
+                && !vorherigesProjekt.equals(zeile.getName()))
+            {
+              vergleichTablePart.addItem(erstelleTrennzeile());
+            }
+            vorherigesProjekt = zeile.getName();
+          }
+          vergleichTablePart.addItem(erstelleVorschauZeile(abschnitt, zeile));
+        }
+        vorherigerAbschnitt = abschnitt;
+      }
+    }
+    catch (Exception e)
+    {
+      Logger.error("Fehler beim Aktualisieren der Jahresvergleichsvorschau.",
+          e);
+    }
+  }
+
+  private PseudoDBObject erstelleVorschauZeile(Abschnitt abschnitt,
+      JahresvergleichDaten.Vergleichszeile zeile) throws RemoteException
+  {
+    PseudoDBObject item = new PseudoDBObject();
+    item.setAttribute("abschnitt", abschnitt);
+    item.setAttribute("zeilentyp", zeile.getTyp());
+    item.setAttribute("kennzahl", zeile.getKennzahl());
+    String position = zeile.getName();
+    if (zeile.getTyp() == JahresvergleichDaten.Zeilentyp.NORMAL)
+    {
+      position += " - " + zeile.getKennzahl().getBezeichnung();
+    }
+    item.setAttribute("position", position);
+    if (zeile.getTyp() == JahresvergleichDaten.Zeilentyp.GRUPPENKOPF)
+    {
+      return item;
+    }
+    item.setAttribute("aktuell", zeile.getAktuell());
+    item.setAttribute("vorjahr", zeile.getVorjahr());
+    item.setAttribute("veraenderung", zeile.getVeraenderung());
+    item.setAttribute("veraenderungProzent", zeile.getVeraenderungProzent());
+    return item;
+  }
+
+  private PseudoDBObject erstelleKapitelUeberschrift(Abschnitt abschnitt)
+      throws RemoteException
+  {
+    PseudoDBObject item = new PseudoDBObject();
+    item.setAttribute("position", getAbschnittName(abschnitt));
+    item.setAttribute("kapitel", Boolean.TRUE);
+    return item;
+  }
+
+  private PseudoDBObject erstelleTrennzeile() throws RemoteException
+  {
+    PseudoDBObject item = new PseudoDBObject();
+    item.setAttribute("position", "");
+    item.setAttribute("trennzeile", Boolean.TRUE);
+    return item;
+  }
+
+  private org.eclipse.swt.graphics.Color getHelleHervorhebungsfarbe()
+  {
+    RGB hintergrund = Color.BACKGROUND.getSWTColor().getRGB();
+    RGB grau = Color.COMMENT.getSWTColor().getRGB();
+    RGB helleresGrau = new RGB((hintergrund.red + grau.red) / 2,
+        (hintergrund.green + grau.green) / 2,
+        (hintergrund.blue + grau.blue) / 2);
+    return new Color(null, helleresGrau).getSWTColor();
+  }
+
+  private String getAbschnittName(Abschnitt abschnitt)
+  {
+    switch (abschnitt)
+    {
+      case GESAMT:
+        return "1. Gesamtübersicht";
+      case BUCHUNGSART:
+        return "2. Buchungsartenvergleich";
+      case PROJEKT:
+        return "3. Projektvergleich";
+      default:
+        return abschnitt.name();
     }
   }
 
@@ -212,12 +437,14 @@ public class JahresvergleichControl
       JahresvergleichDaten daten = erstelleDaten(abschnitte);
       String aktuellerZeitraum = getZeitraumAktuell();
       String vorherigerZeitraum = getZeitraumVorjahr();
+      String subtitle = VorlageUtil
+          .getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL)
+          + ": " + aktuellerZeitraum + " gegenüber " + vorherigerZeitraum;
       SaldoPartExportDialog dialog = new SaldoPartExportDialog(
           new JahresvergleichPDF(daten, abschnitte),
           new ArrayList<>(), "Jahresvergleich.Export.", ExportArt.PDF,
-          "Jahresvergleich", "Geschäftsjahr " + aktuellerZeitraum
-              + " gegenüber " + vorherigerZeitraum,
-          "Jahresvergleich");
+          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL), subtitle,
+          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME));
       if (!dialog.open())
       {
         throw new OperationCanceledException();
@@ -230,7 +457,8 @@ public class JahresvergleichControl
     catch (Exception e)
     {
       Logger.error("Fehler beim Erstellen des Jahresvergleichs.", e);
-      throw new ApplicationException("Fehler beim Erstellen des Jahresvergleichs.", e);
+      throw new ApplicationException(
+          "Fehler beim Erstellen des Jahresvergleichs.", e);
     }
   }
 

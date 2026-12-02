@@ -54,6 +54,7 @@ public class ProjektControl extends FilterControl
       return projektList;
     }
     projektList = new JVereinTablePart(getProjekte(), null);
+    projektList.addColumn(getIdColumn(), false);
     projektList.addColumn(getGesperrtColumn(), false);
     projektList.addColumn("Bezeichnung", "bezeichnung");
     projektList.addColumn("Startdatum", "startdatum",
@@ -127,20 +128,22 @@ public class ProjektControl extends FilterControl
   }
 
   @Override
-  protected String getTableTitle()
+  protected String getTableTitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.PROJEKTE_TITEL, this);
+    return VorlageUtil.getName(VorlageTyp.PROJEKTE_TITEL, getFilterText(true));
   }
 
   @Override
-  protected String getTableSubtitle()
+  protected String getTableSubtitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.PROJEKTE_SUBTITEL, this);
+    return VorlageUtil.getName(VorlageTyp.PROJEKTE_SUBTITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableDateiname()
+  protected String getTableDateiname() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.PROJEKTE_DATEINAME, this);
+    return VorlageUtil.getName(VorlageTyp.PROJEKTE_DATEINAME,
+        getFilterText(true));
   }
 }

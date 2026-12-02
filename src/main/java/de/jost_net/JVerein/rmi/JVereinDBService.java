@@ -92,4 +92,12 @@ public interface JVereinDBService extends DBService
    * @throws RemoteException
    */
   public int executeUpdate(String sql, Object[] params) throws RemoteException;
+
+  /**
+   * Liefert den verwendeten Treiber.
+   * 
+   * @return der Treiber.
+   * @throws RemoteException
+   */
+  public DBSupport getDriver() throws RemoteException;
 }

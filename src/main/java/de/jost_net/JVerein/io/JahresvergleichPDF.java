@@ -131,7 +131,7 @@ public class JahresvergleichPDF implements ISaldoExport
       if (zeile.getTyp() == JahresvergleichDaten.Zeilentyp.ZWISCHENSUMME)
       {
         reporter.addColumn("Saldo Buchungsklasse", Element.ALIGN_LEFT,
-            params.getFontFett());
+            params.getColorTable(), params.getFontFett());
         reporter.addColumn(zeile.getAktuell(), params.getColorTable(),
             params.getFontFett(), params.getNegativRot());
         reporter.addColumn(zeile.getVorjahr(), params.getColorTable(),
@@ -139,15 +139,14 @@ public class JahresvergleichPDF implements ISaldoExport
         reporter.addColumn(zeile.getVeraenderung(), params.getColorTable(),
             params.getFontFett(), params.getNegativRot());
         reporter.addColumn(zeile.getVeraenderungProzent(),
-            Element.ALIGN_RIGHT, params.getFontFett());
+            Element.ALIGN_RIGHT, params.getColorTable(), params.getFontFett());
         continue;
       }
       Font zeilenFont = params.getFontNormal();
       if (abschnitt == JahresvergleichDaten.Abschnitt.PROJEKT
           && zeile.getKennzahl() == JahresvergleichDaten.Kennzahl.SALDO)
       {
-        zeilenFont = new Font(zeilenFont);
-        zeilenFont.setStyle(Font.BOLD);
+        zeilenFont = params.getFontFett();
       }
       reporter.addColumn(zeile.getName() + " - "
           + zeile.getKennzahl().getBezeichnung(), Element.ALIGN_LEFT,
@@ -171,9 +170,9 @@ public class JahresvergleichPDF implements ISaldoExport
     kopf.setColspan(5);
     kopf.setPadding(4f);
     kopf.setBackgroundColor(params.getColorTable());
-    kopf.setBorder(Rectangle.BOTTOM);
-    kopf.setBorderWidthBottom(1.2f);
-    kopf.setBorderColorBottom(new BaseColor(120, 120, 120));
+    kopf.setBorder(Rectangle.BOX);
+    kopf.setBorderWidth(0.75f);
+    kopf.setBorderColor(BaseColor.BLACK);
     return kopf;
   }
 

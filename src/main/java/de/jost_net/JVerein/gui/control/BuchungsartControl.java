@@ -62,6 +62,7 @@ public class BuchungsartControl extends FilterControl
       return buchungsartList;
     }
     buchungsartList = new JVereinTablePart(getBuchungsarten(), null);
+    buchungsartList.addColumn(getIdColumn(), false);
     buchungsartList.addColumn(getGesperrtColumn(), false);
     buchungsartList.addColumn(new NaturalOrderColumn("nummer", "Nummer"));
     buchungsartList.addColumn("Bezeichnung", "bezeichnung");
@@ -121,6 +122,9 @@ public class BuchungsartControl extends FilterControl
       }
     }, false, Column.ALIGN_LEFT);
     buchungsartList.addColumn("Suchtext", "suchbegriff");
+    buchungsartList.addColumn(
+        new Column("regularexp", "Regulärer Ausdruck", new JaNeinFormatter()),
+        false);
     buchungsartList.setContextMenu(new BuchungsartMenu(buchungsartList));
     buchungsartList.setMulti(true);
     buchungsartList.setRememberState(true);
@@ -195,20 +199,23 @@ public class BuchungsartControl extends FilterControl
   }
 
   @Override
-  protected String getTableTitle()
+  protected String getTableTitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.BUCHUNGSARTEN_TITEL, this);
+    return VorlageUtil.getName(VorlageTyp.BUCHUNGSARTEN_TITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableSubtitle()
+  protected String getTableSubtitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.BUCHUNGSARTEN_SUBTITEL, this);
+    return VorlageUtil.getName(VorlageTyp.BUCHUNGSARTEN_SUBTITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableDateiname()
+  protected String getTableDateiname() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.BUCHUNGSARTEN_DATEINAME, this);
+    return VorlageUtil.getName(VorlageTyp.BUCHUNGSARTEN_DATEINAME,
+        getFilterText(true));
   }
 }

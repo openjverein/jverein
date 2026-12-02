@@ -116,6 +116,8 @@ public class RechnungDetailControl extends VorZurueckControl implements Savable
 
   private BigDecimalInput erstattungsbetrag;
 
+  private DateInput faelligkeit;
+
   public enum TYP
   {
     RECHNUNG,
@@ -153,6 +155,24 @@ public class RechnungDetailControl extends VorZurueckControl implements Savable
     rechnungsDatum.setName("Rechnungsdatum");
     rechnungsDatum.disable();
     return rechnungsDatum;
+  }
+
+  public DateInput getFaelligkeit() throws RemoteException
+  {
+    if (faelligkeit != null)
+    {
+      return faelligkeit;
+    }
+
+    Date d = getRechnung().getFaelligkeit();
+    if (d.equals(Einstellungen.NODATE))
+    {
+      d = null;
+    }
+    faelligkeit = new DateInput(d, new JVDateFormatTTMMJJJJ());
+    faelligkeit.setName("Fälligkeit");
+    faelligkeit.disable();
+    return faelligkeit;
   }
 
   public TextInput getMitglied() throws RemoteException

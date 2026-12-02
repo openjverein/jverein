@@ -57,8 +57,8 @@ public class AnfangsbestandControl extends FilterControl
     anfangsbestandList = new JVereinTablePart(getAnfangsstaende(), null);
     anfangsbestandList.addColumn("Nr", "id-int");
     anfangsbestandList.addColumn(getAbgeschlossenColumn(), false);
-    anfangsbestandList.addColumn("Nummer", "nummer");
-    anfangsbestandList.addColumn("Bezeichnung", "bezeichnung");
+    anfangsbestandList.addColumn("Kontonummer", "nummer");
+    anfangsbestandList.addColumn("Konto Bezeichnung", "bezeichnung");
     anfangsbestandList.addColumn("Datum", "datum",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     anfangsbestandList.addColumn("Betrag", "betrag",
@@ -132,20 +132,23 @@ public class AnfangsbestandControl extends FilterControl
   }
 
   @Override
-  protected String getTableTitle()
+  protected String getTableTitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ANFANGSBESTAENDE_TITEL, this);
+    return VorlageUtil.getName(VorlageTyp.ANFANGSBESTAENDE_TITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableSubtitle()
+  protected String getTableSubtitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ANFANGSBESTAENDE_SUBTITEL, this);
+    return VorlageUtil.getName(VorlageTyp.ANFANGSBESTAENDE_SUBTITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableDateiname()
+  protected String getTableDateiname() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ANFANGSBESTAENDE_DATEINAME, this);
+    return VorlageUtil.getName(VorlageTyp.ANFANGSBESTAENDE_DATEINAME,
+        getFilterText(true));
   }
 }

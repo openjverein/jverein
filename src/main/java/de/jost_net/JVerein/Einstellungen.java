@@ -298,6 +298,8 @@ public class Einstellungen
     BELEG_ZAEHLER_MITGLIED("beleg_zaehler_mitglied", Integer.class, "1"),
     BELEGNUMMER_MITGLIED("belegnummer_mitglied", String.class,
         "M-$beleg_zaehler"),
+    BELEG_ZAEHLER_KONTO("beleg_zaehler_konto", Integer.class, "1"),
+    BELEGNUMMER_KONTO("belegnummer_konto", String.class, "K-$beleg_zaehler"),
 
     // Spendenbescheinigung
     FINANZAMT("finanzamt", String.class, ""),
@@ -528,7 +530,8 @@ public class Einstellungen
       }
       catch (Exception e)
       {
-        Logger.error("Erstellen des Wallet-Objekts fehlgeschlagen");
+        Logger.error("Erstellen des Wallet-Objekts fehlgeschlagen", e);
+        throw new IllegalStateException("Wallet nicht verfügbar", e);
       }
     }
   }
@@ -724,6 +727,43 @@ public class Einstellungen
   }
 
   /**
+   * H2 Datenbankpasswort aus dem Wallet lesen.
+   */
+  public static String getH2DatabasePassword() throws RemoteException
+  {
+    loadWallet();
+    try
+    {
+      Serializable pwd = wallet.get("h2_database_pwd");
+      return (String) pwd;
+    }
+    catch (Exception e)
+    {
+      String text = "Fehler beim Auslesen des H2-Datenbankpassworts";
+      Logger.error(text, e);
+      throw new RemoteException(text, e);
+    }
+  }
+
+  /**
+   * H2 Datenbankpasswort im Wallet speichern.
+   */
+  public static void setH2DatabasePassword(String pwd) throws RemoteException
+  {
+    loadWallet();
+    try
+    {
+      wallet.set("h2_database_pwd", pwd);
+    }
+    catch (Exception e)
+    {
+      String text = "Fehler beim Speichern des H2-Datenbankpassworts";
+      Logger.error(text, e);
+      throw new RemoteException(text, e);
+    }
+  }
+
+  /**
    * Small helper function to get the database service.
    * 
    * @return db service.
@@ -809,6 +849,19 @@ public class Einstellungen
   public static boolean isTest()
   {
     return false;
+  }
+
+  public static String getBelegKontoVerzeichnis()
+  {
+    loadSettings();
+    return settings.getString("kontoDokumentVerzeichnis",
+        Einstellungen.getWorkPath() + File.separator + "Konten");
+  }
+
+  public static void setBelegKontoVerzeichnis(String value)
+  {
+    loadSettings();
+    settings.setAttribute("kontoDokumentVerzeichnis", value);
   }
 
   public static String getBelegMitgliedVerzeichnis()

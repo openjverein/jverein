@@ -24,6 +24,7 @@ import de.jost_net.JVerein.gui.menu.AbrechnungslaufMenu;
 import de.jost_net.JVerein.gui.parts.AutoUpdateTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.AbrechnungslaufDetailView;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
@@ -58,7 +59,7 @@ public class AbrechnungslaufControl extends FilterControl
 
     abrechnungslaufList = new AutoUpdateTablePart(getAbrechnungslaeufe(),
         new EditAction(AbrechnungslaufDetailView.class));
-    abrechnungslaufList.addColumn("Nr", "nr");
+    abrechnungslaufList.addColumn("Nr", "id-int");
     if ((Boolean) Einstellungen.getEinstellung(Property.ABRLABSCHLIESSEN))
     {
       abrechnungslaufList.addColumn("Abgeschlossen", "abgeschlossen",
@@ -82,6 +83,7 @@ public class AbrechnungslaufControl extends FilterControl
       abrechnungslaufList.addColumn("Zusatzbeträge", "zusatzbetraege",
           new JaNeinFormatter());
     }
+    abrechnungslaufList.addColumn(new Column("bemerkung", "Bemerkung"), false);
     abrechnungslaufList
         .setContextMenu(new AbrechnungslaufMenu(abrechnungslaufList));
     abrechnungslaufList.setAction(
@@ -132,6 +134,14 @@ public class AbrechnungslaufControl extends FilterControl
         case DATUM_BIS:
           abrechnungslaeufe.addFilter("datum <= ?", value);
           break;
+        case ABRECHNUNGSLAUF_MODUS:
+          abrechnungslaeufe.addFilter("modus = ?",
+              ((Abrechnungsmodi) value).getKey());
+          break;
+        case ENTHALTENER_TEXT:
+          abrechnungslaeufe.addFilter("(lower(zahlungsgrund) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
         default:
           throw new ApplicationException(
               "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
@@ -142,21 +152,24 @@ public class AbrechnungslaufControl extends FilterControl
   }
 
   @Override
-  protected String getTableTitle()
+  protected String getTableTitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ABRECHNUNGSLAEUFE_TITEL, this);
+    return VorlageUtil.getName(VorlageTyp.ABRECHNUNGSLAEUFE_TITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableSubtitle()
+  protected String getTableSubtitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ABRECHNUNGSLAEUFE_SUBTITEL, this);
+    return VorlageUtil.getName(VorlageTyp.ABRECHNUNGSLAEUFE_SUBTITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableDateiname()
+  protected String getTableDateiname() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ABRECHNUNGSLAEUFE_DATEINAME, this);
+    return VorlageUtil.getName(VorlageTyp.ABRECHNUNGSLAEUFE_DATEINAME,
+        getFilterText(true));
   }
 
 }

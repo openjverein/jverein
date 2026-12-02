@@ -108,6 +108,8 @@ public class DokumentationUtil
 
   public static final String JAHRESABSCHLUSS = BUCHF + "jahresabschluss";
 
+  public static final String JAHRESVERGLEICH = BUCHF + "jahresvergleich";
+
   public static final String KONTEN = BUCHF + "konten";
 
   public static final String JAHRESSALDO = BUCHF + "kontensaldo";
@@ -213,6 +215,8 @@ public class DokumentationUtil
   public static final String BUCHUNGSART = ADMBUCHF + "buchungsart";
 
   public static final String BUCHUNGSKLASSEN = ADMBUCHF + "buchungsklasse";
+
+  public static final String BELEGGRUPPEN = ADMBUCHF + "beleggruppe";
 
   public static final String KONTENRAHMEN = ADMBUCHF
       + "kontenrahmen-import-export";
