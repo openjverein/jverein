@@ -897,15 +897,6 @@ public class BuchungDetailControl extends VorZurueckControl implements Savable
               "Buchung kann nicht bearbeitet werden. Sie ist einer Spendenbescheinigung zugeordnet.");
           return editable = false;
         }
-        // Aufruf einer Splitbuchung aus Vor Zurueck (Da ist getSplitbuchung()
-        // nicht gesetzt)
-        if (getBuchung().getSplitbuchung() == null
-            && getBuchung().getSplitId() != null)
-        {
-          GUI.getStatusBar().setErrorText(
-              "Buchung kann nicht bearbeitet werden. Sie ist einer Splitbuchung zugeordnet.");
-          return editable = false;
-        }
         if (getBuchung().getAbrechnungslauf() != null
             && getBuchung().getAbrechnungslauf().getAbgeschlossen())
         {
