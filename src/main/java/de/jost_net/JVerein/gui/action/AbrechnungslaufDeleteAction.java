@@ -166,8 +166,15 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
         });
 
     String hinweis = getAuftragHinweis(abrl, geloeschterAuftrag);
+    // Löscht Hibiscus gerade den Auftrag, geht es darum, ob der
+    // Abrechnungslauf zusätzlich gelöscht wird
+    String auch = geloeschterAuftrag == null ? "" : "auch ";
     if (!spendenbescheinigung && !rechnung)
     {
+      if (geloeschterAuftrag != null)
+      {
+        return hinweis + "Abrechnungslauf auch löschen?";
+      }
       return hinweis + "Wollen Sie diesen Abrechnungslauf wirklich löschen?";
     }
     else if (!spendenbescheinigung && rechnung)
@@ -175,14 +182,15 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
       return hinweis + "Der Abrechnungslauf enthält Sollbuchungen denen eine "
           + "Rechnung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf und Rechnungen löschen?";
+          + "Abrechnungslauf und Rechnungen " + auch + "löschen?";
     }
     else if (spendenbescheinigung && !rechnung)
     {
       return hinweis + "Der Abrechnungslauf enthält Buchungen denen eine "
           + "Spendenbescheinigung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf und Spendenbescheinigungen löschen?";
+          + "Abrechnungslauf und Spendenbescheinigungen " + auch
+          + "löschen?";
     }
     else if (spendenbescheinigung && rechnung)
     {
@@ -190,7 +198,8 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
           + "Spendenbescheinigung zugeordnet ist\n"
           + "und Sollbuchungen denen eine Rechnung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf, Spendenbescheinigungen und Rechnungen löschen?";
+          + "Abrechnungslauf, Spendenbescheinigungen und Rechnungen " + auch
+          + "löschen?";
     }
     return "";
   }
@@ -281,8 +290,9 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
       YesNoDialog d = new YesNoDialog(YesNoDialog.POSITION_CENTER);
       d.setTitle("Abrechnungslauf löschen");
       d.setText("Der Auftrag wurde für den " + lauf + " angelegt.\n"
-          + "Bleibt der Abrechnungslauf bestehen, werden seine Lastschriften "
-          + "nicht eingezogen.\n\n" + getText(abrl, geloeschterAuftrag));
+          + "Bleibt der Abrechnungslauf bestehen, gelten seine Posten als "
+          + "abgerechnet, werden aber nicht eingezogen.\n\n"
+          + getText(abrl, geloeschterAuftrag));
       if ((Boolean) d.open())
       {
         loeschen(abrl, geloeschterAuftrag);
@@ -296,7 +306,8 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
     {
       // Eine Meldung in der Statusleiste würde Hibiscus gleich überschreiben
       String fehler = "Der " + lauf + " zum gelöschten Auftrag bleibt "
-          + "bestehen, seine Lastschriften werden nicht eingezogen.";
+          + "bestehen. Seine Posten gelten als abgerechnet, werden aber "
+          + "nicht eingezogen.";
       if (e instanceof ApplicationException)
       {
         fehler += "\n" + e.getMessage();
