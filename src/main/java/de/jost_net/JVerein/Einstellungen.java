@@ -19,6 +19,7 @@ package de.jost_net.JVerein;
 
 import java.io.File;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.text.DecimalFormat;
 import java.text.ParseException;
@@ -38,6 +39,7 @@ import de.jost_net.JVerein.rmi.Einstellung;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.server.EinstellungImpl;
 import de.jost_net.JVerein.server.Util;
+import de.jost_net.JVerein.util.JVBigDecimalFormat;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.JVDecimalFormat;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -71,6 +73,19 @@ public class Einstellungen
    */
   public final static JVDecimalFormat DECIMALFORMAT = new JVDecimalFormat(
       "###,##0.00");
+
+  /**
+   * Our bigdecimal formatter. Er zeigt immer zwei Nachkommastellen an, auch
+   * wenn sie 0 sind
+   */
+  public final static JVBigDecimalFormat BIGDECIMALFORMAT = new JVBigDecimalFormat(
+      "###,##0.00");
+
+  /**
+   * Our bigdecimal formatter. Er zeigt keine Nachkommastellen an, welche 0 sind
+   */
+  public final static JVBigDecimalFormat BIGDECIMALINTFORMAT = new JVBigDecimalFormat(
+      "###,###.##");
 
   /**
    * Int formatter.
@@ -189,8 +204,6 @@ public class Einstellungen
     NICHTMITGLIEDGEBURTSDATUMPFLICHT("nichtmitgliedgeburtsdatumpflicht",
         Boolean.class, "0"),
     EINTRITTSDATUMPFLICHT("eintrittsdatumpflicht", Boolean.class, "1"),
-    KURSTEILNEHMERGEBPFLICHT("kursteilnehmergebpflicht", Boolean.class, "0"),
-    KURSTEILNEHMERGESPFLICHT("kursteilnehmergespflicht", Boolean.class, "0"),
     NICHTMITGLIEDPFLICHTEIGENSCHAFTEN("nichtmitgliedpflichteigenschaften",
         Boolean.class, "1"),
     JMITGLIEDPFLICHTEIGENSCHAFTEN("jmitgliedpflichteigenschaften",
@@ -208,7 +221,6 @@ public class Einstellungen
     ZUSATZBETRAG("zusatzabbuchung", Boolean.class, "0"),
     VERMERKE("vermerke", Boolean.class, "1"),
     WIEDERVORLAGE("wiedervorlage", Boolean.class, "0"),
-    KURSTEILNEHMER("kursteilnehmer", Boolean.class, "0"),
     LEHRGAENGE("lehrgaenge", Boolean.class, "0"),
     JURISTISCHEPERSONEN("juristischepersonen", Boolean.class, "0"),
     MITGLIEDFOTO("mitgliedfoto", Boolean.class, "0"),
@@ -260,6 +272,7 @@ public class Einstellungen
         ((Integer) Beitragsmodel.GLEICHERTERMINFUERALLE.getKey()).toString()),
     ZAHLUNGSRHYTMUS("zahlungsrhytmus", Integer.class, "12"),
     ZAHLUNGSWEG("zahlungsweg", Integer.class, "1"),
+    NMZAHLUNGSWEG("nmzahlungsweg", Integer.class, "2"),
     SEPADATUMOFFSET("sepadatumoffset", Integer.class, "0"),
     DEFAULTLAND("defaultland", String.class, "DE"),
     SEPAVERSION("sepaversion", String.class, "pain.008.001.01.xsd"),
@@ -276,7 +289,17 @@ public class Einstellungen
         Boolean.class, "0"),
     ZAHLERBEILASTSCHRIFT("zahlerbeilastschrift", Boolean.class, "1"),
 
-    // Verzeichnisse
+    // Belege
+    BELEG_ZAEHLER_BUCHUNG("beleg_zaehler", Integer.class, "1"),
+    BELEGNUMMER_BUCHUNG("belegnummer", String.class, "B-$beleg_zaehler"),
+    BELEG_ZAEHLER_SONSTIGES("beleg_zaehler_sonstiges", Integer.class, "1"),
+    BELEGNUMMER_SONSTIGES("belegnummer_sonstiges", String.class,
+        "S-$beleg_zaehler"),
+    BELEG_ZAEHLER_MITGLIED("beleg_zaehler_mitglied", Integer.class, "1"),
+    BELEGNUMMER_MITGLIED("belegnummer_mitglied", String.class,
+        "M-$beleg_zaehler"),
+    BELEG_ZAEHLER_KONTO("beleg_zaehler_konto", Integer.class, "1"),
+    BELEGNUMMER_KONTO("belegnummer_konto", String.class, "K-$beleg_zaehler"),
 
     // Spendenbescheinigung
     FINANZAMT("finanzamt", String.class, ""),
@@ -287,8 +310,8 @@ public class Einstellungen
     VERANLAGUNGBIS("veranlagungbis", Date.class, ""),
     BEGUENSTIGTERZWECK("beguenstigterzweck", String.class, ""),
     MITGLIEDSBETRAEGE("mitgliedsbeitraege", Boolean.class, "0"),
-    SPENDENBESCHEINIGUNGMINBETRAG("spendenbescheinigungminbetrag", Double.class,
-        "0.01"),
+    SPENDENBESCHEINIGUNGMINBETRAG("spendenbescheinigungminbetrag",
+        BigDecimal.class, "0.01"),
     SPENDENBESCHEINIGUNGPRINTBUCHUNGSART("spendenbescheinigungprintbuchungsart",
         Boolean.class, "0"),
     UNTERSCHRIFTDRUCKEN("unterschriftdrucken", Boolean.class, "0"),
@@ -299,11 +322,10 @@ public class Einstellungen
 
     // Buchführung
     BEGINNGESCHAEFTSJAHR("beginngeschaeftsjahr", String.class, "01.01."),
-    AFARESTWERT("afarestwert", Double.class, "1"),
+    AFARESTWERT("afarestwert", BigDecimal.class, "1"),
     AUTOBUCHUNGUEBERNAHME("autobuchunguebernahme", Boolean.class, "1"),
     AUTOMATISCHEBUCHUNGSKORREKTURHIBISCUS("autobuchungskorrekturhibiscus",
         Boolean.class, "1"),
-
     KONTONUMMERINBUCHUNGSLISTE("kontonummer_in_buchungsliste", Boolean.class,
         "0"),
     OPTIERT("optiert", Boolean.class, "0"),
@@ -315,7 +337,6 @@ public class Einstellungen
 
     // Rechnung
     RECHNUNGSNUMMER("rechnungsnummer", String.class, "$rechnung_id"),
-    // festlegen muss
     RECHNUNG_ZAHLER("rechnung_zaehler", Integer.class, "1"),
     RECHNUNGTEXTABBUCHUNG("rechnungtextabbuchung", String.class,
         "Der Betrag wird vom Konto ${IBAN}, (BIC ${BIC}) abgebucht."),
@@ -458,6 +479,12 @@ public class Einstellungen
           return null;
         }
         return Double.valueOf(value);
+      case "BigDecimal":
+        if (value.isBlank())
+        {
+          return null;
+        }
+        return new BigDecimal(value);
       case "String":
         return value;
       case "Boolean":
@@ -503,7 +530,8 @@ public class Einstellungen
       }
       catch (Exception e)
       {
-        Logger.error("Erstellen des Wallet-Objekts fehlgeschlagen");
+        Logger.error("Erstellen des Wallet-Objekts fehlgeschlagen", e);
+        throw new IllegalStateException("Wallet nicht verfügbar", e);
       }
     }
   }
@@ -699,6 +727,43 @@ public class Einstellungen
   }
 
   /**
+   * H2 Datenbankpasswort aus dem Wallet lesen.
+   */
+  public static String getH2DatabasePassword() throws RemoteException
+  {
+    loadWallet();
+    try
+    {
+      Serializable pwd = wallet.get("h2_database_pwd");
+      return (String) pwd;
+    }
+    catch (Exception e)
+    {
+      String text = "Fehler beim Auslesen des H2-Datenbankpassworts";
+      Logger.error(text, e);
+      throw new RemoteException(text, e);
+    }
+  }
+
+  /**
+   * H2 Datenbankpasswort im Wallet speichern.
+   */
+  public static void setH2DatabasePassword(String pwd) throws RemoteException
+  {
+    loadWallet();
+    try
+    {
+      wallet.set("h2_database_pwd", pwd);
+    }
+    catch (Exception e)
+    {
+      String text = "Fehler beim Speichern des H2-Datenbankpassworts";
+      Logger.error(text, e);
+      throw new RemoteException(text, e);
+    }
+  }
+
+  /**
    * Small helper function to get the database service.
    * 
    * @return db service.
@@ -786,30 +851,56 @@ public class Einstellungen
     return false;
   }
 
-  public static String getMitgliedDokumentVerzeichnis()
+  public static String getBelegKontoVerzeichnis()
+  {
+    loadSettings();
+    return settings.getString("kontoDokumentVerzeichnis",
+        Einstellungen.getWorkPath() + File.separator + "Konten");
+  }
+
+  public static void setBelegKontoVerzeichnis(String value)
+  {
+    loadSettings();
+    settings.setAttribute("kontoDokumentVerzeichnis", value);
+  }
+
+  public static String getBelegMitgliedVerzeichnis()
   {
     loadSettings();
     return settings.getString("mitgliedDokumentVerzeichnis",
         Einstellungen.getWorkPath() + File.separator + "Mitglieder");
   }
 
-  public static void setMitgliedDokumentVerzeichnis(String value)
+  public static void setBelegMitgliedVerzeichnis(String value)
   {
     loadSettings();
     settings.setAttribute("mitgliedDokumentVerzeichnis", value);
   }
 
-  public static String getBuchungDokumentVerzeichnis()
+  public static String getBelegBuchungVerzeichnis()
   {
     loadSettings();
     return settings.getString("buchungDokumentVerzeichnis",
         Einstellungen.getWorkPath() + File.separator + "Buchungen");
   }
 
-  public static void setBuchungDokumentVerzeichnis(String value)
+  public static void setBelegBuchungVerzeichnis(String value)
   {
     loadSettings();
     settings.setAttribute("buchungDokumentVerzeichnis", value);
+  }
+
+  public static String getBelegAllgemeinVerzeichnis()
+  {
+    loadSettings();
+    return settings.getString("belegAllgemeinVerzeichnis",
+        Einstellungen.getWorkPath() + File.separator + "Allgemein");
+  }
+
+  public static void setBelegeAllgemeinVerzeichnis(String value)
+  {
+    loadSettings();
+    settings.setAttribute("belegAllgemeinVerzeichnis", value);
   }
 
   private static String getWorkPath()
@@ -817,4 +908,5 @@ public class Einstellungen
     return Application.getPluginLoader().getPlugin(JVereinPlugin.class)
         .getResources().getWorkPath();
   }
+
 }

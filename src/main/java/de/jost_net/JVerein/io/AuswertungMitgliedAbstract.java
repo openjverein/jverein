@@ -13,8 +13,9 @@
  **********************************************************************/
 package de.jost_net.JVerein.io;
 
-import de.jost_net.JVerein.Queries.MitgliedQuery.MitgliedAuswahl;
-import de.jost_net.JVerein.gui.control.MitgliedListeControl;
+import java.util.Map;
+
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.util.VorlageUtil;
 
@@ -22,34 +23,33 @@ public abstract class AuswertungMitgliedAbstract implements Exporter
 {
 
   @Override
-  public String getTitle(Object object)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
-    if (((MitgliedListeControl) object).getMitgliedAuswahl()
-        .equals(MitgliedAuswahl.MITGLIEDER))
+    if (optionen != ExportOptionen.IS_NICHTMITGLIEDER)
     {
-      return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_TITEL, object,
-          getExportName());
+      return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_TITEL,
+          filterMap, getExportName());
     }
     else
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_NICHT_MITGLIED_TITEL,
-          object, getExportName());
+          filterMap, getExportName());
     }
   }
 
   @Override
-  public String getSubtitle(Object object)
+  public String getSubtitle(Map<Filter, String> filterMap,
+      Object[] objects, ExportOptionen optionen)
   {
-    if (((MitgliedListeControl) object).getMitgliedAuswahl()
-        .equals(MitgliedAuswahl.MITGLIEDER))
+    if (optionen != ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_SUBTITEL,
-          object, getExportName());
+          filterMap, getExportName());
     }
     else
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_NICHT_MITGLIED_SUBTITEL,
-          object, getExportName());
+          filterMap, getExportName());
     }
   }
 
@@ -57,8 +57,7 @@ public abstract class AuswertungMitgliedAbstract implements Exporter
   {
     String name = getName();
     // Extension wird entfernt damit sie in Dateinamen oder Titel nicht
-    // enthalten
-    // ist
+    // enthalten ist
     return name.substring(0, name.length() - 4);
   }
 

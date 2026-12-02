@@ -19,10 +19,12 @@ package de.jost_net.JVerein.keys;
 import de.jost_net.JVerein.gui.control.FilterControl;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
+import de.jost_net.JVerein.rmi.Beleggruppe;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
+import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Steuer;
@@ -33,20 +35,31 @@ import de.willuhn.datasource.rmi.DBObject;
  */
 public enum Filter
 {
-  ABBUCHUNGSDATUM_BIS("filter_abbuchung_bis_f", "Abbuchungsdatum bis",
-      "20241231", FilterArt.DATE),
-  ABBUCHUNGSDATUM_VON("filter_abbuchung_von_f", "Abbuchungsdatum von",
-      "20240101", FilterArt.DATE),
   ABRECHNUNGSLAUF("filter_abrechnungslauf", "Abrechnungslauf", "44",
       FilterArt.SELECT, Abrechnungslauf.class),
   ABRECHNUNGSLAUF_AB("filter_abrechnungslauf_ab", "Abrechnungslauf ab", "4",
       FilterArt.INTEGER),
+  ABRECHNUNGSLAUF_MODUS("filter_abrechnungslauf_modus", "Modus",
+      FilterControl.ALLE, FilterArt.SELECT, Abrechnungsmodi.getArray()),
+  ARBEITSEINSATZ_AUSWERTUNG("filter_auswertung", "Auswertung", "2024",
+      FilterArt.SELECT, ArbeitseinsatzAuswertung.values()),
+  AUSFUEHRUNG("filter_ausfuehrungstag", "Ausführung", FilterControl.ALLE,
+      FilterArt.SELECT, Ausfuehrung.values()),
+  AUSFUEHRUNG_BIS("filter_ausfuehrungsdatum_bis_f",
+      "Letzte abgerechnete Fälligkeit bis", "20261231", FilterArt.DATE),
+  AUSFUEHRUNG_VON("filter_ausfuehrungsdatum_von_f",
+      "Letzte abgerechnete Fälligkeit von", "20260101", FilterArt.DATE),
   AUSTRITT_BIS("filter_austrittsdatum_bis_f", "Austritt bis", "20241231",
       FilterArt.DATE),
   AUSTRITT_VON("filter_austrittsdatum_von_f", "Austritt von", "20240101",
       FilterArt.DATE),
   BEITRAGSGRUPPE("filter_beitragsgruppe", "Beitragsgruppe", FilterControl.ALLE,
       FilterArt.SELECT, Beitragsgruppe.class),
+  BELEG_ART("beleg_art", "Belegart", BelegArt.BUCHUNG.toString(),
+      FilterArt.SELECT, BelegArt.values()),
+  BELEG_GRUPPE("beleg_gruppe", "Beleggruppe", "Sport", FilterArt.SELECT,
+      Beleggruppe.class),
+  BELEGNUMMER("filter_belegnummer", "Belegnummer", "0123", FilterArt.TEXT),
   BEMERKUNG("filter_bemerkung", "Bemerkung", "Bemerkung", FilterArt.TEXT),
   BETRAG("filter_betrag", "Betrag", "50", FilterArt.BETRAG),
   BETREFF("filter_betreff", "Betreff", "Betreff", FilterArt.TEXT),
@@ -95,13 +108,9 @@ public enum Filter
   DIFFERENZ("filter_differenz", "Differenz", "Fehlbetrag", FilterArt.SELECT,
       Differenz.values()),
   DIFFERENZ_LIMIT("filter_differenz_limit", "Differenz Limit", "4.00",
-      FilterArt.DOUBLE),
+      FilterArt.BIGDECIMAL),
   EIGENSCHAFTEN("filter_eigenschaften", "Eigenschaften", "+Eigenschaft",
       FilterArt.EIGENSCHAFTEN),
-  EINGABEDATUM_BIS("filter_eingabedatum_bis_f", "Eingabedatum bis", "20241231",
-      FilterArt.DATE),
-  EINGABEDATUM_VON("filter_eingabedatum_von_f", "Eingabedatum von", "20240101",
-      FilterArt.DATE),
   EINTRITT_BIS("filter_eintrittsdatum_bis_f", "Eintritt bis", "20241231",
       FilterArt.DATE),
   EINTRITT_VON("filter_eintrittsdatum_von_f", "Eintritt von", "20240101",
@@ -116,6 +125,8 @@ public enum Filter
       FilterArt.DATE),
   GESCHLECHT("filter_geschlecht", "Geschlecht", FilterControl.ALLE,
       FilterArt.SELECT, Geschlecht.values()),
+  JAHR("filter_jahr", "Jahr", "2024", FilterArt.SELECT_OHNE_NULL,
+      Jahr.getList()),
   KONTO("filter_kontoid", "Konto", "3", FilterArt.KONTO, Konto.class),
   // Die zwei nächsten Filter werden nicht angewendet,sie werden aber bei der
   // Variablen Ersetzung gebraucht
@@ -132,8 +143,10 @@ public enum Filter
       FilterArt.TEXT),
   MITGLIED("filter_mitglied", "Mitglied", "Meier", FilterArt.TEXT),
   MITGLIED_NAME("filter_mitglied_name", "Mitglied", "Meier", FilterArt.TEXT),
+  MITGLIED_SELECT("filter_mitglied_select", "Mitglied", "Meier",
+      FilterArt.MITGLIED, Mitglied.class),
   MITGLIEDART("filter_mitgliedsart", "Mitgliedsart", FilterControl.ALLE,
-      FilterArt.SELECT, MitgliedsArt.getList()),
+      FilterArt.SELECT, MitgliedsArt.values()),
   MITGLIEDSCHAFT_STATUS("filter_mitgliedschaft", "Mitgliedschaft",
       FilterControl.ALLE, FilterArt.SELECT, MitgliedStatus.values()),
   MITGLIEDSNUMMER("filter_mitgliedsnummer", "Mitgliedsnummer", "45",
@@ -172,18 +185,15 @@ public enum Filter
   VERMERK("filter_vermerk", "Vermerk", "Vermerk", FilterArt.TEXT),
   VERSAND("filter_versand", "Versand", FilterControl.ALLE, FilterArt.SELECT,
       SuchVersand.values()),
-  VERWENDUNGSZWECK("filter_verwendungszweck", "Verwendungszweck", "Beitrag",
-      FilterArt.TEXT),
   VORLAGEART("filter_vorlagenart", "Vorlagenart", "Titel", FilterArt.SELECT,
-      // TODO Sollte nach Fertigstellung der Belegumstellung wieder geändert
-      // werden.
-      // Vorlageart.values()
-      new Vorlageart[] { Vorlageart.DATEINAME, Vorlageart.TITEL }),
+      Vorlageart.values()),
   ZAHLER("filter_zahler", "Zahler", "Text", FilterArt.TEXT),
   ZEILE2("filter_zeile2", "Zeile 2", "Meier", FilterArt.TEXT),
   ZUSATZFELD("filter_zusatzfelder", "Zusatzfelder", "Zusatzfeld",
       FilterArt.ZUSATZFELD),
   ZWECK("filter_zweck", "Zweck", "Zweck", FilterArt.TEXT),
+  NICHT_ZUGEORDNET("filter_nicht_zugeordnet", "Nicht zugeordnet", "0",
+      FilterArt.CHECKBOX),
 
   // Für Auswertung
   JUBELJAHR("filter_jahr", "Jahr", "2024", FilterArt.SELECT_OHNE_NULL,
@@ -212,8 +222,9 @@ public enum Filter
     EIGENSCHAFTEN,
     CHECKBOX,
     INTEGER,
-    DOUBLE,
+    BIGDECIMAL,
     KONTO,
+    MITGLIED,
     BUCHUNGSART,
     BETRAG
   }
@@ -269,6 +280,11 @@ public enum Filter
   public KeyEnum[] getArray()
   {
     return array;
+  }
+
+  public void setArray(KeyEnum[] array)
+  {
+    this.array = array;
   }
 
   public static Filter getByKey(String key)

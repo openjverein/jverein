@@ -33,10 +33,8 @@ import com.itextpdf.text.Rectangle;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 
-import de.jost_net.JVerein.gui.view.MitgliedListeView;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.Filter;
-import de.jost_net.JVerein.keys.Jubeljahr;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.util.VorlageUtil;
@@ -57,25 +55,31 @@ public class AuswertungGeburtstagslistePDF
   }
 
   @Override
-  public String getTitle(Object object)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_TITEL, object);
+    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_TITEL,
+        filterMap);
   }
 
   @Override
-  public String getSubtitle(Object object)
+  public String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL, object);
+    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL,
+        filterMap);
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME, object) + ".pdf";
+    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME,
+        filterMap) + ".pdf";
   }
 
   @Override
-  public Filter[] getAusgabeParameter(Object object)
+  public Filter[] getAusgabeParameter()
   {
     return new Filter[] { Filter.JUBELJAHR };
   }
@@ -83,7 +87,7 @@ public class AuswertungGeburtstagslistePDF
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != MitgliedListeView.class)
+    if (!Mitglied.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -104,23 +108,42 @@ public class AuswertungGeburtstagslistePDF
   }
 
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
+  public IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen optionen)
+  {
+    return optionen == ExportOptionen.IS_NICHTMITGLIEDER ? null
+        : getIOFormats(objectType);
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return 0;
+  }
+
+  @Override
+  public void doExport(Object[] objects, Map<Filter, String> filterMap, File file,
       ExportLayoutParam params, ProgressMonitor monitor)
       throws DocumentException, IOException, ApplicationException
   {
-    @SuppressWarnings("unchecked")
-    Map<Filter, Object> filter = (Map<Filter, Object>) objects[0];
-    Jubeljahr auswertungsjahr = (Jubeljahr) filter.get(Filter.JUBELJAHR);
-    if (auswertungsjahr == null)
+    String auswertungsjahr = filterMap == null ? null
+        : filterMap.get(Filter.JUBELJAHR);
+    if (auswertungsjahr == null || auswertungsjahr.isBlank())
     {
       throw new ApplicationException("Auswertungsjahr ist leer");
     }
-    int jahr = auswertungsjahr.getKey();
-    int mitgliederIndex = objects.length > 4 ? objects.length - 1 : 0;
+    final int jahr;
+    try
+    {
+      jahr = Integer.parseInt(auswertungsjahr);
+    }
+    catch (NumberFormatException e)
+    {
+      throw new ApplicationException("Ungültiges Auswertungsjahr", e);
+    }
     List<Geburtstag> geburtstage = new ArrayList<>();
     int ohneGeburtsdatum = 0;
     Calendar kalender = Calendar.getInstance();
-    for (Object object : (List<?>) objects[mitgliederIndex])
+    for (Object object : objects)
     {
       Mitglied mitglied = (Mitglied) object;
       Date geburtsdatum = mitglied.getGeburtsdatum();

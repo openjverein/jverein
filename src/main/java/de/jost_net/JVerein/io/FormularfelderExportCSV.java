@@ -23,10 +23,10 @@
  **********************************************************************/
 package de.jost_net.JVerein.io;
 
+import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.rmi.RemoteException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -36,19 +36,21 @@ import org.supercsv.prefs.CsvPreference;
 
 import com.itextpdf.text.DocumentException;
 
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
-import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Formularfeld;
 import de.jost_net.JVerein.util.VorlageUtil;
+import de.willuhn.logging.Logger;
+import de.willuhn.util.ApplicationException;
+import de.willuhn.util.ProgressMonitor;
 
-public class FormularfelderExportCSV extends FormularfelderExport
+public class FormularfelderExportCSV implements Exporter
 {
 
   private ICsvMapWriter writer;
 
   private String[] header;
-
-  private ArrayList<Formularfeld> formularfelder;
 
   @Override
   public String getName()
@@ -59,7 +61,7 @@ public class FormularfelderExportCSV extends FormularfelderExport
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != Formularfeld.class)
+    if (!Formularfeld.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -85,29 +87,12 @@ public class FormularfelderExportCSV extends FormularfelderExport
   }
 
   @Override
-  public String getDateiname(Object object)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
+      throws ApplicationException, DocumentException, IOException
   {
-    try
-    {
-      return VorlageUtil.getName(VorlageTyp.FORMULARFELDER_DATEINAME,
-          ((Formular) object).getBezeichnung()) + ".csv";
-    }
-    catch (RemoteException e)
-    {
-      return "Formularfelder.csv";
-    }
-  }
+    Logger.debug(String.format("Formularfelder Export"));
 
-  @Override
-  protected void add(Formularfeld ff)
-  {
-    formularfelder.add(ff);
-  }
-
-  @Override
-  protected void open() throws DocumentException
-  {
-    formularfelder = new ArrayList<>();
     try
     {
       writer = new CsvMapWriter(new FileWriter(file),
@@ -120,25 +105,47 @@ public class FormularfelderExportCSV extends FormularfelderExport
     {
       throw new DocumentException(e);
     }
+
+    for (Object o : objects)
+    {
+      if (o instanceof Formularfeld ff)
+      {
+        Map<String, Object> ffmap = new HashMap<>();
+        ffmap.put("Name", ff.getName());
+        ffmap.put("Seite", ff.getSeite());
+        ffmap.put("X", ff.getX());
+        ffmap.put("Y", ff.getY());
+        ffmap.put("Font", ff.getFont());
+        ffmap.put("Fontsize", ff.getFontsize());
+        ffmap.put("Fontstyle", ff.getFontstyle());
+        ffmap.put("Ausrichtung", ff.getAusrichtung().getKey());
+        writer.write(ffmap, header);
+      }
+    }
+    writer.close();
   }
 
   @Override
-  protected void close() throws IOException, DocumentException
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    Map<String, Object> ffmap = new HashMap<>();
-    for (Formularfeld ff : formularfelder)
+    try
     {
-      ffmap.put("Name", ff.getName());
-      ffmap.put("Seite", ff.getSeite());
-      ffmap.put("X", ff.getX());
-      ffmap.put("Y", ff.getY());
-      ffmap.put("Font", ff.getFont());
-      ffmap.put("Fontsize", ff.getFontsize());
-      ffmap.put("Fontstyle", ff.getFontstyle());
-      ffmap.put("Ausrichtung", ff.getAusrichtung().getKey());
-      writer.write(ffmap, header);
+      return VorlageUtil.getName(VorlageTyp.FORMULARFELDER_DATEINAME,
+          objects.length == 0 ? ""
+              : ((Formularfeld) objects[0]).getFormular().getBezeichnung())
+          + ".csv";
     }
-    writer.close();
+    catch (RemoteException e)
+    {
+      return "Formularfelder.csv";
+    }
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return AbstractPartExportDialog.OPTION_NONE;
   }
 
 }

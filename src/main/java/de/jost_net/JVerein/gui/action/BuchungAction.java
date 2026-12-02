@@ -23,9 +23,10 @@ import java.util.List;
 import de.jost_net.JVerein.gui.control.VorZurueckControl;
 import de.jost_net.JVerein.gui.view.BuchungDetailView;
 import de.jost_net.JVerein.gui.view.SplitbuchungDetailView;
-import de.jost_net.JVerein.io.SplitbuchungsContainer;
+import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.server.BuchungImpl;
+import de.jost_net.JVerein.server.SplitBuchung;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.parts.TablePart;
@@ -64,7 +65,8 @@ public class BuchungAction implements Action
     }
     try
     {
-      if (part != null && b.getSplitId() == null)
+      if (part != null && (b.getSplitTyp() == null
+          || b.getSplitTyp() == SplitbuchungTyp.SPLIT))
       {
         try
         {
@@ -80,14 +82,15 @@ public class BuchungAction implements Action
           //
         }
       }
-      if (b.getSplitId() == null || splitbuchung && !b.isToDelete())
+      if ((splitbuchung || b.getSplitTyp() == null
+          || b.getSplitTyp() == SplitbuchungTyp.SPLIT) && !b.isToDelete())
       {
         GUI.startView(BuchungDetailView.class.getName(), b);
       }
       else if (!b.isToDelete())
       {
-        SplitbuchungsContainer.init(b);
-        GUI.startView(SplitbuchungDetailView.class.getName(), b);
+        GUI.startView(SplitbuchungDetailView.class.getName(),
+            new SplitBuchung(b));
       }
     }
     catch (RemoteException e)

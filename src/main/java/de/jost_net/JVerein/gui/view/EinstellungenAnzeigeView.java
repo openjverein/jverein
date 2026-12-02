@@ -47,7 +47,6 @@ public class EinstellungenAnzeigeView extends AbstractView
     cont1.addLabelPair("Abweichende Zahler", control.getAbweichendeZahler());
     cont1.addLabelPair("Arbeitseinsatz", control.getArbeitseinsatz());
     cont1.addLabelPair("Familienverband", control.getFamilienbeitrag());
-    cont1.addLabelPair("Kursteilnehmer", control.getKursteilnehmer());
     cont1.addLabelPair("Lehrgänge", control.getLehrgaenge());
     cont1.addLabelPair("Lesefelder", control.getUseLesefelder());
     cont1.addLabelPair("Nicht-Mitglieder", control.getZusatzadressen());
@@ -67,17 +66,14 @@ public class EinstellungenAnzeigeView extends AbstractView
     cont2.addLabelPair("Rücklagenkonten", control.getRuecklagenkonten());
     cont2.addLabelPair("Forderungen/Verbindlichkeiten Konten",
         control.getVerbindlichkeitenForderungen());
-    // TODO soll nach der Überarbeitung der Belege wieder eingeblendet werden
-    // cont2.addLabelPair("Dokumentenspeicherung",
-    // control.getDokumentenspeicherung());
+
+    cont2.addHeadline("Sonstige Feature Auswahl");
+    cont2.addLabelPair("Dokumentenspeicherung",
+        control.getDokumentenspeicherung());
     if (JVereinPlugin.isArchiveServiceActive())
     {
-      cont2.addHeadline("Sonstige Feature Auswahl");
-
-      cont2.addLabelPair("Dokumentenspeicherung",
-          control.getDokumentenspeicherung());
-      // cont2.addLabelPair("Dokumente per Jameica Messaging speichern",
-      // control.getDokumentenspeicherungMessaging());
+      cont2.addLabelPair("Dokumente per Jameica Messaging speichern",
+          control.getDokumentenspeicherungMessaging());
     }
 
     SimpleContainer cont3 = new SimpleContainer(cols1.getComposite());

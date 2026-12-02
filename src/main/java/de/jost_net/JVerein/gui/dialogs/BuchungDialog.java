@@ -24,12 +24,11 @@ import org.eclipse.swt.widgets.Composite;
 
 import de.jost_net.JVerein.gui.parts.BuchungListPart;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.willuhn.jameica.gui.dialogs.AbstractDialog;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 import de.willuhn.util.ApplicationException;
 
-public class BuchungDialog extends AbstractDialog<Boolean>
+public class BuchungDialog extends AbstractJVereinDialog<Boolean>
 {
   private List<Buchung> list;
 
@@ -46,7 +45,7 @@ public class BuchungDialog extends AbstractDialog<Boolean>
   }
 
   @Override
-  protected void paint(Composite parent)
+  protected void paintDialog(Composite parent)
       throws RemoteException, ApplicationException
   {
     SimpleContainer cont = new SimpleContainer(parent, true, 1);
@@ -61,6 +60,7 @@ public class BuchungDialog extends AbstractDialog<Boolean>
     cont.addButtonArea(buttons);
     buttons.addButton("Schließen", e -> close(), null, false,
         "process-stop.png");
+
     buttons.paint(parent);
 
   }

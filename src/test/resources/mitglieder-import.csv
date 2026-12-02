@@ -1,0 +1,6 @@
+id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
+;Mustermann;Anna;Angehoeriger;-1;
+-1;Mustermann;Max;Vollzahler;;
+-2;Meier;Hans;Vollzahler;;
+;Meier;Eva;Angehoeriger;-2;
+;Wichtig;Willi;Vollzahler;;

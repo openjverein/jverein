@@ -80,7 +80,7 @@ public class ShowVariablesDialog extends AbstractJVereinDialog<Object>
   }
 
   @Override
-  protected void paint(Composite parent) throws Exception
+  protected void paintDialog(Composite parent) throws Exception
   {
 
     List<GenericObject> list = new ArrayList<>();

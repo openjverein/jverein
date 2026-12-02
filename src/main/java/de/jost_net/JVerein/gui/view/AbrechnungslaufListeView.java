@@ -17,11 +17,12 @@
 package de.jost_net.JVerein.gui.view;
 
 import de.jost_net.JVerein.gui.action.AbrechnungAction;
-import de.jost_net.JVerein.gui.control.AbrechnungslaufListeControl;
+import de.jost_net.JVerein.gui.control.AbrechnungslaufControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.NewButton;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
@@ -39,16 +40,19 @@ public class AbrechnungslaufListeView extends AbstractView
   {
     GUI.getView().setTitle("Abrechnungsläufe");
 
-    AbrechnungslaufListeControl control = new AbrechnungslaufListeControl(this);
+    AbrechnungslaufControl control = new AbrechnungslaufControl(this);
 
     LabelGroup group = new LabelGroup(getParent(), "Filter");
     ColumnLayout cl = new ColumnLayout(group.getComposite(), 2);
 
     SimpleContainer left = new SimpleContainer(cl.getComposite());
-    Input von = control.getFilterInput(Filter.DATUM_VON);
-    left.addInput(von);
+    left.addInput(control.getFilterInput(Filter.ABRECHNUNGSLAUF_MODUS,
+        Abrechnungsmodi.getArray()));
+    left.addInput(control.getFilterInput(Filter.ENTHALTENER_TEXT));
 
     SimpleContainer right = new SimpleContainer(cl.getComposite());
+    Input von = control.getFilterInput(Filter.DATUM_VON);
+    right.addInput(von);
     Input bis = control.getFilterInput(Filter.DATUM_BIS);
     right.addInput(bis);
 

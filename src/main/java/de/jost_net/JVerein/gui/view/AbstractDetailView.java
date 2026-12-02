@@ -53,7 +53,8 @@ public abstract class AbstractDetailView extends AbstractView
         bindSucessfull = true;
         // jetzt wird die Extension nicht mehr gebraucht, daher entfernen wir
         // sie wieder
-        ExtensionRegistry.getExtensions("jverein.view").remove(this);
+        GUI.getDisplay().asyncExec(
+            () -> ExtensionRegistry.getExtensions("jverein.view").remove(this));
       }
     }, "jverein.view");
   }
@@ -91,7 +92,7 @@ public abstract class AbstractDetailView extends AbstractView
       // Wenn beim prepareStore() eine Exception geworfen wird, ist es
       // warscheinlich, dass etwas ungültiges eingegeben wurde. Also wurde etwas
       // verändert und wir fragen auch nach.
-      if (error || o.isChanged() || getControl().hasChanged())
+      if (error || (o != null && o.isChanged()) || getControl().hasChanged())
       {
         ViewVerlassenDialog dialog = new ViewVerlassenDialog(
             AbstractDialog.POSITION_CENTER);

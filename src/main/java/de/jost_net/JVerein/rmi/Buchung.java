@@ -16,12 +16,14 @@
  **********************************************************************/
 package de.jost_net.JVerein.rmi;
 
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
 
+import de.jost_net.JVerein.server.SplitBuchung;
 import de.willuhn.util.ApplicationException;
 
-public interface Buchung extends JVereinDBObject
+public interface Buchung extends AbstractBelegDBObject
 {
   public static final String TABLE_NAME = "buchung";
 
@@ -59,13 +61,9 @@ public interface Buchung extends JVereinDBObject
 
   public void setIban(String iban) throws RemoteException;
 
-  public boolean isBetragNull() throws RemoteException;
+  public BigDecimal getBetrag() throws RemoteException;
 
-  public void setBetragNull() throws RemoteException;
-
-  public Double getBetrag() throws RemoteException;
-
-  public void setBetrag(double betrag) throws RemoteException;
+  public void setBetrag(BigDecimal betrag) throws RemoteException;
 
   public String getZweck() throws RemoteException;
 
@@ -148,16 +146,22 @@ public interface Buchung extends JVereinDBObject
   public void setVerzicht(Boolean verzicht) throws RemoteException;
 
   /**
-   * Soll der Datensatz in die Datenbank geschrieben werden?<br>
+   * Die zugehörige Splitbuchung setzen. Nur setzen, wenn die SPlitbuchung
+   * bearbeitet wird. Wenn nur diese Buchung bearbeitet wird, muss es immer null
+   * sein.
    * 
-   * @param speicherung
-   *          true: ja, Normalfall <br>
-   *          false: nein, bei Splitbuchungen werden die Datensätze zunächst in
-   *          einer ArrayList gehalten und später in die Datenbank geschrieben.
+   * @return
+   * @throws RemoteException
    */
-  public void setSplitbuchung(boolean speicherung) throws RemoteException;
+  public void setSplitbuchung(SplitBuchung splitbuchung) throws RemoteException;
 
-  public boolean isSplitbuchung() throws RemoteException;
+  /**
+   * 
+   * @param splitbuchung
+   *          die Splitbuchung zu der die Buchung gehört, sonst null. Ist nur
+   *          gesetzt, wenn die Splitbuchung bearbeitet wird.
+   */
+  public SplitBuchung getSplitbuchung() throws RemoteException;
 
   public void setDelete(boolean delete) throws RemoteException;
 
@@ -169,13 +173,15 @@ public interface Buchung extends JVereinDBObject
 
   public void setGeprueft(Boolean geprueft) throws RemoteException;
 
-  public Double getNetto() throws RemoteException;
+  public BigDecimal getNetto() throws RemoteException;
 
   public Steuer getSteuer() throws RemoteException;
 
   public void setSteuer(Steuer steuer) throws RemoteException;
 
   public void setSteuerId(Long id) throws RemoteException;
+
+  public void checkDelete() throws RemoteException, ApplicationException;
 
   // Für Sachspenden
   public String getBezeichnungSachzuwendung() throws RemoteException;
@@ -191,5 +197,4 @@ public interface Buchung extends JVereinDBObject
 
   public void setUnterlagenWertermittlung(Boolean unterlagenwertermittlung)
       throws RemoteException;
-
 }

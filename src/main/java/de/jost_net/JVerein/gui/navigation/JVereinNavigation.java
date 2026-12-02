@@ -19,8 +19,6 @@ package de.jost_net.JVerein.gui.navigation;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.AboutAction;
-import de.jost_net.JVerein.gui.action.BackupCreateAction;
-import de.jost_net.JVerein.gui.action.BackupRestoreAction;
 import de.jost_net.JVerein.gui.action.DokumentationAction;
 import de.jost_net.JVerein.gui.action.KontenrahmenExportAction;
 import de.jost_net.JVerein.gui.action.KontenrahmenImportAction;
@@ -33,6 +31,8 @@ import de.jost_net.JVerein.gui.view.AnlagenbuchungListeView;
 import de.jost_net.JVerein.gui.view.AnlagenverzeichnisView;
 import de.jost_net.JVerein.gui.view.ArbeitseinsatzListeView;
 import de.jost_net.JVerein.gui.view.BeitragsgruppeListeView;
+import de.jost_net.JVerein.gui.view.BelegListeView;
+import de.jost_net.JVerein.gui.view.BeleggruppeListeView;
 import de.jost_net.JVerein.gui.view.BuchungListeView;
 import de.jost_net.JVerein.gui.view.BuchungsartListeView;
 import de.jost_net.JVerein.gui.view.BuchungsklasseListeView;
@@ -50,7 +50,7 @@ import de.jost_net.JVerein.gui.view.EinstellungenRechnungenView;
 import de.jost_net.JVerein.gui.view.EinstellungenReportsView;
 import de.jost_net.JVerein.gui.view.EinstellungenSpendenbescheinigungenView;
 import de.jost_net.JVerein.gui.view.EinstellungenStatistikView;
-import de.jost_net.JVerein.gui.view.EinstellungenVerzeichnisView;
+import de.jost_net.JVerein.gui.view.EinstellungenBelegView;
 import de.jost_net.JVerein.gui.view.EinstellungenVorlageListeView;
 import de.jost_net.JVerein.gui.view.FamilienbeitragView;
 import de.jost_net.JVerein.gui.view.FormularListeView;
@@ -59,7 +59,6 @@ import de.jost_net.JVerein.gui.view.JahresabschlussListeView;
 import de.jost_net.JVerein.gui.view.KontoListeView;
 import de.jost_net.JVerein.gui.view.KontoSaldoView;
 import de.jost_net.JVerein.gui.view.KontoauszugMailView;
-import de.jost_net.JVerein.gui.view.KursteilnehmerListeView;
 import de.jost_net.JVerein.gui.view.LastschriftListeView;
 import de.jost_net.JVerein.gui.view.LehrgangListeView;
 import de.jost_net.JVerein.gui.view.LehrgangsartListeView;
@@ -116,13 +115,6 @@ public class JVereinNavigation implements Extension
         mitglieder
             .addChild(new JVereinNavigationItem(mitglieder, "Nicht-Mitglieder",
                 new StartViewAction(NichtMitgliedListeView.class),
-                "user-friends.png"));
-      }
-      if ((Boolean) Einstellungen.getEinstellung(Property.KURSTEILNEHMER))
-      {
-        mitglieder
-            .addChild(new JVereinNavigationItem(mitglieder, "Kursteilnehmer",
-                new StartViewAction(KursteilnehmerListeView.class),
                 "user-friends.png"));
       }
       if ((Boolean) Einstellungen.getEinstellung(Property.FAMILIENBEITRAG))
@@ -194,6 +186,12 @@ public class JVereinNavigation implements Extension
       // Buchungen
       buchfuehrung.addChild(new JVereinNavigationItem(buchfuehrung, "Buchungen",
           new StartViewAction(BuchungListeView.class), "emblem-documents.png"));
+      if ((Boolean) Einstellungen
+          .getEinstellung(Property.DOKUMENTENSPEICHERUNG))
+      {
+        buchfuehrung.addChild(new JVereinNavigationItem(buchfuehrung, "Belege",
+            new StartViewAction(BelegListeView.class), "emblem-documents.png"));
+      }
       buchfuehrung.addChild(
           new JVereinNavigationItem(buchfuehrung, "Buchungsklassensaldo",
               new StartViewAction(BuchungsklasseSaldoView.class),
@@ -317,11 +315,9 @@ public class JVereinNavigation implements Extension
           new JVereinNavigationItem(administrationEinstellungen, "Abrechnung",
               new StartViewAction(EinstellungenAbrechnungView.class),
               "wrench.png"));
-      // TODO Sollte nach Beleg umstellung reaktiviert werden
-      // administrationEinstellungen.addChild(new JVereinNavigationItem(
-      // administrationEinstellungen, "Verzeichnisse",
-      // new StartViewAction(EinstellungenVerzeichnisView.class),
-      // "wrench.png"));
+      administrationEinstellungen.addChild(
+          new JVereinNavigationItem(administrationEinstellungen, "Belege",
+              new StartViewAction(EinstellungenBelegView.class), "wrench.png"));
       administrationEinstellungen.addChild(
           new JVereinNavigationItem(administrationEinstellungen, "Vorlagen",
               new StartViewAction(EinstellungenVorlageListeView.class),
@@ -410,6 +406,13 @@ public class JVereinNavigation implements Extension
       einstellungenbuchfuehrung.addChild(new JVereinNavigationItem(
           einstellungenbuchfuehrung, "Buchungsarten",
           new StartViewAction(BuchungsartListeView.class), "ellipsis-v.png"));
+      if ((Boolean) Einstellungen
+          .getEinstellung(Property.DOKUMENTENSPEICHERUNG))
+      {
+        einstellungenbuchfuehrung.addChild(new JVereinNavigationItem(
+            einstellungenbuchfuehrung, "Beleggruppen",
+            new StartViewAction(BeleggruppeListeView.class), "ellipsis-v.png"));
+      }
       einstellungenbuchfuehrung.addChild(new JVereinNavigationItem(
           einstellungenbuchfuehrung, "Kontenrahmen-Export",
           new KontenrahmenExportAction(), "document-save.png"));
@@ -442,12 +445,6 @@ public class JVereinNavigation implements Extension
           einstellungenerweitert, "Datenbank-Bereinigung",
           new StartViewAction(DbBereinigenView.class),
           "placeholder-loading.png"));
-      einstellungenerweitert.addChild(new JVereinNavigationItem(
-          einstellungenerweitert, "Diagnose-Backup-Export",
-          new BackupCreateAction(), "document-save.png"));
-      einstellungenerweitert.addChild(new JVereinNavigationItem(
-          einstellungenerweitert, "Diagnose-Backup-Import",
-          new BackupRestoreAction(), "file-import.png"));
       administration.addChild(einstellungenerweitert);
       jverein.addChild(administration);
 

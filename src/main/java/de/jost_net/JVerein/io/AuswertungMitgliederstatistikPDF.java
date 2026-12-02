@@ -22,6 +22,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.rmi.RemoteException;
 import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.Map;
@@ -33,8 +34,8 @@ import com.itextpdf.text.Paragraph;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.gui.input.GeschlechtInput;
-import de.jost_net.JVerein.gui.view.MitgliedListeView;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
@@ -53,25 +54,21 @@ public class AuswertungMitgliederstatistikPDF implements Exporter
 {
   private ExportLayoutParam params;
 
-  @SuppressWarnings("unchecked")
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws RemoteException, ApplicationException, FileNotFoundException,
       DocumentException, IOException
   {
     try
     {
-      /*
-       * objects[0] sind die Ausgabeparameter Filter, objects[1] ist der
-       * Filtertext, objects[2] ist Mitgliedstyp, objects[3] ist der Filter
-       */
-      Map<Filter, Object> filter = (Map<Filter, Object>) objects[0];
-      Date stichtag = (Date) filter.get(Filter.STICHTAG);
-      if (stichtag == null)
+
+      if (filterMap.get(Filter.STICHTAG) == null)
       {
         throw new ApplicationException("Stichtag ist leer");
       }
+      Date stichtag = new SimpleDateFormat("yyyyMMdd")
+          .parse(filterMap.get(Filter.STICHTAG));
       this.params = params;
 
       Font font = new Font(params.getFontHeader());
@@ -427,7 +424,14 @@ public class AuswertungMitgliederstatistikPDF implements Exporter
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != MitgliedListeView.class)
+    return getIOFormats(objectType, null);
+  }
+
+  @Override
+  public IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen optionen)
+  {
+    if (!Mitglied.class.isAssignableFrom(objectType)
+        || optionen == ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return null;
     }
@@ -453,29 +457,39 @@ public class AuswertungMitgliederstatistikPDF implements Exporter
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(
-        VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME, object) + ".pdf";
+        VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME, filterMap)
+        + ".pdf";
   }
 
   @Override
-  public String getTitle(Object object)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_TITEL,
-        object);
+        filterMap);
   }
 
   @Override
-  public String getSubtitle(Object object)
+  public String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil
-        .getName(VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL, object);
+    return VorlageUtil.getName(
+        VorlageTyp.AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL, filterMap);
   }
 
   @Override
-  public Filter[] getAusgabeParameter(Object object)
+  public Filter[] getAusgabeParameter()
   {
     return new Filter[] { Filter.STICHTAG };
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return AbstractPartExportDialog.OPTION_NONE;
   }
 }

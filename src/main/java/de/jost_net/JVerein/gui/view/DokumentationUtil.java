@@ -24,7 +24,7 @@ public class DokumentationUtil
 
   // private static final String ALLGEMEIN = "allgemein/";
 
-  private static final String FUNKTIONEN = PRE + "v/4.3/";
+  private static final String FUNKTIONEN = PRE + "v/5.0/";
 
   private static final String ABRECH = FUNKTIONEN + "abrech/";
 
@@ -51,8 +51,6 @@ public class DokumentationUtil
   public static final String ARBEITSEINSATZ = MITGLIEDER + "arbeitseinsatz";
 
   public static final String FAMILIENBEITRAG = MITGLIEDER + "familienbeitrag";
-
-  public static final String KURSTEILNEHMER = MITGLIEDER + "kursteilnehmer";
 
   public static final String LEHRGANG = MITGLIEDER + "lehrgange";
 
@@ -93,6 +91,8 @@ public class DokumentationUtil
 
   // Buchführung
   public static final String ANFANGSBESTAENDE = BUCHF + "anfangsbestand";
+
+  public static final String BELEG = BUCHF + "belege";
 
   public static final String BUCHUNGEN = BUCHF + "buchungen";
 
@@ -213,6 +213,8 @@ public class DokumentationUtil
   public static final String BUCHUNGSART = ADMBUCHF + "buchungsart";
 
   public static final String BUCHUNGSKLASSEN = ADMBUCHF + "buchungsklasse";
+
+  public static final String BELEGGRUPPEN = ADMBUCHF + "beleggruppe";
 
   public static final String KONTENRAHMEN = ADMBUCHF
       + "kontenrahmen-import-export";

@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.rmi.RemoteException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,7 +35,9 @@ import org.supercsv.prefs.CsvPreference;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.control.WirtschaftsplanNode;
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.keys.BuchungsartSort;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Wirtschaftsplan;
@@ -52,24 +55,13 @@ public class WirtschaftsplanCSV implements Exporter
 
   @SuppressWarnings("unchecked")
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws ApplicationException, RemoteException
   {
-    Wirtschaftsplan[] wirtschaftsplaene;
-    if (objects[0] instanceof Wirtschaftsplan[])
-    {
-      wirtschaftsplaene = (Wirtschaftsplan[]) objects[0];
-    }
-    else if (objects[0] instanceof Wirtschaftsplan)
-    {
-      wirtschaftsplaene = new Wirtschaftsplan[] {
-          (Wirtschaftsplan) objects[0] };
-    }
-    else
-    {
-      throw new ApplicationException("Keine Pläne ausgewählt");
-    }
+    Wirtschaftsplan[] wirtschaftsplaene = Arrays.stream(objects)
+        .filter(Wirtschaftsplan.class::isInstance)
+        .map(Wirtschaftsplan.class::cast).toArray(Wirtschaftsplan[]::new);
 
     try (ICsvMapWriter writer = new CsvMapWriter(new FileWriter(file),
         CsvPreference.EXCEL_NORTH_EUROPE_PREFERENCE))
@@ -98,9 +90,9 @@ public class WirtschaftsplanCSV implements Exporter
             + new JVDateFormatTTMMJJJJ().format(plan.getDatumBis()) + " IST";
 
         cellProcessor[j++] = new ConvertNullTo("",
-            new FmtNumber(Einstellungen.DECIMALFORMAT));
+            new FmtNumber(Einstellungen.BIGDECIMALFORMAT));
         cellProcessor[j++] = new ConvertNullTo("",
-            new FmtNumber(Einstellungen.DECIMALFORMAT));
+            new FmtNumber(Einstellungen.BIGDECIMALFORMAT));
       }
       writer.writeHeader(header);
 
@@ -223,7 +215,7 @@ public class WirtschaftsplanCSV implements Exporter
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != Wirtschaftsplan.class)
+    if (!Wirtschaftsplan.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -249,12 +241,19 @@ public class WirtschaftsplanCSV implements Exporter
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil
-        .getName(object == null ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_DATEINAME
-            : VorlageTyp.WIRTSCHAFTSPLAN_DATEINAME, object)
-        + ".csv";
+    return VorlageUtil.getName(
+        objects.length > 1 ? VorlageTyp.WIRTSCHAFTSPLAN_MEHRERE_DATEINAME
+            : VorlageTyp.WIRTSCHAFTSPLAN_DATEINAME,
+        objects[0]) + ".csv";
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return AbstractPartExportDialog.OPTION_NONE;
   }
 
 }

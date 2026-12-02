@@ -20,14 +20,16 @@ package de.jost_net.JVerein.io;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.rmi.RemoteException;
+import java.util.Map;
 
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
 import com.itextpdf.text.Paragraph;
 
-import de.jost_net.JVerein.gui.view.MitgliedListeView;
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.util.VorlageUtil;
@@ -51,7 +53,14 @@ public class AuswertungMitgliedschaftsjubilarePDF
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != MitgliedListeView.class)
+    return getIOFormats(objectType, null);
+  }
+
+  @Override
+  public IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen optionen)
+  {
+    if (!Mitglied.class.isAssignableFrom(objectType)
+        || optionen == ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return null;
     }
@@ -77,10 +86,11 @@ public class AuswertungMitgliedschaftsjubilarePDF
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(
-        VorlageTyp.AUSWERTUNG_MITGLIEDSCHAFTSJUBILARE_DATEINAME, object)
+        VorlageTyp.AUSWERTUNG_MITGLIEDSCHAFTSJUBILARE_DATEINAME, filterMap)
         + ".pdf";
   }
 
@@ -156,6 +166,12 @@ public class AuswertungMitgliedschaftsjubilarePDF
   {
     reporter.close();
     fos.close();
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return AbstractPartExportDialog.OPTION_NONE;
   }
 
 }

@@ -21,8 +21,8 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -31,12 +31,9 @@ import com.itextpdf.text.Element;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.BuchungQuery;
-import de.jost_net.JVerein.gui.control.BuchungsControl;
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.gui.formatter.BuchungsartFormatter;
 import de.jost_net.JVerein.gui.formatter.BuchungsklasseFormatter;
-import de.jost_net.JVerein.gui.view.AnlagenbuchungListeView;
-import de.jost_net.JVerein.gui.view.BuchungListeView;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
@@ -50,8 +47,6 @@ import de.willuhn.util.ProgressMonitor;
 
 public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
 {
-  boolean geldkonto;
-
   private ExportLayoutParam params;
 
   @Override
@@ -63,15 +58,7 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType == BuchungListeView.class)
-    {
-      geldkonto = true;
-    }
-    else if (objectType == AnlagenbuchungListeView.class)
-    {
-      geldkonto = false;
-    }
-    else
+    if (!Buchung.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -97,51 +84,65 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen) throws RemoteException
   {
-    if (geldkonto)
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
-      return VorlageUtil.getName(VorlageTyp.SUMMENBUCHUNGEN_DATEINAME, object)
-          + ".pdf";
+      return VorlageUtil.getName(VorlageTyp.SUMMENBUCHUNGEN_DATEINAME,
+          filterMap) + ".pdf";
     }
     else
     {
       return VorlageUtil.getName(VorlageTyp.ANLAGEN_SUMMENBUCHUNGEN_DATEINAME,
-          object) + ".pdf";
+          filterMap) + ".pdf";
     }
   }
 
   @Override
-  public String getTitle(Object object)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.SUMMENBUCHUNGEN_TITEL, object);
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
+    {
+      return VorlageUtil.getName(VorlageTyp.SUMMENBUCHUNGEN_TITEL, filterMap);
+    }
+    else
+    {
+      return VorlageUtil.getName(VorlageTyp.ANLAGEN_SUMMENBUCHUNGEN_TITEL,
+          filterMap);
+    }
   }
 
   @Override
-  public String getSubtitle(Object object)
+  public String getSubtitle(Map<Filter, String> filterMap,
+      Object[] objects, ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.SUMMENBUCHUNGEN_SUBTITEL, object);
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
+    {
+      return VorlageUtil.getName(VorlageTyp.SUMMENBUCHUNGEN_SUBTITEL,
+          filterMap);
+    }
+    else
+    {
+      return VorlageUtil.getName(VorlageTyp.ANLAGEN_SUMMENBUCHUNGEN_SUBTITEL,
+          filterMap);
+    }
   }
 
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws RemoteException, ApplicationException, FileNotFoundException,
       DocumentException, IOException
   {
-    summe = 0;
-    summeeinnahmen = 0;
-    summeausgaben = 0;
-    summeumbuchungen = 0;
+    summe = BigDecimal.ZERO;
+    summeeinnahmen = BigDecimal.ZERO;
+    summeausgaben = BigDecimal.ZERO;
+    summeumbuchungen = BigDecimal.ZERO;
 
     this.params = params;
-    // objects[0] = control, objects[1] ist der Filtertext
-    BuchungsControl control = (BuchungsControl) objects[0];
-    @SuppressWarnings("unchecked")
-    Map<Filter, String> filterparams = (Map<Filter, String>) objects[1];
-    BuchungQuery query = control.getQuery();
-    ArrayList<Buchungsart> buchungsarten = getBuchungsarten(query);
-    kontonummer_in_buchungsliste = getKontonummer();
+
+    List<Buchungsart> buchungsarten = getBuchungsarten(objects);
 
     FileOutputStream fos = new FileOutputStream(file);
     Reporter reporter = new Reporter(fos, params);
@@ -166,8 +167,7 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
             continue;
           }
         }
-        List<Buchung> liste = getBuchungenEinerBuchungsart(query.get(), bua,
-            bukla);
+        List<Buchung> liste = getBuchungenEinerBuchungsart(objects, bua, bukla);
         if (liste.size() > 0)
         {
           anzahlBuchungsarten += 1;
@@ -187,23 +187,19 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
           continue;
         }
       }
-      List<Buchung> liste = getBuchungenEinerBuchungsart(query.get(), bua);
+      List<Buchung> liste = getBuchungenEinerBuchungsart(objects, bua);
       if (liste.size() > 0)
       {
         anzahlBuchungsarten += 1;
       }
       nichtLeer = createTableContent(reporter, bua, null, liste) || nichtLeer;
     }
-    // Buchungen ohne Buchungsarten, wenn explizite Buchungsart angegeben ist,
-    // dann nur wenn auch ohne Buchungsart ausgewählt ist (ID == null)
-    if (query.getBuchungsart() == null || (query.getBuchungsart() != null
-        && query.getBuchungsart().getID() == null))
+
+    List<Buchung> liste = getBuchungenOhneBuchungsart(objects);
+    if (liste.size() > 0)
     {
-      List<Buchung> liste = getBuchungenOhneBuchungsart(query.get());
-      if (liste.size() > 0)
-      {
-        anzahlBuchungsarten += 1;
-      }
+      anzahlBuchungsarten += 1;
+
       Buchungsart bua = (Buchungsart) Einstellungen.getDBService()
           .createObject(Buchungsart.class, null);
       bua.setBezeichnung("Ohne Buchungsart");
@@ -226,7 +222,8 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
           params.getFontFett(), params.getNegativRot());
       reporter.addColumn("Saldo", Element.ALIGN_RIGHT, params.getColorTable(),
           true, params.getFontFett(), 2);
-      reporter.addColumn(summeeinnahmen + summeausgaben + summeumbuchungen,
+      reporter.addColumn(
+          summeeinnahmen.add(summeausgaben).add(summeumbuchungen),
           params.getColorTable(), params.getFontFett(), params.getNegativRot());
       reporter.closeTable();
     }
@@ -242,7 +239,10 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
       reporter.addColumn("", Element.ALIGN_LEFT, params.getColorTable());
       reporter.closeTable();
     }
-    reporter.addParams(filterparams, params);
+    if (params.getFilterParameter())
+    {
+      reporter.addParams(filterMap, params);
+    }
 
     reporter.close();
     fos.close();
@@ -279,23 +279,23 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
     {
       buchungsartBezeichnung = new BuchungsartFormatter().format(bua);
     }
-    double buchungsartSumme = 0;
+    BigDecimal buchungsartSumme = BigDecimal.ZERO;
 
     for (Buchung b : buchungen)
     {
 
-      buchungsartSumme += b.getBetrag();
+      buchungsartSumme = buchungsartSumme.add(b.getBetrag());
       if (bua.getArt() == ArtBuchungsart.EINNAHME)
       {
-        summeeinnahmen += b.getBetrag();
+        summeeinnahmen = summeeinnahmen.add(b.getBetrag());
       }
       if (bua.getArt() == ArtBuchungsart.AUSGABE)
       {
-        summeausgaben += b.getBetrag();
+        summeausgaben = summeausgaben.add(b.getBetrag());
       }
       if (bua.getArt() == ArtBuchungsart.UMBUCHUNG)
       {
-        summeumbuchungen += b.getBetrag();
+        summeumbuchungen = summeumbuchungen.add(b.getBetrag());
       }
     }
 
@@ -313,5 +313,11 @@ public class BuchungAuswertungSummeExportPDF extends BuchungAuswertungExportPDF
       reporter.addColumn(buchungsartSumme);
     }
     return true;
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return AbstractPartExportDialog.OPTION_FILTER_PARAMS;
   }
 }

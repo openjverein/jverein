@@ -17,7 +17,6 @@
 package de.jost_net.JVerein.gui.action;
 
 import java.io.File;
-import java.io.IOException;
 import java.rmi.RemoteException;
 import java.util.Map;
 
@@ -92,6 +91,7 @@ public class FormularAnzeigeAction implements Action
           break;
         case BUCHUNGSREPORT:
           map = BuchungMap.getDummyMap(map);
+          map.put("beleg_nummer", "B-123");
           break;
       }
       FormularAufbereitung fab = new FormularAufbereitung(file, false, false);
@@ -99,13 +99,9 @@ public class FormularAnzeigeAction implements Action
       fab.closeFormular();
       fab.showFormular();
     }
-    catch (RemoteException e)
+    catch (ApplicationException e)
     {
-      throw new ApplicationException(e);
-    }
-    catch (IOException e)
-    {
-      throw new ApplicationException(e);
+      throw e;
     }
     catch (Exception e)
     {

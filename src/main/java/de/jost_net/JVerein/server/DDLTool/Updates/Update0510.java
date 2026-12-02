@@ -48,7 +48,8 @@ public class Update0510 extends AbstractDDLUpdate
         + Property.RECHNUNG_ZAHLER.getKey()
         + "', COALESCE(max(id),0)+1 FROM rechnung");
 
-    execute("ALTER TABLE rechnung ADD UNIQUE INDEX `nummer` (`nummer`)");
+    execute(
+        " CREATE UNIQUE INDEX IF NOT EXISTS idx_rechnungsnummer ON rechnung (nummer);");
 
     // Fehler aus Update0509 nochmal korrigieren, falls jemand die
     // NigthlyVersion verwendet hat und es somit noch nicht in der Korrekten

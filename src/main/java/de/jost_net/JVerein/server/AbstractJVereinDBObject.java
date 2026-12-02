@@ -36,6 +36,10 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
 
   private static final long serialVersionUID = 1L;
 
+  public static final String GESPERRT = "Gesperrt";
+
+  public static final String ABGESCHLOSSEN = "Abgeschlosssen";
+
   // Speichert ob Löschen ohne Delete Check gemacht wird
   protected boolean forcedDelete = false;
 
@@ -59,11 +63,6 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
     if (value instanceof AbstractDBObject)
     {
       value = Long.parseLong(((AbstractDBObject) value).getID());
-    }
-    // Double Felder auf zwei Nachkommastellen runden.
-    if (value instanceof Double)
-    {
-      value = Math.round((Double) value * 100d) / 100d;
     }
     if (value instanceof Clob)
     {
@@ -110,12 +109,21 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
         return getID();
       }
     }
-    Object o = super.getAttribute(fieldName);
-    // Double Felder auf zwei Nachkommastellen runden.
-    if (o instanceof Double)
+    else if (GESPERRT.equals(fieldName) || ABGESCHLOSSEN.equals(fieldName))
     {
-      o = Math.round((Double) o * 100d) / 100d;
+      try
+      {
+        deleteCheck();
+        return "";
+      }
+      catch (ApplicationException ex)
+      {
+        // Icon für abgeschlossen
+        return "\uD83D\uDD12";
+      }
     }
+    Object o = super.getAttribute(fieldName);
+
     if (o == null)
     {
       o = getAttributeDefault(fieldName);

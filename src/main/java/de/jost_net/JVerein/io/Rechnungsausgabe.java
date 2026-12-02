@@ -26,8 +26,9 @@ import com.itextpdf.text.DocumentException;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
-import de.jost_net.JVerein.gui.control.RechnungControl;
-import de.jost_net.JVerein.gui.control.RechnungControl.TYP;
+import de.jost_net.JVerein.Variable.ZahlerMap;
+import de.jost_net.JVerein.gui.control.RechnungDetailControl;
+import de.jost_net.JVerein.gui.control.RechnungDetailControl.TYP;
 import de.jost_net.JVerein.keys.Ausgabeart;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Formular;
@@ -44,11 +45,11 @@ import de.willuhn.util.ApplicationException;
 
 public class Rechnungsausgabe extends AbstractAusgabe
 {
-  RechnungControl.TYP typ;
+  RechnungDetailControl.TYP typ;
 
   private Formular formular;
 
-  public Rechnungsausgabe(RechnungControl.TYP typ, Formular formular)
+  public Rechnungsausgabe(RechnungDetailControl.TYP typ, Formular formular)
   {
     this.typ = typ;
     this.formular = formular;
@@ -129,12 +130,12 @@ public class Rechnungsausgabe extends AbstractAusgabe
     Rechnung re = (Rechnung) object;
     Map<String, Object> map = new RechnungMap().getMap(re, null);
     map = new MitgliedMap().getMap(re.getMitglied(), map);
+    map = new ZahlerMap().getMap(re.getZahler(), map);
     return new AllgemeineMap().getMap(map);
   }
 
   @Override
-  protected String getDateiname(DBObject object)
-      throws RemoteException
+  protected String getDateiname(DBObject object) throws RemoteException
   {
     if (object != null)
     {

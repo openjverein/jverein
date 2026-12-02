@@ -23,9 +23,12 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.rmi.RemoteException;
+import java.util.Map;
 
 import com.itextpdf.text.DocumentException;
 
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Formularfeld;
@@ -47,7 +50,7 @@ public class FormularExporterXML implements Exporter
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != Formular.class)
+    if (!Formular.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -73,12 +76,12 @@ public class FormularExporterXML implements Exporter
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
     try
     {
       return VorlageUtil.getName(VorlageTyp.FORMULAR_DATEINAME,
-          ((Formular) object).getBezeichnung()) + ".xml";
+          ((Formular) objects[0]).getBezeichnung()) + ".xml";
     }
     catch (RemoteException e)
     {
@@ -87,8 +90,8 @@ public class FormularExporterXML implements Exporter
   }
 
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws RemoteException, ApplicationException, FileNotFoundException,
       DocumentException, IOException
   {
@@ -115,6 +118,12 @@ public class FormularExporterXML implements Exporter
     }
 
     writer.close();
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return AbstractPartExportDialog.OPTION_NONE;
   }
 
 }

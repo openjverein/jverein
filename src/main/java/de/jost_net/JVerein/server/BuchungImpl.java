@@ -25,11 +25,14 @@ import java.util.Date;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
+import de.jost_net.JVerein.keys.BelegArt;
 import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.Kontoart;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
+import de.jost_net.JVerein.rmi.AbstractBelegReferenz;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.BuchungDokument;
+import de.jost_net.JVerein.rmi.Beleg;
+import de.jost_net.JVerein.rmi.BelegBuchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
@@ -44,13 +47,12 @@ import de.willuhn.datasource.rmi.ObjectNotFoundException;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class BuchungImpl extends AbstractJVereinDBObject
+public class BuchungImpl extends AbstractBelegDBObjectImpl
     implements Buchung, IBetrag
 {
-
   private static final long serialVersionUID = 1L;
 
-  private transient boolean splittbuchung = false;
+  private transient SplitBuchung splitbuchung;
 
   private transient boolean delete = false;
 
@@ -76,6 +78,21 @@ public class BuchungImpl extends AbstractJVereinDBObject
   {
     try
     {
+      checkDelete();
+    }
+    catch (RemoteException e)
+    {
+      Logger.error("Fehler", e);
+      throw new ApplicationException(
+          "Buchung kann nicht gelöscht werden. Siehe system log");
+    }
+  }
+
+  @Override
+  public void checkDelete() throws RemoteException, ApplicationException
+  {
+    try
+    {
       Jahresabschluss ja = getJahresabschluss();
       if (ja != null)
       {
@@ -87,7 +104,7 @@ public class BuchungImpl extends AbstractJVereinDBObject
       {
         throw new ApplicationException(
             "Buchung kann nicht gelöscht werden weil sie zu einer "
-                + "Spendenbescheinigung gehört");
+                + "Spendenbescheinigung gehört.");
       }
       if (!forcedDelete && getAbrechnungslauf() != null
           && getAbrechnungslauf().getAbgeschlossen())
@@ -102,12 +119,6 @@ public class BuchungImpl extends AbstractJVereinDBObject
       // Alles ok, es gibt keine Spendenbescheinigung
       // Das passiert wenn sie kurz vorher gelöscht wurde aber
       // die ID noch im Cache gespeichert ist
-    }
-    catch (RemoteException e)
-    {
-      Logger.error("Fehler", e);
-      throw new ApplicationException(
-          "Buchung kann nicht gelöscht werden. Siehe system log");
     }
   }
 
@@ -137,7 +148,7 @@ public class BuchungImpl extends AbstractJVereinDBObject
     {
       throw new ApplicationException("Bitte Datum eingeben");
     }
-    if (isBetragNull())
+    if (getBetrag() == null)
     {
       throw new ApplicationException("Bitte Betrag eingeben");
     }
@@ -191,11 +202,6 @@ public class BuchungImpl extends AbstractJVereinDBObject
         throw new ApplicationException(
             "Buchungsdatum liegt nach dem Projektende!");
       }
-    }
-
-    if (isSplitbuchung() && getBuchungsart() == null)
-    {
-      throw new ApplicationException("Buchungsart fehlt bei Splitbuchung!");
     }
 
     if (getSpendenbescheinigung() != null)
@@ -259,6 +265,11 @@ public class BuchungImpl extends AbstractJVereinDBObject
     {
       throw new ApplicationException(
           "Geldspende und Sachspende ist nicht gleichzeitig möglich.");
+    }
+
+    if (getSplitbuchung() == null && getSplitId() != null)
+    {
+      SplitBuchung.check(this);
     }
   }
 
@@ -400,30 +411,15 @@ public class BuchungImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public Double getBetrag() throws RemoteException
+  public BigDecimal getBetrag() throws RemoteException
   {
-    Double d = (Double) getAttribute("betrag");
-    if (d == null)
-      return 0d;
-    return d.doubleValue();
+    return (BigDecimal) getAttribute("betrag");
   }
 
   @Override
-  public void setBetrag(double d) throws RemoteException
+  public void setBetrag(BigDecimal d) throws RemoteException
   {
-    setAttribute("betrag", Double.valueOf(d));
-  }
-
-  @Override
-  public boolean isBetragNull() throws RemoteException
-  {
-    return (Double) getAttribute("betrag") == null;
-  }
-
-  @Override
-  public void setBetragNull() throws RemoteException
-  {
-    setAttribute("betrag", null);
+    setAttribute("betrag", d);
   }
 
   @Override
@@ -729,9 +725,9 @@ public class BuchungImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public Double getNetto() throws RemoteException
+  public BigDecimal getNetto() throws RemoteException
   {
-    Double brutto = (Double) getAttribute("betrag");
+    BigDecimal brutto = (BigDecimal) getAttribute("betrag");
     if (!(Boolean) Einstellungen.getEinstellung(Property.OPTIERT))
     {
       return brutto;
@@ -767,11 +763,11 @@ public class BuchungImpl extends AbstractJVereinDBObject
       return brutto;
     }
 
-    BigDecimal netto = new BigDecimal(brutto).multiply(new BigDecimal(100))
-        .divide(new BigDecimal(100d + steuer.getSatz()), 2,
-            RoundingMode.HALF_UP);
+    BigDecimal netto = brutto.multiply(new BigDecimal("100.00")).divide(
+        (new BigDecimal("100.00")).add(steuer.getSatz()), 2,
+        RoundingMode.HALF_UP);
 
-    return netto.doubleValue();
+    return netto;
   }
 
   @Override
@@ -802,13 +798,25 @@ public class BuchungImpl extends AbstractJVereinDBObject
 
     if ("document".equals(fieldName))
     {
-      DBIterator<BuchungDokument> list = Einstellungen.getDBService()
-          .createList(BuchungDokument.class);
-      list.addFilter("referenz = ?", Long.valueOf(getID()));
-      if (list.size() > 0)
-        return list.size();
-      else
-        return null;
+      DBIterator<Beleg> list = getBelegList();
+      return list.size() > 0 ? list.size() : null;
+    }
+    if ("belegnummern".equals(fieldName))
+    {
+      DBIterator<Beleg> list = getBelegList();
+
+      StringBuilder sb = new StringBuilder();
+      boolean first = true;
+      while (list.hasNext())
+      {
+        if (!first)
+        {
+          sb.append(", ");
+        }
+        first = false;
+        sb.append(list.next().getBelegnummer());
+      }
+      return sb.toString();
     }
 
     return super.getAttribute(fieldName);
@@ -916,15 +924,15 @@ public class BuchungImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public void setSplitbuchung(boolean splitbuchung)
+  public void setSplitbuchung(SplitBuchung splitbuchung)
   {
-    this.splittbuchung = splitbuchung;
+    this.splitbuchung = splitbuchung;
   }
 
   @Override
-  public boolean isSplitbuchung()
+  public SplitBuchung getSplitbuchung()
   {
-    return splittbuchung;
+    return splitbuchung;
   }
 
   @Override
@@ -937,19 +945,6 @@ public class BuchungImpl extends AbstractJVereinDBObject
   public boolean isToDelete()
   {
     return delete;
-  }
-
-  @Override
-  public void delete() throws RemoteException, ApplicationException
-  {
-    DBIterator<BuchungDokument> it = Einstellungen.getDBService()
-        .createList(BuchungDokument.class);
-    it.addFilter("referenz = ?", new Object[] { this.getID() });
-    while (it.hasNext())
-    {
-      it.next().delete();
-    }
-    super.delete();
   }
 
   @Override
@@ -1001,5 +996,23 @@ public class BuchungImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Buchungen";
+  }
+
+  @Override
+  protected Class<? extends AbstractBelegReferenz> getBelegReferenzClass()
+  {
+    return BelegBuchung.class;
+  }
+
+  @Override
+  protected String getBelegReferenzTableName()
+  {
+    return "belegbuchung";
+  }
+
+  @Override
+  public BelegArt getBelegArt()
+  {
+    return BelegArt.BUCHUNG;
   }
 }

@@ -18,8 +18,8 @@ package de.jost_net.JVerein.gui.control;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
-import java.text.DecimalFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.TreeSet;
@@ -35,6 +35,7 @@ import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Messaging.MarkOverdueMessageConsumer;
 import de.jost_net.JVerein.gui.formatter.IBANFormatter;
 import de.jost_net.JVerein.gui.input.BICInput;
+import de.jost_net.JVerein.gui.input.BigDecimalInput;
 import de.jost_net.JVerein.gui.input.EmailInput;
 import de.jost_net.JVerein.gui.input.FormularInput;
 import de.jost_net.JVerein.gui.input.IBANInput;
@@ -60,6 +61,8 @@ import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.MailAnhang;
+import de.jost_net.JVerein.server.ExtendedDBIterator;
+import de.jost_net.JVerein.server.PseudoDBObject;
 import de.jost_net.JVerein.util.SteuerUtil;
 import de.jost_net.OBanToo.SEPA.Land.SEPALaender;
 import de.jost_net.OBanToo.SEPA.Land.SEPALand;
@@ -68,11 +71,11 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.Navigation;
 import de.willuhn.jameica.gui.NavigationItem;
+import de.willuhn.jameica.gui.dialogs.SimpleDialog;
 import de.willuhn.jameica.gui.dialogs.YesNoDialog;
 import de.willuhn.jameica.gui.extension.ExtensionRegistry;
 import de.willuhn.jameica.gui.input.CheckboxInput;
 import de.willuhn.jameica.gui.input.DateInput;
-import de.willuhn.jameica.gui.input.DecimalInput;
 import de.willuhn.jameica.gui.input.DialogInput;
 import de.willuhn.jameica.gui.input.DirectoryInput;
 import de.willuhn.jameica.gui.input.ImageInput;
@@ -83,6 +86,7 @@ import de.willuhn.jameica.gui.input.ScaleInput;
 import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextAreaInput;
 import de.willuhn.jameica.gui.input.TextInput;
+import de.willuhn.jameica.hbci.HBCIProperties;
 import de.willuhn.jameica.messaging.QueryMessage;
 import de.willuhn.jameica.system.OperationCanceledException;
 import de.willuhn.jameica.system.Settings;
@@ -148,8 +152,6 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput wiedervorlage;
 
-  private CheckboxInput kursteilnehmer;
-
   private CheckboxInput lehrgaenge;
 
   private CheckboxInput juristischepersonen;
@@ -170,10 +172,6 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput individuellebeitraege;
 
-  private CheckboxInput kursteilnehmergebpflicht;
-
-  private CheckboxInput kursteilnehmergespflicht;
-
   private TextInput rechnungtextabbuchung;
 
   private TextInput rechnungtextueberweisung;
@@ -192,7 +190,7 @@ public class EinstellungControl extends AbstractControl
 
   private SelectInput sepamandatidsourcemodel;
 
-  private DecimalInput spendenbescheinigungminbetrag;
+  private BigDecimalInput spendenbescheinigungminbetrag;
 
   private CheckboxInput spendenbescheinigungprintbuchungsart;
 
@@ -251,6 +249,8 @@ public class EinstellungControl extends AbstractControl
   private TextAreaInput mailsignatur;
 
   private SelectInput zahlungsweg;
+
+  private SelectInput nmzahlungsweg;
 
   private SelectInput zahlungsrhytmus;
 
@@ -354,7 +354,7 @@ public class EinstellungControl extends AbstractControl
 
   private TextInput qrcodeintro;
 
-  private DecimalInput afarestwert;
+  private BigDecimalInput afarestwert;
 
   private SelectInput afaort;
 
@@ -410,6 +410,8 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput dokumentenspeicherung_messaging;
 
+  private DirectoryInput kontenDokumentVerzeichnis;
+
   private DirectoryInput mitgliedsDokumentVerzeichnis;
 
   private DirectoryInput buchungsDokumentVerzeichnis;
@@ -417,6 +419,24 @@ public class EinstellungControl extends AbstractControl
   private TextInput rechnungsnummer;
 
   private IntegerInput rechnungZaehler;
+
+  private TextInput belegnummerBuchung;
+
+  private IntegerInput belegZaehlerBuchung;
+
+  private TextInput belegnummerSonstiges;
+
+  private IntegerInput belegZaehlerSonstiges;
+
+  private DirectoryInput belegAllgemeinVerzeichnis;
+
+  private IntegerInput belegZaehlerMitglied;
+
+  private TextInput belegnummerMitglied;
+
+  private IntegerInput belegZaehlerKonto;
+
+  private TextInput belegnummerKonto;
 
   public EinstellungControl(AbstractView view)
   {
@@ -780,17 +800,6 @@ public class EinstellungControl extends AbstractControl
     return wiedervorlage;
   }
 
-  public CheckboxInput getKursteilnehmer() throws RemoteException
-  {
-    if (kursteilnehmer != null)
-    {
-      return kursteilnehmer;
-    }
-    kursteilnehmer = new CheckboxInput(
-        (Boolean) Einstellungen.getEinstellung(Property.KURSTEILNEHMER));
-    return kursteilnehmer;
-  }
-
   public CheckboxInput getLehrgaenge() throws RemoteException
   {
     if (lehrgaenge != null)
@@ -822,28 +831,6 @@ public class EinstellungControl extends AbstractControl
     mitgliedfoto = new CheckboxInput(
         (Boolean) Einstellungen.getEinstellung(Property.MITGLIEDFOTO));
     return mitgliedfoto;
-  }
-
-  public CheckboxInput getKursteilnehmerGebPflicht() throws RemoteException
-  {
-    if (kursteilnehmergebpflicht != null)
-    {
-      return kursteilnehmergebpflicht;
-    }
-    kursteilnehmergebpflicht = new CheckboxInput((Boolean) Einstellungen
-        .getEinstellung(Property.KURSTEILNEHMERGEBPFLICHT));
-    return kursteilnehmergebpflicht;
-  }
-
-  public CheckboxInput getKursteilnehmerGesPflicht() throws RemoteException
-  {
-    if (kursteilnehmergespflicht != null)
-    {
-      return kursteilnehmergespflicht;
-    }
-    kursteilnehmergespflicht = new CheckboxInput((Boolean) Einstellungen
-        .getEinstellung(Property.KURSTEILNEHMERGESPFLICHT));
-    return kursteilnehmergespflicht;
   }
 
   public CheckboxInput getUseZusatzfelder() throws RemoteException
@@ -1171,6 +1158,80 @@ public class EinstellungControl extends AbstractControl
     sepamandatidsourcemodel = new SelectInput(SepaMandatIdSource.getArray(),
         new SepaMandatIdSource((Integer) Einstellungen
             .getEinstellung(Property.SEPAMANDATIDSOURCE)));
+    sepamandatidsourcemodel.addListener(e -> {
+      try
+      {
+        if ((Boolean) Einstellungen
+            .getEinstellung(Property.EXTERNEMITGLIEDSNUMMER)
+            && sepamandatidsourcemodel != null
+            && sepamandatidsourcemodel.getValue() != null
+            && ((SepaMandatIdSource) sepamandatidsourcemodel.getValue())
+                .getKey() == SepaMandatIdSource.EXTERNE_MITGLIEDSNUMMER)
+        {
+          String validChars = HBCIProperties.HBCI_SEPA_MANDATE_VALIDCHARS;
+          boolean invalid = false;
+          boolean externnull = false;
+          ExtendedDBIterator<PseudoDBObject> it = new ExtendedDBIterator<>(
+              "mitglied");
+          it.addColumn("externemitgliedsnummer as nummer");
+          it.addFilter("adresstyp = 1");
+          while (it.hasNext())
+          {
+            String nummer = (String) it.next().getAttribute("nummer");
+            if (nummer == null || nummer.isBlank())
+            {
+              externnull = true;
+              break;
+            }
+            for (int i = 0; i < nummer.length(); i++)
+            {
+              char c = nummer.charAt(i);
+              if (validChars.indexOf(c) == -1)
+              {
+                invalid = true;
+                break;
+              }
+            }
+          }
+          if (invalid || externnull)
+          {
+            String text;
+            if (invalid)
+            {
+              text = "Es gibt Mitglieder bei denen die externe Mitgliedsnummer"
+                  + " für eine MandatId ungülige Zeichen enthält."
+                  + "\nDiese müssen korrigiert werden!"
+                  + "\nGültige Zeichen sind: " + validChars;
+            }
+            else
+            {
+              text = "Nicht alle Mitglieder haben eine externe Mitgliedsnummer."
+                  + "\nDiese müssen konfiguriert werden!";
+            }
+            SimpleDialog dialog = new SimpleDialog(
+                SimpleDialog.POSITION_CENTER);
+            dialog.setText(text);
+            dialog.setTitle("Ungültige Externe Mitgliedsnummern");
+            try
+            {
+              dialog.open();
+            }
+            catch (OperationCanceledException oce)
+            {
+              throw oce;
+            }
+            catch (Exception ex)
+            {
+              Logger.error("Fehler beimöffnen des Dialogs: " + ex.getMessage());
+            }
+          }
+        }
+      }
+      catch (RemoteException e1)
+      {
+        Logger.error("Fehler", e1);
+      }
+    });
     return sepamandatidsourcemodel;
   }
 
@@ -1187,6 +1248,17 @@ public class EinstellungControl extends AbstractControl
     return altersmodel;
   }
 
+  public DirectoryInput getKontenDokumentVerzeichnis() throws RemoteException
+  {
+    if (kontenDokumentVerzeichnis != null)
+    {
+      return kontenDokumentVerzeichnis;
+    }
+    kontenDokumentVerzeichnis = new DirectoryInput(
+        Einstellungen.getBelegKontoVerzeichnis());
+    return kontenDokumentVerzeichnis;
+  }
+
   public DirectoryInput getMitgliedsDokumentVerzeichnis() throws RemoteException
   {
     if (mitgliedsDokumentVerzeichnis != null)
@@ -1194,7 +1266,7 @@ public class EinstellungControl extends AbstractControl
       return mitgliedsDokumentVerzeichnis;
     }
     mitgliedsDokumentVerzeichnis = new DirectoryInput(
-        Einstellungen.getMitgliedDokumentVerzeichnis());
+        Einstellungen.getBelegMitgliedVerzeichnis());
     return mitgliedsDokumentVerzeichnis;
   }
 
@@ -1205,20 +1277,32 @@ public class EinstellungControl extends AbstractControl
       return buchungsDokumentVerzeichnis;
     }
     buchungsDokumentVerzeichnis = new DirectoryInput(
-        Einstellungen.getBuchungDokumentVerzeichnis());
+        Einstellungen.getBelegBuchungVerzeichnis());
     return buchungsDokumentVerzeichnis;
   }
 
-  public DecimalInput getSpendenbescheinigungminbetrag() throws RemoteException
+  public DirectoryInput getBelegeAllgemeinVerzeichnis() throws RemoteException
+  {
+    if (belegAllgemeinVerzeichnis != null)
+    {
+      return belegAllgemeinVerzeichnis;
+    }
+    belegAllgemeinVerzeichnis = new DirectoryInput(
+        Einstellungen.getBelegAllgemeinVerzeichnis());
+    return belegAllgemeinVerzeichnis;
+  }
+
+  public BigDecimalInput getSpendenbescheinigungminbetrag()
+      throws RemoteException
   {
     if (spendenbescheinigungminbetrag != null)
     {
       return spendenbescheinigungminbetrag;
     }
-    spendenbescheinigungminbetrag = new DecimalInput(
-        (Double) Einstellungen
+    spendenbescheinigungminbetrag = new BigDecimalInput(
+        (BigDecimal) Einstellungen
             .getEinstellung(Property.SPENDENBESCHEINIGUNGMINBETRAG),
-        new DecimalFormat("###0.00"));
+        Einstellungen.BIGDECIMALFORMAT);
     return spendenbescheinigungminbetrag;
   }
 
@@ -1607,6 +1691,18 @@ public class EinstellungControl extends AbstractControl
         (Integer) Einstellungen.getEinstellung(Property.ZAHLUNGSWEG)));
     zahlungsweg.setName("Standard-Zahlungsweg f. neue Mitglieder");
     return zahlungsweg;
+  }
+
+  public SelectInput getNMZahlungsweg() throws RemoteException
+  {
+    if (nmzahlungsweg != null)
+    {
+      return nmzahlungsweg;
+    }
+    nmzahlungsweg = new SelectInput(Zahlungsweg.getArray(), new Zahlungsweg(
+        (Integer) Einstellungen.getEinstellung(Property.NMZAHLUNGSWEG)));
+    nmzahlungsweg.setName("Standard-Zahlungsweg f. neue Nicht-Mitglieder");
+    return nmzahlungsweg;
   }
 
   public SelectInput getZahlungsrhytmus() throws RemoteException
@@ -2153,15 +2249,15 @@ public class EinstellungControl extends AbstractControl
     return leerespalte;
   }
 
-  public DecimalInput getAfaRestwert() throws RemoteException
+  public BigDecimalInput getAfaRestwert() throws RemoteException
   {
     if (afarestwert != null)
     {
       return afarestwert;
     }
-    afarestwert = new DecimalInput(
-        (Double) Einstellungen.getEinstellung(Property.AFARESTWERT),
-        new DecimalFormat("###0.00"));
+    afarestwert = new BigDecimalInput(
+        (BigDecimal) Einstellungen.getEinstellung(Property.AFARESTWERT),
+        Einstellungen.BIGDECIMALFORMAT);
     return afarestwert;
   }
 
@@ -2180,6 +2276,105 @@ public class EinstellungControl extends AbstractControl
       afaort = new SelectInput(AfaOrt.getArray(),
           new AfaOrt(AfaOrt.ANLAGENBUCHUNGEN));
     return afaort;
+  }
+
+  public TextInput getBelegBuchungNummer() throws RemoteException
+  {
+    if (belegnummerBuchung != null)
+    {
+      return belegnummerBuchung;
+    }
+    belegnummerBuchung = new TextInput(
+        (String) Einstellungen.getEinstellung(Property.BELEGNUMMER_BUCHUNG),
+        500);
+    belegnummerBuchung.setName("Belegnummer Buchung-Belege");
+    return belegnummerBuchung;
+  }
+
+  public IntegerInput getBelegBuchungZaehler() throws RemoteException
+  {
+    if (belegZaehlerBuchung != null)
+    {
+      return belegZaehlerBuchung;
+    }
+    belegZaehlerBuchung = new IntegerInput(
+        (Integer) Einstellungen.getEinstellung(Property.BELEG_ZAEHLER_BUCHUNG));
+    belegZaehlerBuchung.setName("Zähler Buchungs-Beleg");
+    return belegZaehlerBuchung;
+  }
+
+  public TextInput getBelegSonstigesNummer() throws RemoteException
+  {
+    if (belegnummerSonstiges != null)
+    {
+      return belegnummerSonstiges;
+    }
+    belegnummerSonstiges = new TextInput(
+        (String) Einstellungen.getEinstellung(Property.BELEGNUMMER_SONSTIGES),
+        500);
+    belegnummerSonstiges.setName("Belegnummer sonstige Belege");
+    return belegnummerSonstiges;
+  }
+
+  public IntegerInput getBelegSonstigesZaehler() throws RemoteException
+  {
+    if (belegZaehlerSonstiges != null)
+    {
+      return belegZaehlerSonstiges;
+    }
+    belegZaehlerSonstiges = new IntegerInput((Integer) Einstellungen
+        .getEinstellung(Property.BELEG_ZAEHLER_SONSTIGES));
+    belegZaehlerSonstiges.setName("Zähler sonstige Belege");
+    return belegZaehlerSonstiges;
+  }
+
+  public TextInput getBelegKontoNummer() throws RemoteException
+  {
+    if (belegnummerKonto != null)
+    {
+      return belegnummerKonto;
+    }
+    belegnummerKonto = new TextInput(
+        (String) Einstellungen.getEinstellung(Property.BELEGNUMMER_KONTO), 500);
+    belegnummerKonto.setName("Belegnummer Konten-Belege");
+    return belegnummerKonto;
+  }
+
+  public IntegerInput getBelegKontoZaehler() throws RemoteException
+  {
+    if (belegZaehlerKonto != null)
+    {
+      return belegZaehlerKonto;
+    }
+    belegZaehlerKonto = new IntegerInput(
+        (Integer) Einstellungen.getEinstellung(Property.BELEG_ZAEHLER_KONTO));
+    belegZaehlerKonto.setName("Zähler Konten-Belege");
+    return belegZaehlerKonto;
+  }
+
+  public TextInput getBelegMitgliedNummer() throws RemoteException
+  {
+    if (belegnummerMitglied != null)
+    {
+      return belegnummerMitglied;
+    }
+    belegnummerMitglied = new TextInput(
+        (String) Einstellungen.getEinstellung(Property.BELEGNUMMER_MITGLIED),
+        500);
+    belegnummerMitglied.setName("Belegnummer Mitglieds-Belege");
+    return belegnummerMitglied;
+  }
+
+  public IntegerInput getBelegMitgliedZaehler() throws RemoteException
+  {
+    if (belegZaehlerMitglied != null)
+    {
+      return belegZaehlerMitglied;
+    }
+    belegZaehlerMitglied = new IntegerInput((Integer) Einstellungen
+        .getEinstellung(Property.BELEG_ZAEHLER_MITGLIED));
+    belegZaehlerMitglied.setName("Zähler Mitglieds-Belege");
+    return belegZaehlerMitglied;
   }
 
   public CheckboxInput getMitgliedsnummerAnzeigen() throws RemoteException
@@ -2408,10 +2603,6 @@ public class EinstellungControl extends AbstractControl
           (Boolean) nichtmitgliedgeburtsdatumpflicht.getValue());
       Einstellungen.setEinstellung(Property.EINTRITTSDATUMPFLICHT,
           (Boolean) eintrittsdatumpflicht.getValue());
-      Einstellungen.setEinstellung(Property.KURSTEILNEHMERGEBPFLICHT,
-          (Boolean) kursteilnehmergebpflicht.getValue());
-      Einstellungen.setEinstellung(Property.KURSTEILNEHMERGESPFLICHT,
-          (Boolean) kursteilnehmergespflicht.getValue());
       Einstellungen.setEinstellung(Property.JMITGLIEDPFLICHTEIGENSCHAFTEN,
           (Boolean) jmitgliedpflichteigenschaften.getValue());
       Einstellungen.setEinstellung(Property.JNICHTMITGLIEDPFLICHTEIGENSCHAFTEN,
@@ -2449,8 +2640,6 @@ public class EinstellungControl extends AbstractControl
           (Boolean) vermerke.getValue());
       Einstellungen.setEinstellung(Property.WIEDERVORLAGE,
           (Boolean) wiedervorlage.getValue());
-      Einstellungen.setEinstellung(Property.KURSTEILNEHMER,
-          (Boolean) kursteilnehmer.getValue());
       Einstellungen.setEinstellung(Property.LEHRGAENGE,
           (Boolean) lehrgaenge.getValue());
       Einstellungen.setEinstellung(Property.JURISTISCHEPERSONEN,
@@ -2467,17 +2656,13 @@ public class EinstellungControl extends AbstractControl
           (Boolean) auslandsadressen.getValue());
       Einstellungen.setEinstellung(Property.ARBEITSEINSATZ,
           (Boolean) arbeitseinsatz.getValue());
-      // TODO nach Belegumstellung reaktivieren
-      if (dokumentenspeicherung != null)
+      Einstellungen.setEinstellung(Property.DOKUMENTENSPEICHERUNG,
+          (Boolean) dokumentenspeicherung.getValue());
+      if (dokumentenspeicherung_messaging != null)
       {
-        Einstellungen.setEinstellung(Property.DOKUMENTENSPEICHERUNG,
-            (Boolean) dokumentenspeicherung.getValue());
+        Einstellungen.setEinstellung(Property.DOKUMENTSPEICHERUNG_MESSAGING,
+            (Boolean) dokumentenspeicherung_messaging.getValue());
       }
-      // if (dokumentenspeicherung_messaging != null)
-      // {
-      // Einstellungen.setEinstellung(Property.DOKUMENTSPEICHERUNG_MESSAGING,
-      // (Boolean) dokumentenspeicherung_messaging.getValue());
-      // }
       Einstellungen.setEinstellung(Property.INDIVIDUELLEBEITRAEGE,
           (Boolean) individuellebeitraege.getValue());
       Einstellungen.setEinstellung(Property.EXTERNEMITGLIEDSNUMMER,
@@ -2551,7 +2736,8 @@ public class EinstellungControl extends AbstractControl
     {
       Method reload = Navigation.class.getMethod("reload",
           NavigationItem.class);
-      JVereinNavigationItem item = new JVereinNavigationItem(null, "", null)
+      JVereinNavigationItem item = new JVereinNavigationItem(null,
+          "OpenJVerein", null)
       {
         @Override
         public String getID()
@@ -2595,6 +2781,8 @@ public class EinstellungControl extends AbstractControl
       Einstellungen.setEinstellung(Property.ZAHLUNGSRHYTMUS, zr.getKey());
       Zahlungsweg zw = (Zahlungsweg) zahlungsweg.getValue();
       Einstellungen.setEinstellung(Property.ZAHLUNGSWEG, zw.getKey());
+      Zahlungsweg nmzw = (Zahlungsweg) nmzahlungsweg.getValue();
+      Einstellungen.setEinstellung(Property.NMZAHLUNGSWEG, nmzw.getKey());
       SEPALandObject slo = (SEPALandObject) getDefaultSEPALand().getValue();
       Einstellungen.setEinstellung(Property.DEFAULTLAND,
           slo.getLand().getKennzeichen());
@@ -2632,47 +2820,102 @@ public class EinstellungControl extends AbstractControl
     }
   }
 
-  public void handleStoreVerzeichnisse()
+  public void handleStoreBelege()
   {
     try
     {
-      if (!Einstellungen.getMitgliedDokumentVerzeichnis()
-          .equals(mitgliedsDokumentVerzeichnis.getValue()))
+      if (!Einstellungen.getBelegKontoVerzeichnis()
+          .equals(kontenDokumentVerzeichnis.getValue()))
       {
         YesNoDialog dialog = new YesNoDialog(YesNoDialog.POSITION_CENTER);
         dialog.setTitle("Verzeichnis geändert");
-        dialog
-            .setText("Das Verzeichnis für Mitglieds-Dokumente wurde geändert.\n"
-                + "Bitte Verschieben sie ggf. vorhandene Dokument manuell von '"
-                + Einstellungen.getMitgliedDokumentVerzeichnis() + "' nach '"
-                + mitgliedsDokumentVerzeichnis.getValue() + "'\n"
-                + "Fortfahren?");
+        dialog.setText("Das Verzeichnis für Konten-Belege wurde geändert.\n"
+            + "Bitte Verschieben sie ggf. vorhandene Belege manuell von '"
+            + Einstellungen.getBelegKontoVerzeichnis() + "' nach '"
+            + kontenDokumentVerzeichnis.getValue() + "'\n" + "Fortfahren?");
         if (!(Boolean) dialog.open())
         {
           throw new OperationCanceledException();
         }
       }
-      if (!Einstellungen.getBuchungDokumentVerzeichnis()
+      if (!Einstellungen.getBelegMitgliedVerzeichnis()
+          .equals(mitgliedsDokumentVerzeichnis.getValue()))
+      {
+        YesNoDialog dialog = new YesNoDialog(YesNoDialog.POSITION_CENTER);
+        dialog.setTitle("Verzeichnis geändert");
+        dialog.setText("Das Verzeichnis für Mitglieds-Belege wurde geändert.\n"
+            + "Bitte Verschieben sie ggf. vorhandene Belege manuell von '"
+            + Einstellungen.getBelegMitgliedVerzeichnis() + "' nach '"
+            + mitgliedsDokumentVerzeichnis.getValue() + "'\n" + "Fortfahren?");
+        if (!(Boolean) dialog.open())
+        {
+          throw new OperationCanceledException();
+        }
+      }
+      if (!Einstellungen.getBelegBuchungVerzeichnis()
           .equals(buchungsDokumentVerzeichnis.getValue()))
       {
         YesNoDialog dialog = new YesNoDialog(YesNoDialog.POSITION_CENTER);
         dialog.setTitle("Verzeichnis geändert");
-        dialog
-            .setText("Das Verzeichnis für Buchungs-Dokumente wurde geändert.\n"
-                + "Bitte Verschieben sie ggf. vorhandene Dokument manuell von '"
-                + Einstellungen.getBuchungDokumentVerzeichnis() + "' nach '"
-                + buchungsDokumentVerzeichnis.getValue() + "'\n"
-                + "Fortfahren?");
+        dialog.setText("Das Verzeichnis für Buchungs-Belege wurde geändert.\n"
+            + "Bitte Verschieben sie ggf. vorhandene Belege manuell von '"
+            + Einstellungen.getBelegBuchungVerzeichnis() + "' nach '"
+            + buchungsDokumentVerzeichnis.getValue() + "'\n" + "Fortfahren?");
+        if (!(Boolean) dialog.open())
+        {
+          throw new OperationCanceledException();
+        }
+      }
+      if (!Einstellungen.getBelegAllgemeinVerzeichnis()
+          .equals(belegAllgemeinVerzeichnis.getValue()))
+      {
+        YesNoDialog dialog = new YesNoDialog(YesNoDialog.POSITION_CENTER);
+        dialog.setTitle("Verzeichnis geändert");
+        dialog.setText("Das Verzeichnis für Allgemeine Belege wurde geändert.\n"
+            + "Bitte Verschieben sie ggf. vorhandene Belege manuell von '"
+            + Einstellungen.getBelegBuchungVerzeichnis() + "' nach '"
+            + buchungsDokumentVerzeichnis.getValue() + "'\n" + "Fortfahren?");
         if (!(Boolean) dialog.open())
         {
           throw new OperationCanceledException();
         }
       }
 
-      Einstellungen.setMitgliedDokumentVerzeichnis(
+      Einstellungen.setBelegKontoVerzeichnis(
+          (String) kontenDokumentVerzeichnis.getValue());
+
+      Einstellungen.setBelegMitgliedVerzeichnis(
           (String) mitgliedsDokumentVerzeichnis.getValue());
-      Einstellungen.setBuchungDokumentVerzeichnis(
+
+      Einstellungen.setBelegBuchungVerzeichnis(
           (String) buchungsDokumentVerzeichnis.getValue());
+
+      Einstellungen.setBelegeAllgemeinVerzeichnis(
+          (String) belegAllgemeinVerzeichnis.getValue());
+
+      DBTransaction.starten();
+
+      Einstellungen.setEinstellung(Property.BELEGNUMMER_BUCHUNG,
+          (String) belegnummerBuchung.getValue());
+      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_BUCHUNG,
+          (Integer) belegZaehlerBuchung.getValue());
+
+      Einstellungen.setEinstellung(Property.BELEGNUMMER_SONSTIGES,
+          (String) belegnummerSonstiges.getValue());
+      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_SONSTIGES,
+          (Integer) belegZaehlerSonstiges.getValue());
+
+      Einstellungen.setEinstellung(Property.BELEGNUMMER_MITGLIED,
+          (String) belegnummerMitglied.getValue());
+      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_MITGLIED,
+          (Integer) belegZaehlerMitglied.getValue());
+
+      Einstellungen.setEinstellung(Property.BELEGNUMMER_KONTO,
+          (String) belegnummerKonto.getValue());
+      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_KONTO,
+          (Integer) belegZaehlerKonto.getValue());
+
+      DBTransaction.commit();
 
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
@@ -2682,6 +2925,7 @@ public class EinstellungControl extends AbstractControl
     }
     catch (Exception e)
     {
+      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -2710,7 +2954,7 @@ public class EinstellungControl extends AbstractControl
       Einstellungen.setEinstellung(Property.MITGLIEDSBETRAEGE,
           (Boolean) getMitgliedsbetraege().getValue());
       Einstellungen.setEinstellung(Property.SPENDENBESCHEINIGUNGMINBETRAG,
-          (Double) spendenbescheinigungminbetrag.getValue());
+          (BigDecimal) spendenbescheinigungminbetrag.getValue());
       Einstellungen.setEinstellung(
           Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART,
           (Boolean) spendenbescheinigungprintbuchungsart.getValue());
@@ -2805,7 +3049,7 @@ public class EinstellungControl extends AbstractControl
           Property.AUTOMATISCHEBUCHUNGSKORREKTURHIBISCUS,
           (Boolean) getAutomatischeBuchungskorrekturHibiscus().getValue());
       Einstellungen.setEinstellung(Property.AFARESTWERT,
-          (Double) afarestwert.getValue());
+          (BigDecimal) afarestwert.getValue());
       Einstellungen.setEinstellung(Property.OPTIERT,
           (Boolean) getOptiert().getValue());
       Einstellungen.setEinstellung(Property.OPTIERTPFLICHT,

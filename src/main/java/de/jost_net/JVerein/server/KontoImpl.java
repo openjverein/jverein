@@ -16,30 +16,32 @@
  **********************************************************************/
 package de.jost_net.JVerein.server;
 
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.Date;
 
-import org.apache.commons.lang.time.DateUtils;
-
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.keys.AfaMode;
 import de.jost_net.JVerein.keys.Anlagenzweck;
+import de.jost_net.JVerein.keys.BelegArt;
 import de.jost_net.JVerein.keys.Kontoart;
+import de.jost_net.JVerein.rmi.AbstractBelegReferenz;
 import de.jost_net.JVerein.rmi.Anfangsbestand;
+import de.jost_net.JVerein.rmi.Beleg;
+import de.jost_net.JVerein.rmi.BelegKonto;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.Geschaeftsjahr;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
-import de.willuhn.datasource.rmi.ResultSetExtractor;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class KontoImpl extends AbstractJVereinDBObject implements Konto
+public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
 {
 
   private static final long serialVersionUID = 1L;
@@ -166,7 +168,7 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
       }
       if (getKontoArt() == Kontoart.ANLAGE)
       {
-        if (getBetrag() != null && getBetrag() < 0.0)
+        if (getBetrag() != null && getBetrag().signum() < 0)
         {
           throw new ApplicationException(
               "Wert der Anlage darf nicht negativ sein");
@@ -234,7 +236,7 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
    *         ohne die Buchungen des angegebenen Tages
    * @throws RemoteException
    */
-  public static Double getSaldo(Integer konto, Date datum)
+  public static BigDecimal getSaldo(Integer konto, Date datum)
       throws RemoteException
   {
     DBService service = Einstellungen.getDBService();
@@ -259,17 +261,17 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
       summeIt.addFilter("datum < ?", datum);
       summeIt.addFilter("konto = ?", konto);
 
-      Double summe = 0d;
+      BigDecimal summe = BigDecimal.ZERO;
       if (summeIt.hasNext())
       {
         PseudoDBObject o = summeIt.next();
         if (o.getAttribute("summe") != null)
         {
-          summe = o.getDouble("summe");
+          summe = o.getBigDecimal("summe");
         }
       }
 
-      return a.getBetrag() + summe;
+      return a.getBetrag().add(summe);
     }
 
     // Suchen ob Anfangsstand im Suchbereich enthalten ist.
@@ -291,16 +293,16 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
           "buchung");
       summeIt.addColumn("sum(betrag) as summe");
       summeIt.addFilter("datum >= ?", datum);
-      summeIt.addFilter("datum <= ?", DateUtils.addDays(a.getDatum(), -1));
+      summeIt.addFilter("datum <= ?", Datum.addTage(a.getDatum(), -1));
       summeIt.addFilter("konto = ?", konto);
 
-      Double summe = 0d;
+      BigDecimal summe = BigDecimal.ZERO;
       PseudoDBObject o = summeIt.next();
       if (o.getAttribute("summe") != null)
       {
-        summe = o.getDouble("summe");
+        summe = o.getBigDecimal("summe");
       }
-      return a.getBetrag() - summe;
+      return a.getBetrag().add(summe);
     }
     return null;
   }
@@ -397,6 +399,35 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
   {
     super.store();
     Cache.get(Konto.class, false).put(this); // Cache aktualisieren
+  }
+
+  @Override
+  public void insert() throws RemoteException, ApplicationException
+  {
+    DBTransaction.starten();
+    try
+    {
+      super.insert();
+
+      // Bei neuem Konto Anfangsbestand anlegen
+      if (getEroeffnung() != null)
+      {
+        Anfangsbestand ab = Einstellungen.getDBService()
+            .createObject(Anfangsbestand.class, null);
+        ab.setKonto(this);
+        ab.setDatum(getEroeffnung());
+        ab.setBetrag(BigDecimal.ZERO);
+        ab.store();
+        Logger.info("Anfangsbestand für neues Konto " + getBezeichnung()
+            + " gespeichert");
+        DBTransaction.commit();
+      }
+    }
+    catch (Exception e)
+    {
+      DBTransaction.rollback();
+      throw e;
+    }
   }
 
   @Override
@@ -532,13 +563,13 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
   }
 
   @Override
-  public Double getBetrag() throws RemoteException
+  public BigDecimal getBetrag() throws RemoteException
   {
-    return (Double) getAttribute(BETRAG);
+    return (BigDecimal) getAttribute(BETRAG);
   }
 
   @Override
-  public void setBetrag(Double d) throws RemoteException
+  public void setBetrag(BigDecimal d) throws RemoteException
   {
     setAttribute(BETRAG, d);
   }
@@ -568,37 +599,37 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
   }
 
   @Override
-  public Double getAfaStart() throws RemoteException
+  public BigDecimal getAfaStart() throws RemoteException
   {
-    return (Double) getAttribute(AFASTART);
+    return (BigDecimal) getAttribute(AFASTART);
   }
 
   @Override
-  public void setAfaStart(Double afastart) throws RemoteException
+  public void setAfaStart(BigDecimal afastart) throws RemoteException
   {
     setAttribute(AFASTART, afastart);
   }
 
   @Override
-  public Double getAfaDauer() throws RemoteException
+  public BigDecimal getAfaDauer() throws RemoteException
   {
-    return (Double) getAttribute(AFADAUER);
+    return (BigDecimal) getAttribute(AFADAUER);
   }
 
   @Override
-  public void setAfaDauer(Double afadauer) throws RemoteException
+  public void setAfaDauer(BigDecimal afadauer) throws RemoteException
   {
     setAttribute(AFADAUER, afadauer);
   }
 
   @Override
-  public Double getAfaRestwert() throws RemoteException
+  public BigDecimal getAfaRestwert() throws RemoteException
   {
-    return (Double) getAttribute(AFARESTWERT);
+    return (BigDecimal) getAttribute(AFARESTWERT);
   }
 
   @Override
-  public void setAfaRestwert(Double afarestwert) throws RemoteException
+  public void setAfaRestwert(BigDecimal afarestwert) throws RemoteException
   {
     setAttribute(AFARESTWERT, afarestwert);
   }
@@ -606,7 +637,7 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
   @Override
   public Integer getAfaMode() throws RemoteException
   {
-    return (Integer) getAttribute(AFAMODE);
+    return (Integer) super.getAttribute(AFAMODE);
   }
 
   @Override
@@ -616,26 +647,14 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
   }
 
   @Override
-  public Double getSaldo() throws RemoteException
+  public BigDecimal getSaldo() throws RemoteException
   {
-    ResultSetExtractor rsd = new ResultSetExtractor()
-    {
-      @Override
-      public Object extract(ResultSet rs) throws SQLException
-      {
-        if (!rs.next())
-        {
-          return Double.valueOf(0);
-        }
-        return Double.valueOf(rs.getDouble(1));
-      }
-    };
-    Double saldo = 0.0;
+    BigDecimal saldo = BigDecimal.ZERO;
     Date datum = null;
     // Suchen ob Anfangsstand im Suchbereich enthalten ist
     DBService service = Einstellungen.getDBService();
     DBIterator<Anfangsbestand> anf = service.createList(Anfangsbestand.class);
-    anf.addFilter("konto = ? ", new Object[] { getID() });
+    anf.addFilter("konto = ? ", getID());
     anf.setOrder("ORDER BY datum desc");
     if (anf != null && anf.hasNext())
     {
@@ -643,18 +662,18 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
       saldo = anfang.getBetrag();
       datum = anfang.getDatum();
     }
+
+    ExtendedDBIterator<PseudoDBObject> it = new ExtendedDBIterator<>("buchung");
+    it.addFilter("konto = ?", getID());
     if (datum != null)
     {
-      String sql = "SELECT sum(buchung.betrag) FROM buchung"
-          + " WHERE buchung.konto = ?" + " AND buchung.datum >= ?";
-      saldo += (Double) service.execute(sql, new Object[] { getID(), datum },
-          rsd);
+      it.addFilter("datum >= ?", datum);
     }
-    else
+    it.addColumn("sum(buchung.betrag) as summe");
+    PseudoDBObject o = it.next();
+    if (o != null && o.getBigDecimal("summe") != null)
     {
-      String sql = "SELECT sum(buchung.betrag) FROM buchung"
-          + " WHERE buchung.konto = ?";
-      saldo += (Double) service.execute(sql, new Object[] { getID() }, rsd);
+      saldo = saldo.add(o.getBigDecimal("summe"));
     }
     return saldo;
   }
@@ -662,9 +681,44 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
   @Override
   public Object getAttribute(String fieldName) throws RemoteException
   {
-    if ("buchungsart".equals(fieldName))
-      return getBuchungsart();
-    return super.getAttribute(fieldName);
+    switch (fieldName)
+    {
+      case "buchungsart":
+        return getBuchungsart();
+      case "document":
+      {
+        DBIterator<Beleg> list = getBelegList();
+        return list.size() > 0 ? list.size() : null;
+      }
+      case "belegnummern":
+      {
+        DBIterator<Beleg> list = getBelegList();
+        StringBuilder sb = new StringBuilder();
+        boolean first = true;
+        while (list.hasNext())
+        {
+          if (!first)
+          {
+            sb.append(", ");
+          }
+          first = false;
+          sb.append(list.next().getBelegnummer());
+        }
+        return sb.toString();
+      }
+      case "buchungsklasse":
+        return getBuchungsklasse();
+      case "anlagenart":
+        return getAnlagenart();
+      case "afaart":
+        return getAfaart();
+      case "zweck":
+        return getAnlagenzweck().toString();
+      case "afamode":
+        return AfaMode.get(getAfaMode());
+      default:
+        return super.getAttribute(fieldName);
+    }
   }
 
   @Override
@@ -731,5 +785,23 @@ public class KontoImpl extends AbstractJVereinDBObject implements Konto
     it.addFilter("konto = ?", getID());
     it.addFilter("abschreibung IS TRUE");
     return it.hasNext();
+  }
+
+  @Override
+  public BelegArt getBelegArt() throws RemoteException
+  {
+    return BelegArt.KONTO;
+  }
+
+  @Override
+  protected Class<? extends AbstractBelegReferenz> getBelegReferenzClass()
+  {
+    return BelegKonto.class;
+  }
+
+  @Override
+  protected String getBelegReferenzTableName() throws RemoteException
+  {
+    return "belegkonto";
   }
 }

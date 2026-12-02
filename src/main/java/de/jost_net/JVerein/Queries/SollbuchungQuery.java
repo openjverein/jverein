@@ -16,6 +16,7 @@
  **********************************************************************/
 package de.jost_net.JVerein.Queries;
 
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -24,8 +25,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
-
-import org.apache.commons.lang.StringUtils;
+import java.util.stream.Collectors;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.Differenz;
@@ -184,10 +184,11 @@ public class SollbuchungQuery
         ArrayList<Long> namenids = getNamenIds(zahlerName);
         if (namenids != null)
         {
-          sollbuchungen.addFilter("(" + Sollbuchung.T_ZAHLER + " in ("
-              + StringUtils.join(namenids, ",") + ") OR "
-              + Sollbuchung.T_MITGLIED + " in ("
-              + StringUtils.join(namenids, ",") + "))");
+          String namenidsJoined = namenids.stream().map(String::valueOf)
+              .collect(Collectors.joining(","));
+          sollbuchungen.addFilter(
+              "(" + Sollbuchung.T_ZAHLER + " in (" + namenidsJoined + ") OR "
+                  + Sollbuchung.T_MITGLIED + " in (" + namenidsJoined + "))");
         }
       }
 
@@ -285,11 +286,11 @@ public class SollbuchungQuery
           (String) filter.get(Filter.ZAHLER));
       if (namenids != null)
       {
-        where.append(where.length() == 0 ? "" : " AND ")
-            .append("(" + Sollbuchung.T_ZAHLER + " in ("
-                + StringUtils.join(namenids, ",") + ") OR "
-                + Sollbuchung.T_MITGLIED + " in ("
-                + StringUtils.join(namenids, ",") + "))");
+        String namenidsJoined = namenids.stream().map(String::valueOf)
+            .collect(Collectors.joining(","));
+        where.append(where.length() == 0 ? "" : " AND ").append(
+            "(" + Sollbuchung.T_ZAHLER + " in (" + namenidsJoined + ") OR "
+                + Sollbuchung.T_MITGLIED + " in (" + namenidsJoined + "))");
       }
     }
     if (vd != null)
@@ -333,11 +334,11 @@ public class SollbuchungQuery
     sql.append(
         " GROUP BY " + Sollbuchung.TABLE_NAME_ID + ", " + Sollbuchung.T_BETRAG);
 
-    Double limit = Double.valueOf(0.005d);
+    BigDecimal limit = BigDecimal.ZERO;
     if (filter.get(Filter.DIFFERENZ_LIMIT) != null)
     {
       // Es ist egal ob der Betrag positiv oder negativ eingetragen wurde
-      limit = Math.abs((Double) filter.get(Filter.DIFFERENZ_LIMIT));
+      limit = ((BigDecimal) filter.get(Filter.DIFFERENZ_LIMIT)).abs();
     }
     if (Differenz.FEHLBETRAG == diff)
     {
@@ -374,7 +375,9 @@ public class SollbuchungQuery
     }
     DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
         .createList(Sollbuchung.class);
-    sollbIt.addFilter("id in (" + StringUtils.join(ids, ",") + ")");
+    sollbIt.addFilter("id in ("
+        + ids.stream().map(String::valueOf).collect(Collectors.joining(","))
+        + ")");
     sollbIt.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
     return sollbIt;

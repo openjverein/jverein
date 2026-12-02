@@ -16,13 +16,15 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.dialogs;
 
+import java.math.BigDecimal;
+
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.DBTools.DBTransaction;
-import de.jost_net.JVerein.gui.control.SollbuchungControl;
+import de.jost_net.JVerein.gui.control.SollbuchungDetailControl;
 import de.jost_net.JVerein.gui.control.SollbuchungPositionControl;
 import de.jost_net.JVerein.gui.input.MitgliedSearchInput;
 import de.jost_net.JVerein.gui.parts.ButtonAreaRtoL;
@@ -30,6 +32,7 @@ import de.jost_net.JVerein.gui.parts.ButtonRtoL;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.jost_net.JVerein.gui.view.DokumentationUtil;
+import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.willuhn.jameica.gui.GUI;
@@ -49,7 +52,7 @@ import de.willuhn.logging.Logger;
 public class SollbuchungNeuDialog extends AbstractDialog<Boolean>
 {
 
-  private SollbuchungControl sollbControl;
+  private SollbuchungDetailControl sollbControl;
 
   private SollbuchungPositionControl sollbPosControl;
 
@@ -72,7 +75,7 @@ public class SollbuchungNeuDialog extends AbstractDialog<Boolean>
     sollbuchungPosition = (SollbuchungPosition) Einstellungen.getDBService()
         .createObject(SollbuchungPosition.class, null);
 
-    sollbControl = new SollbuchungControl(null, sollbuchung);
+    sollbControl = new SollbuchungDetailControl(null, sollbuchung);
     sollbControl.isSollbuchungEditable();
     sollbPosControl = new SollbuchungPositionControl(null, sollbuchungPosition);
 
@@ -124,6 +127,8 @@ public class SollbuchungNeuDialog extends AbstractDialog<Boolean>
     });
     left.addLabelPair("Verwendungszweck", zweckInput);
     left.addLabelPair("Zahlungsweg", sollbControl.getZahlungsweg());
+    left.addLabelPair("Mitglied zahlt selbst",
+        sollbControl.getMitgliedzahltSelbst());
 
     // Sollbuchungsposition, Datum und Zweck wird von Sollbuchung genommen
     SimpleContainer right = new SimpleContainer(cols.getComposite());
@@ -233,7 +238,8 @@ public class SollbuchungNeuDialog extends AbstractDialog<Boolean>
       DBTransaction.starten();
       // Betrag hier direkt setzen weil er nicht in prepareStore() gesetzt wird
       // Er ist ja nicht editierbar sondern wird aus den Positionen berechnet
-      sollbuchung.setBetrag((Double) sollbPosControl.getBetrag().getValue());
+      sollbuchung
+          .setBetrag((BigDecimal) sollbPosControl.getBetrag().getValue());
       if (sollbPosControl.getDatum().getValue() == null)
       {
         sollbPosControl.getDatum().setValue(sollbControl.getDatum().getValue());
@@ -244,7 +250,16 @@ public class SollbuchungNeuDialog extends AbstractDialog<Boolean>
         sollbPosControl.getZweck()
             .setValue(sollbControl.getZweck1().getValue());
       }
-      sollbControl.getZahler().setValue(sollbControl.getMitglied().getValue());
+      Mitglied m = (Mitglied) sollbControl.getMitglied().getValue();
+      if (!(Boolean) sollbControl.getMitgliedzahltSelbst().getValue()
+          && m != null && m.getAbweichenderZahler() != null)
+      {
+        sollbControl.getZahler().setValue(m.getAbweichenderZahler());
+      }
+      else
+      {
+        sollbControl.getZahler().setValue(m);
+      }
       sollbControl.handleStore();
       sollbuchungPosition.setSollbuchung(sollbuchung.getID());
       sollbPosControl.handleStore();

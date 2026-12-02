@@ -13,10 +13,10 @@ import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
+import de.jost_net.JVerein.keys.BelegArt;
 import de.jost_net.JVerein.keys.VorlageTyp;
-import de.jost_net.JVerein.rmi.AbstractDokument;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.BuchungDokument;
+import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.Rechnung;
@@ -49,6 +49,7 @@ public class SEPASupport
   {
     if (re != null && buchung != null)
     {
+      File file = null;
       try
       {
         Map<String, Object> map = new AllgemeineMap().getMap(null);
@@ -58,7 +59,7 @@ public class SEPASupport
         // PDF erstellen
         String dateiname = VorlageUtil
             .getName(VorlageTyp.RECHNUNG_MITGLIED_DATEINAME, re);
-        File file = File.createTempFile(dateiname, ".pdf");
+        file = File.createTempFile(dateiname, ".pdf");
         FormularAufbereitung aufbereitung = new FormularAufbereitung(file, true,
             false);
         Formular formular = re.getFormular();
@@ -67,19 +68,27 @@ public class SEPASupport
         formular.store();
         aufbereitung.closeFormular();
 
-        AbstractDokument doc = Einstellungen.getDBService()
-            .createObject(BuchungDokument.class, null);
-        doc.setReferenz(Long.valueOf(buchung.getID()));
+        Beleg doc = Einstellungen.getDBService().createObject(Beleg.class,
+            null);
         doc.setBemerkung(file.getName());
         doc.setDatum(new Date());
+        doc.setBelegArt(BelegArt.BUCHUNG);
         doc.setFile(file);
         doc.store();
-        file.delete();
+
+        buchung.addBeleg(doc);
       }
       catch (IOException | DocumentException e)
       {
         Logger.error("Fehler beim Speichern der Rechnung als Buchungsdokument",
             e);
+      }
+      finally
+      {
+        if (file != null)
+        {
+          file.delete();
+        }
       }
     }
   }

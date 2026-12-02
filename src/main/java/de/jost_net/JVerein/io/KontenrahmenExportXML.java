@@ -21,7 +21,10 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
 import java.rmi.RemoteException;
+import java.util.Map;
 
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
@@ -56,7 +59,7 @@ public class KontenrahmenExportXML extends KontenrahmenExport
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != Buchungsklasse.class)
+    if (!Buchungsklasse.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -82,7 +85,8 @@ public class KontenrahmenExportXML extends KontenrahmenExport
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return VorlageUtil.getName(VorlageTyp.KONTENRAHMEN_DATEINAME_V1) + ".xml";
   }
@@ -119,7 +123,7 @@ public class KontenrahmenExportXML extends KontenrahmenExport
     xmlba.setAttribute("bezeichnung", buchungsart.getBezeichnung());
     xmlba.setAttribute("art", buchungsart.getArt() + "");
     xmlba.setAttribute("spende", buchungsart.getSpende().toString());
-    xmlba.setAttribute("steuersatz", buchungsart.getSteuer() == null ? "0"
+    xmlba.setAttribute("steuersatz", buchungsart.getSteuer() == null ? "0.00"
         : buchungsart.getSteuer().getSatz().toString());
     if (buchungsart.getSteuer() != null)
       xmlba.setAttribute("steuer_buchungsart",
@@ -137,6 +141,12 @@ public class KontenrahmenExportXML extends KontenrahmenExport
   {
     xmlwriter.write(xmltree);
     output.close();
+  }
+
+  @Override
+  public int getExportDialogOptions()
+  {
+    return AbstractPartExportDialog.OPTION_NONE;
   }
 
 }

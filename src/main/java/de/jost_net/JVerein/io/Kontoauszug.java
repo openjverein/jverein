@@ -19,6 +19,7 @@ package de.jost_net.JVerein.io;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
 import java.util.Map;
@@ -26,7 +27,8 @@ import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Paragraph;
 
-import de.jost_net.JVerein.gui.control.SollbuchungControl;
+import de.jost_net.JVerein.gui.control.KontoauszugMailControl;
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.dialogs.ExporterExportDialog;
 import de.jost_net.JVerein.gui.control.MitgliedskontoNode;
@@ -48,11 +50,11 @@ public class Kontoauszug extends AbstractAusgabe
 
   private Reporter rpt;
 
-  private SollbuchungControl control;
+  private KontoauszugMailControl control;
 
   private ExportLayoutParam params;
 
-  public Kontoauszug(SollbuchungControl control) throws Exception
+  public Kontoauszug(KontoauszugMailControl control) throws Exception
   {
     this.control = control;
   }
@@ -147,11 +149,11 @@ public class Kontoauszug extends AbstractAusgabe
           params.getFontNormal());
       rpt.addColumn((String) node.getAttribute("zahlungsweg"),
           Element.ALIGN_LEFT, params.getFontNormal());
-      rpt.addColumn((Double) node.getAttribute("soll"), params.getFontNormal(),
-          params.getNegativRot());
-      rpt.addColumn((Double) node.getAttribute("ist"), params.getFontNormal(),
-          params.getNegativRot());
-      rpt.addColumn((Double) node.getAttribute("differenz"),
+      rpt.addColumn((BigDecimal) node.getAttribute("soll"),
+          params.getFontNormal(), params.getNegativRot());
+      rpt.addColumn((BigDecimal) node.getAttribute("ist"),
+          params.getFontNormal(), params.getNegativRot());
+      rpt.addColumn((BigDecimal) node.getAttribute("differenz"),
           params.getFontNormal(), params.getNegativRot());
     }
     else
@@ -162,10 +164,11 @@ public class Kontoauszug extends AbstractAusgabe
           params.getColorTable(), params.getFontNormal());
       rpt.addColumn((String) node.getAttribute("zahlungsweg"),
           Element.ALIGN_LEFT, params.getColorTable(), params.getFontNormal());
-      rpt.addColumn((Double) node.getAttribute("soll"), params.getColorTable(),
-          params.getFontNormal(), params.getNegativRot());
-      rpt.addColumn((Double) null, params.getColorTable());
-      rpt.addColumn((Double) node.getAttribute("differenz"),
+      rpt.addColumn((BigDecimal) node.getAttribute("soll"),
+          params.getColorTable(), params.getFontNormal(),
+          params.getNegativRot());
+      rpt.addColumn((BigDecimal) null, params.getColorTable());
+      rpt.addColumn((BigDecimal) node.getAttribute("differenz"),
           params.getColorTable(), params.getFontNormal(),
           params.getNegativRot());
     }
@@ -180,7 +183,7 @@ public class Kontoauszug extends AbstractAusgabe
     if (params == null)
     {
       ExporterExportDialog d = new ExporterExportDialog(false, "Kontoauszug",
-          ExportArt.PDF, "", "", null);
+          ExportArt.PDF, "", "", null, AbstractPartExportDialog.OPTION_NONE);
       try
       {
         if (!d.open())

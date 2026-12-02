@@ -20,6 +20,7 @@ import java.rmi.RemoteException;
 import java.util.Map;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.BuchungMap;
 import de.jost_net.JVerein.Variable.LastschriftMap;
@@ -28,6 +29,7 @@ import de.jost_net.JVerein.Variable.RechnungMap;
 import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.Variable.SpendenbescheinigungMap;
 import de.jost_net.JVerein.Variable.SpendenbescheinigungVar;
+import de.jost_net.JVerein.Variable.ZahlerMap;
 import de.jost_net.JVerein.gui.input.FontInput;
 import de.jost_net.JVerein.keys.Ausrichtung;
 import de.jost_net.JVerein.rmi.Formular;
@@ -91,7 +93,7 @@ public class FormularfeldControl extends AbstractControl implements Savable
       return name;
     }
 
-    name = new TextAreaInput(getFormularfeld().getName(), 1000);
+    name = new TextAreaInput(getFormularfeld().getName());
     name.setHeight(200);
     return name;
   }
@@ -232,6 +234,7 @@ public class FormularfeldControl extends AbstractControl implements Savable
       case MAHNUNG:
         map = MitgliedMap.getDummyMap(map);
         map = RechnungMap.getDummyMap(map);
+        map = ZahlerMap.getDummyMap(map);
 
         // Dieser Eintrag ist nur in Formularen möglich, daher wird er hier
         // extra hinzugefügt und ist nicht in der DummyMap.
@@ -242,6 +245,11 @@ public class FormularfeldControl extends AbstractControl implements Savable
         break;
       case BUCHUNGSREPORT:
         map = BuchungMap.getDummyMap(map);
+        if ((Boolean) Einstellungen
+            .getEinstellung(Property.DOKUMENTENSPEICHERUNG))
+        {
+          map.put("beleg_nummer", "B-123");
+        }
         break;
     }
     return map;

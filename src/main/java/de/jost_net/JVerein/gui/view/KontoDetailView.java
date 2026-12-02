@@ -19,12 +19,13 @@ package de.jost_net.JVerein.gui.view;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.control.Savable;
+import de.jost_net.JVerein.gui.parts.BelegPart;
 import de.jost_net.JVerein.gui.parts.ButtonAreaRtoL;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.jost_net.JVerein.gui.parts.SaveNeuButton;
 import de.jost_net.JVerein.keys.Kontoart;
-import de.jost_net.JVerein.gui.control.KontoControl;
+import de.jost_net.JVerein.gui.control.KontoDetailControl;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.ColumnLayout;
@@ -33,14 +34,14 @@ import de.willuhn.jameica.gui.util.SimpleContainer;
 
 public class KontoDetailView extends AbstractDetailView
 {
-  private KontoControl control;
+  private KontoDetailControl control;
 
   @Override
   public void bind() throws Exception
   {
     GUI.getView().setTitle("Konto");
 
-    control = new KontoControl(this);
+    control = new KontoDetailControl(this);
 
     LabelGroup group = new LabelGroup(getParent(), "Konto");
     ColumnLayout cl = new ColumnLayout(group.getComposite(), 2);
@@ -88,6 +89,11 @@ public class KontoDetailView extends AbstractDetailView
       ButtonArea afabuttons = new ButtonArea();
       afabuttons.addButton(control.getAfabutton());
       right1.addButtonArea(afabuttons);
+    }
+
+    if ((Boolean) Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
+    {
+      new BelegPart().paint(getParent());
     }
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();

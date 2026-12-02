@@ -16,9 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
-import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedConstruction;
@@ -48,11 +49,9 @@ import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.JVereinPlugin;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
-import de.jost_net.JVerein.gui.control.AuswertungControl;
-import de.jost_net.JVerein.gui.view.MitgliedListeView;
-import de.jost_net.JVerein.gui.view.NichtMitgliedListeView;
+import de.jost_net.JVerein.io.Exporter.ExportOptionen;
+import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.Filter;
-import de.jost_net.JVerein.keys.Jubeljahr;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -61,6 +60,7 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Settings;
+import de.willuhn.util.ApplicationException;
 
 class AuswertungGeburtstagslistePDFTest
 {
@@ -69,25 +69,48 @@ class AuswertungGeburtstagslistePDFTest
   @TempDir
   Path directory;
 
+  @BeforeAll
+  static void initializeFilters()
+  {
+    try (MockedStatic<Einstellungen> settings = mockStatic(Einstellungen.class))
+    {
+      settings.when(() -> Einstellungen.getEinstellung(Property.BEITRAGSMODEL))
+          .thenReturn(Beitragsmodel.GLEICHERTERMINFUERALLE.getKey());
+      settings.when(() -> Einstellungen.getEinstellung(Property.ARBEITSEINSATZ))
+          .thenReturn(false);
+      settings.when(() -> Einstellungen.getEinstellung(Property.ANLAGENKONTEN))
+          .thenReturn(false);
+      settings.when(() -> Einstellungen.getEinstellung(Property.RUECKLAGENKONTEN))
+          .thenReturn(false);
+      settings.when(() -> Einstellungen
+          .getEinstellung(Property.VERBINDLICHKEITEN_FORDERUNGEN))
+          .thenReturn(false);
+      Filter.values();
+    }
+  }
+
   @Test
   void offersPdfForMembersAndUsesReportTemplates()
   {
     AuswertungGeburtstagslistePDF exporter = new AuswertungGeburtstagslistePDF();
-    IOFormat[] formats = exporter.getIOFormats(MitgliedListeView.class);
+    IOFormat[] formats = exporter.getIOFormats(Mitglied.class);
     assertEquals(1, formats.length);
     assertEquals("Geburtstagsliste PDF", formats[0].getName());
     assertArrayEquals(new String[] { "*.pdf" },
         formats[0].getFileExtensions());
-    assertNull(exporter.getIOFormats(NichtMitgliedListeView.class));
+    assertNull(exporter.getIOFormats(String.class));
+    assertNull(exporter.getIOFormats(Mitglied.class,
+        ExportOptionen.IS_NICHTMITGLIEDER));
     assertArrayEquals(new Filter[] { Filter.JUBELJAHR },
-        exporter.getAusgabeParameter(null));
+        exporter.getAusgabeParameter());
 
-    Object templateContext = new Object();
+    Map<Filter, String> templateContext = Map.of(Filter.JUBELJAHR, "2032");
+    Object[] members = new Object[0];
     try (MockedStatic<VorlageUtil> templates = mockStatic(VorlageUtil.class))
     {
-      exporter.getTitle(templateContext);
-      exporter.getSubtitle(templateContext);
-      exporter.getDateiname(templateContext);
+      exporter.getTitle(templateContext, members, null);
+      exporter.getSubtitle(templateContext, members, null);
+      exporter.getDateiname(templateContext, members, null);
       templates.verify(() -> VorlageUtil.getName(
           VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_TITEL, templateContext));
       templates.verify(() -> VorlageUtil.getName(
@@ -101,12 +124,9 @@ class AuswertungGeburtstagslistePDFTest
   void resolvesSelectedYearInFilenameTitleSubtitleAndPdf() throws Exception
   {
     int selectedYear = 2032;
-    AuswertungControl control = mock(AuswertungControl.class);
-    when(control.getMap(any())).thenAnswer(invocation -> {
-      Map<String, Object> values = invocation.getArgument(0);
-      values.put(Filter.JUBELJAHR.getSetting(), Integer.toString(selectedYear));
-      return values;
-    });
+    Map<Filter, String> filter = Map.of(Filter.JUBELJAHR,
+        Integer.toString(selectedYear));
+    Object[] members = new Object[0];
     String title;
     try (MockedStatic<Einstellungen> settings = mockStatic(Einstellungen.class);
         MockedConstruction<Settings> jameicaSettings = mockConstruction(
@@ -122,22 +142,32 @@ class AuswertungGeburtstagslistePDFTest
       when(db.<Vorlage>createList(Vorlage.class)).thenReturn(vorlagen);
       settings.when(Einstellungen::getDBService).thenReturn(db);
       AuswertungGeburtstagslistePDF exporter = new AuswertungGeburtstagslistePDF();
-      title = exporter.getTitle(control);
+      title = exporter.getTitle(filter, members, null);
       assertEquals("Geburtstagsliste 2032", title);
       assertEquals("Geburtstagsliste-2032-20261202-060500.pdf",
-          exporter.getDateiname(control));
+          exporter.getDateiname(filter, members, null));
 
       Vorlage customSubtitle = mock(Vorlage.class);
       when(customSubtitle.getMuster()).thenReturn("Auswertung $filter_jahr");
       when(vorlagen.hasNext()).thenReturn(true);
       when(vorlagen.next()).thenReturn(customSubtitle);
-      assertEquals("Auswertung 2032", exporter.getSubtitle(control));
+      assertEquals("Auswertung 2032", exporter.getSubtitle(filter, members, null));
     }
 
     String text = export(List.of(), selectedYear, title);
     assertTrue(text.indexOf(title) >= 0);
     assertTrue(text.indexOf(title, text.indexOf(title) + title.length()) >= 0);
     assertFalse(text.contains("$filter_jahr"));
+  }
+
+  @Test
+  void rejectsMissingOrInvalidYear()
+  {
+    AuswertungGeburtstagslistePDF exporter = new AuswertungGeburtstagslistePDF();
+    assertThrows(ApplicationException.class, () -> exporter.doExport(
+        new Object[0], Map.of(), null, null, null));
+    assertThrows(ApplicationException.class, () -> exporter.doExport(
+        new Object[0], Map.of(Filter.JUBELJAHR, "invalid"), null, null, null));
   }
 
   @Test
@@ -213,9 +243,7 @@ class AuswertungGeburtstagslistePDFTest
     params.setFontNormal(Reporter.getFreeSans(10, BaseColor.BLACK));
     params.setTitle(title);
     File file = directory.resolve("geburtstage.pdf").toFile();
-    Object[] objects = new Object[] {
-        Map.of(Filter.JUBELJAHR, new Jubeljahr(year)), null, null, null,
-        members };
+    Object[] objects = members.toArray();
     try (MockedStatic<Application> application = mockStatic(Application.class,
         RETURNS_DEEP_STUBS);
         MockedStatic<Einstellungen> settings = mockStatic(Einstellungen.class))
@@ -230,8 +258,8 @@ class AuswertungGeburtstagslistePDFTest
           .getEinstellung(Property.TABELLEN_ZELLEN_TRANSPARENT))
           .thenReturn(false);
       AuswertungGeburtstagslistePDF exporter = new AuswertungGeburtstagslistePDF();
-      exporter.doExport(objects,
-          exporter.getIOFormats(MitgliedListeView.class)[0], file, params, null);
+      exporter.doExport(objects, Map.of(Filter.JUBELJAHR, Integer.toString(year)),
+          file, params, null);
     }
     PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
     try

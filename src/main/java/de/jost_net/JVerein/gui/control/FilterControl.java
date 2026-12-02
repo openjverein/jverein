@@ -1,5 +1,6 @@
 package de.jost_net.JVerein.gui.control;
 
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -23,9 +24,11 @@ import de.jost_net.JVerein.gui.dialogs.EigenschaftenAuswahlDialog;
 import de.jost_net.JVerein.gui.dialogs.EigenschaftenAuswahlParameter;
 import de.jost_net.JVerein.gui.dialogs.FilterProfilAuswahlDialog;
 import de.jost_net.JVerein.gui.dialogs.ZusatzfelderAuswahlDialog;
+import de.jost_net.JVerein.gui.input.BigDecimalInput;
 import de.jost_net.JVerein.gui.input.BuchungsartInput;
 import de.jost_net.JVerein.gui.input.IntegerNullInput;
 import de.jost_net.JVerein.gui.input.KontoauswahlInput;
+import de.jost_net.JVerein.gui.input.MitgliedInput;
 import de.jost_net.JVerein.gui.input.BuchungsartInput.buchungsarttyp;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.AbstractInputAuswahl;
@@ -33,6 +36,8 @@ import de.jost_net.JVerein.keys.Differenz;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Filter.FilterArt;
 import de.jost_net.JVerein.rmi.Buchungsart;
+import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.keys.KeyEnum;
@@ -49,7 +54,6 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.input.CheckboxInput;
 import de.willuhn.jameica.gui.input.DateInput;
-import de.willuhn.jameica.gui.input.DecimalInput;
 import de.willuhn.jameica.gui.input.DialogInput;
 import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.Input;
@@ -60,7 +64,7 @@ import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public abstract class FilterControl extends VorZurueckControl
+public abstract class FilterControl extends AbstractListeControl
 {
   private Calendar calendar = Calendar.getInstance();
 
@@ -101,6 +105,11 @@ public abstract class FilterControl extends VorZurueckControl
     super(view);
     settings = new Settings(this.getClass());
     settings.setStoreWhenRead(true);
+  }
+
+  public boolean isFilterMapEmpty()
+  {
+    return filterMap.isEmpty();
   }
 
   /**
@@ -173,14 +182,30 @@ public abstract class FilterControl extends VorZurueckControl
   public Map<Filter, String> getFilterText(boolean alle) throws RemoteException
   {
     Map<Filter, String> map = new HashMap<>();
+
     for (Filter filter : Filter.values())
     {
+      // Diese Filter gibt es nicht, sie werden aus dem KontoFilter gesetzt
+      if (filter == Filter.KONTO_NR || filter == Filter.KONTO_BEZEICHNUNG)
+      {
+        continue;
+      }
+
       Input input = filterMap.get(filter);
       Object value = input == null ? null : input.getValue();
       String text = "";
+
       if (value == null
           || (value instanceof String && ((String) value).isBlank()))
       {
+        if (filter == Filter.KONTO)
+        {
+          if (alle)
+          {
+            map.put(Filter.KONTO_NR, "");
+            map.put(Filter.KONTO_BEZEICHNUNG, "");
+          }
+        }
         if (alle)
         {
           value = "";
@@ -190,6 +215,7 @@ public abstract class FilterControl extends VorZurueckControl
           continue;
         }
       }
+
       if (value instanceof Date)
       {
         text = new SimpleDateFormat("yyyyMMdd").format(value);
@@ -200,7 +226,14 @@ public abstract class FilterControl extends VorZurueckControl
       }
       else if (input instanceof CheckboxInput)
       {
-        text = ((Boolean) value) ? "Ja" : "Nein";
+        if (alle)
+        {
+          text = ((Boolean) value) ? "Ja" : "Nein";
+        }
+        else
+        {
+          text = ((Boolean) value) ? "Ja" : "";
+        }
       }
       else if (input instanceof DialogInput)
       {
@@ -210,12 +243,37 @@ public abstract class FilterControl extends VorZurueckControl
       {
         text = value.toString();
       }
+
       if (alle || (!text.isBlank() && !text.equals(ALLE)))
       {
         map.put(filter, text);
+
+        if (filter == Filter.KONTO && value instanceof Konto konto)
+        {
+          map.put(Filter.KONTO_NR, konto.getNummer());
+          map.put(Filter.KONTO_BEZEICHNUNG, konto.getBezeichnung());
+        }
       }
     }
+
     return map;
+  }
+
+  /**
+   * Erstellt den Filter-Input
+   * 
+   * @param filter
+   * @param array
+   *          Liste der Elemente
+   * @return
+   * @throws RemoteException
+   * @throws ApplicationException
+   */
+  public Input getFilterInput(Filter filter, KeyEnum[] array)
+      throws RemoteException, ApplicationException
+  {
+    filter.setArray(array);
+    return getFilterInput(filter);
   }
 
   /**
@@ -269,12 +327,12 @@ public abstract class FilterControl extends VorZurueckControl
                 : null);
         input.setName(filter.getAnzeigeText());
         break;
-      case DOUBLE:
-        input = new DecimalInput(
+      case BIGDECIMAL:
+        input = new BigDecimalInput(
             (settingValue != null && !settingValue.isEmpty())
-                ? Double.parseDouble(settingValue)
+                ? new BigDecimal(settingValue)
                 : null,
-            Einstellungen.DECIMALFORMAT);
+            Einstellungen.BIGDECIMALFORMAT);
         input.setName(filter.getAnzeigeText());
 
         if (filter.equals(Filter.DIFFERENZ_LIMIT))
@@ -527,6 +585,33 @@ public abstract class FilterControl extends VorZurueckControl
         input.addListener(new FilterListener());
         input.setName(filter.getAnzeigeText());
         break;
+      case MITGLIED:
+        Mitglied mg = null;
+        if (settingValue != null && !settingValue.isBlank())
+        {
+          try
+          {
+            mg = (Mitglied) Einstellungen.getDBService()
+                .createObject(Mitglied.class, settingValue);
+          }
+          catch (ObjectNotFoundException e)
+          {
+            //
+          }
+        }
+        input = new MitgliedInput().getMitgliedInput(input, mg,
+            (Integer) Einstellungen.getEinstellung(Property.MITGLIEDAUSWAHL));
+        input.addListener(new FilterListener());
+        input.setName(filter.getAnzeigeText());
+        if (input instanceof SelectInput)
+        {
+          ((SelectInput) input).setPleaseChoose(ALLE);
+          if (mg == null)
+          {
+            ((SelectInput) input).setPreselected(null);
+          }
+        }
+        break;
       case BUCHUNGSART:
         input = (SelectInput) new BuchungsartInput().getBuchungsartInput(null,
             buchungsarttyp.BUCHUNGSART, AbstractInputAuswahl.ComboBox);
@@ -707,13 +792,13 @@ public abstract class FilterControl extends VorZurueckControl
         return;
       }
       Differenz diff = (Differenz) getFilter().get(Filter.DIFFERENZ);
-      Input doubleInput = filterMap.get(Filter.DIFFERENZ_LIMIT);
-      if (doubleInput != null)
+      Input bigDecimalInput = filterMap.get(Filter.DIFFERENZ_LIMIT);
+      if (bigDecimalInput != null)
       {
-        doubleInput.setEnabled(diff != null);
+        bigDecimalInput.setEnabled(diff != null);
         if (diff == null)
         {
-          doubleInput.setValue(null);
+          bigDecimalInput.setValue(null);
         }
       }
       refresh();
@@ -899,7 +984,7 @@ public abstract class FilterControl extends VorZurueckControl
         {
           input.setValue(null);
         }
-        else if (input instanceof DecimalInput)
+        else if (input instanceof BigDecimalInput)
         {
           input.setValue(null);
         }

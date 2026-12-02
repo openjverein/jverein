@@ -29,7 +29,7 @@ import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import javax.mail.MessagingException;
+import jakarta.mail.MessagingException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -266,18 +266,9 @@ public class ZipMailer
                         mitgliedMail) + ".pdf";
                     break;
                   case "lastschrift":
-                    if (ls.getMitglied() != null)
-                    {
-                      finaldateiname = VorlageUtil.getName(
-                          VorlageTyp.PRENOTIFICATION_MITGLIED_DATEINAME, ls)
-                          + ".pdf";
-                    }
-                    else
-                    {
-                      finaldateiname = VorlageUtil.getName(
-                          VorlageTyp.PRENOTIFICATION_KURSTEILNEHMER_DATEINAME,
-                          ls) + ".pdf";
-                    }
+                    finaldateiname = VorlageUtil.getName(
+                        VorlageTyp.PRENOTIFICATION_MITGLIED_DATEINAME, ls)
+                        + ".pdf";
                     break;
                   default:
                     finaldateiname = VelocityTool.eval(map, dateiname);

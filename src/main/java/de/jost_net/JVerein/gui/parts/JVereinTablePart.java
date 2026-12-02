@@ -33,16 +33,20 @@ import org.eclipse.swt.dnd.TextTransfer;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.MenuItem;
+import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
 
 import de.jost_net.JVerein.gui.dialogs.TablePartExportDialog;
+import de.jost_net.JVerein.gui.dialogs.AbstractJVereinDialog;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.willuhn.datasource.GenericIterator;
@@ -200,42 +204,61 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
       c.setWidth(widthOld);
     }
 
-    table.addListener(SWT.MenuDetect, event -> {
-      Point point = table.toControl(event.x, event.y);
-
-      // Nur reagieren, wenn der Klick im Tabellenkopf liegt
-      if (point.y <= 0 && point.y > -table.getHeaderHeight())
-      {
-        Menu headerMenu = new Menu(table.getShell());
-
-        List<Column> cols = getColums();
-        for (Column col : getAllColums())
+    // Im Hauptfenster und Dialogen vom Typ AbstractJVereinDialog
+    // Spaltenauswahl-Menu hinzufügen
+    Shell shell = table.getShell();
+    if (shell.equals(GUI.getShell()) || table.getShell()
+        .getData("JVereinDialog") instanceof AbstractJVereinDialog)
+    {
+      table.addListener(SWT.MenuDetect, event -> {
+        Point point = table.toControl(event.x, event.y);
+        Rectangle clientArea = table.getClientArea();
+        if (clientArea.y <= point.y
+            && point.y < (clientArea.y + table.getHeaderHeight()))
         {
-          MenuItem item = new MenuItem(headerMenu, SWT.CHECK);
-          item.setText(col.getName());
-          item.setSelection(cols.contains(col));
-          item.setData(col);
+          Menu headerMenu = new Menu(table.getShell());
 
-          item.addListener(SWT.Selection, ev -> {
-            try
-            {
-              settings.setAttribute(
-                  getTablePartID(tablePartId, tableName) + col.getName(),
-                  item.getSelection());
-              GUI.getCurrentView().reload();
-            }
-            catch (RemoteException | ApplicationException e2)
-            {
-              Logger.error("Fehler beim Ändern der Spalte", e2);
-            }
-          });
+          List<Column> cols = getColums();
+          for (Column col : getAllColums())
+          {
+            MenuItem item = new MenuItem(headerMenu, SWT.CHECK);
+            item.setText(col.getName());
+            item.setSelection(cols.contains(col));
+            item.setData(col);
+
+            item.addListener(SWT.Selection, ev -> {
+              try
+              {
+                settings.setAttribute(
+                    getTablePartID(tablePartId, tableName) + col.getName(),
+                    item.getSelection());
+
+                if (shell.equals(GUI.getShell()))
+                {
+                  GUI.getCurrentView().reload();
+                }
+                else
+                {
+                  if (shell.getData(
+                      "JVereinDialog") instanceof AbstractJVereinDialog dialog)
+                  {
+                    dialog.reload();
+                  }
+                }
+              }
+              catch (RemoteException | ApplicationException e2)
+              {
+                Logger.error("Fehler beim Ändern der Spalte", e2);
+              }
+            });
+          }
+
+          headerMenu.setVisible(true);
+
+          event.doit = false;
         }
-
-        headerMenu.setVisible(true);
-
-        event.doit = false;
-      }
-    });
+      });
+    }
 
     return ctx;
   }
@@ -339,13 +362,13 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
    */
   @Override
   public void export(String title, String subtitle, String filename,
-      ExportArt art) throws ApplicationException
+      ExportArt art, Map<Filter, String> filtertext) throws ApplicationException
   {
     try
     {
       if (!new TablePartExportDialog((Table) tableControl,
           getTablePartID(tablePartId, tableName), art, title, subtitle,
-          filename, this).open())
+          filename, this, filtertext).open())
       {
         throw new OperationCanceledException();
       }

@@ -25,7 +25,7 @@ import org.eclipse.swt.widgets.Composite;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.gui.control.MitgliedControl;
+import de.jost_net.JVerein.gui.control.MitgliedDetailControl;
 import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.jost_net.JVerein.gui.util.SimpleVerticalContainer;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -46,7 +46,7 @@ public class AbweichenderZahlerNeuDialog extends AbstractDialog<Boolean>
 
   private Boolean abort = true;
 
-  private MitgliedControl control;
+  private MitgliedDetailControl control;
 
   private Mitglied mitglied;
 
@@ -61,7 +61,7 @@ public class AbweichenderZahlerNeuDialog extends AbstractDialog<Boolean>
   @Override
   protected void paint(Composite parent) throws Exception
   {
-    control = new MitgliedControl(null);
+    control = new MitgliedDetailControl(null);
     control.setMitglied(mitglied);
     zeicheStammdaten(parent);
     zeichneZahlung(parent);
@@ -157,32 +157,24 @@ public class AbweichenderZahlerNeuDialog extends AbstractDialog<Boolean>
 
   private void zeichneZahlung(Composite parentComposite) throws RemoteException
   {
-    LabelGroup zahlungsweg = new LabelGroup(parentComposite, "Zahlungsweg");
+    LabelGroup zahlungsweg = new LabelGroup(parentComposite,
+        "Zahlungsdaten des Nicht-Mitglieds");
     zahlungsweg.getComposite().setLayout(new GridLayout(1, false));
 
-    SimpleVerticalContainer cols1 = new SimpleVerticalContainer(
-        zahlungsweg.getComposite(), false, 1);
+    ButtonArea buttons = new ButtonArea();
+    buttons.addButton(control.getZahlungsdatenLoeschenButton());
+    buttons.paint(zahlungsweg.getComposite());
 
-    cols1.addInput(control.getZahlungsweg());
-    cols1.arrangeVertically();
-
-    LabelGroup bankverbindung = new LabelGroup(parentComposite,
-        "Bankverbindung");
-    bankverbindung.getComposite().setLayout(new GridLayout(1, false));
-    ButtonArea buttons2 = new ButtonArea();
-    buttons2.addButton(control.getKontoDatenLoeschenButton());
-    buttons2.paint(bankverbindung.getComposite());
-
-    SimpleVerticalContainer cols2 = new SimpleVerticalContainer(
-        bankverbindung.getComposite(), false, 2);
-
-    cols2.addInput(control.getMandatID());
-    cols2.addInput(control.getMandatDatum());
-    cols2.addInput(control.getMandatVersion());
-    cols2.addInput(control.getLetzteLastschrift());
-    cols2.addInput(control.getIban());
-    cols2.addInput(control.getBic());
-    cols2.addInput(control.getKontoinhaber());
-    cols2.arrangeVertically();
+    SimpleVerticalContainer cols = new SimpleVerticalContainer(
+        zahlungsweg.getComposite(), false, 2);
+    cols.addInput(control.getZahlungsweg());
+    cols.addInput(control.getIban());
+    cols.addInput(control.getBic());
+    cols.addInput(control.getKontoinhaber());
+    cols.addInput(control.getMandatID());
+    cols.addInput(control.getMandatVersion());
+    cols.addInput(control.getMandatDatum());
+    cols.addInput(control.getLetzteLastschrift());
+    cols.arrangeVertically();
   }
 }

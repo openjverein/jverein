@@ -49,8 +49,6 @@ public class ZusatzbetragVorlageDialog
 
   private ZusatzbetragVorlage selected = null;
 
-  private JVereinTablePart tab;
-
   public ZusatzbetragVorlageDialog()
   {
     super(AbstractJVereinDialog.POSITION_CENTER);
@@ -60,9 +58,10 @@ public class ZusatzbetragVorlageDialog
   }
 
   @Override
-  protected void paint(Composite parent) throws Exception
+  protected void paintDialog(Composite parent) throws Exception
   {
-    this.getZusatzbetragVorlagen().paint(parent);
+    JVereinTablePart tablePart = getZusatzbetragVorlagen();
+    tablePart.paint(parent);
     ButtonArea b = new ButtonArea();
     b.addButton("Übernehmen", new Action()
     {
@@ -70,7 +69,7 @@ public class ZusatzbetragVorlageDialog
       @Override
       public void handleAction(Object context)
       {
-        selected = (ZusatzbetragVorlage) tab.getSelection();
+        selected = (ZusatzbetragVorlage) tablePart.getSelection();
         close();
       }
     }, null, true, "ok.png");
@@ -94,14 +93,10 @@ public class ZusatzbetragVorlageDialog
 
   private JVereinTablePart getZusatzbetragVorlagen() throws RemoteException
   {
-    if (this.tab != null)
-    {
-      return this.tab;
-    }
     DBIterator<ZusatzbetragVorlage> dbi = Einstellungen.getDBService()
         .createList(ZusatzbetragVorlage.class);
     dbi.setOrder("order by buchungstext");
-    this.tab = new JVereinTablePart(dbi, new Action()
+    JVereinTablePart tab = new JVereinTablePart(dbi, new Action()
     {
       @Override
       public void handleAction(Object context)
@@ -119,7 +114,7 @@ public class ZusatzbetragVorlageDialog
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     tab.addColumn("Buchungstext", "buchungstext");
     tab.addColumn("Betrag", "betrag",
-        new CurrencyFormatter("", Einstellungen.DECIMALFORMAT));
+        new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT));
     tab.addColumn("Zahlungsweg", "zahlungsweg", new Formatter()
     {
       @Override
@@ -160,6 +155,6 @@ public class ZusatzbetragVorlageDialog
     tab.addColumn("Zahlt selbst", "mitgliedzahltselbst", new JaNeinFormatter(),
         false, Column.ALIGN_LEFT);
 
-    return this.tab;
+    return tab;
   }
 }

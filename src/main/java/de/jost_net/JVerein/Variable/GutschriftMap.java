@@ -164,7 +164,7 @@ public class GutschriftMap extends AbstractMap
           break;
         case BETRAG:
           value = ls.getBetrag() != null
-              ? Einstellungen.DECIMALFORMAT.format(ls.getBetrag())
+              ? Einstellungen.BIGDECIMALFORMAT.format(ls.getBetrag())
               : "";
           break;
         case EMPFAENGER:
@@ -188,7 +188,7 @@ public class GutschriftMap extends AbstractMap
       map = inMap;
     }
 
-    for (LastschriftVar var : LastschriftVar.values())
+    for (GutschriftVar var : GutschriftVar.values())
     {
       Object value = null;
       switch (var)

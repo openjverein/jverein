@@ -17,16 +17,8 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.text.ParseException;
 import java.util.Date;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Vector;
-
-import org.eclipse.swt.widgets.Event;
-import org.eclipse.swt.widgets.Listener;
+import java.util.Map.Entry;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -37,213 +29,40 @@ import de.jost_net.JVerein.gui.formatter.JaNeinFormatter;
 import de.jost_net.JVerein.gui.menu.ZusatzbetraegeMenu;
 import de.jost_net.JVerein.gui.parts.BetragSummaryTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
-import de.jost_net.JVerein.gui.parts.ZusatzbetragPart;
 import de.jost_net.JVerein.gui.view.ZusatzbetragDetailView;
+import de.jost_net.JVerein.keys.Ausfuehrung;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.IntervallZusatzzahlung;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchungsart;
-import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
-import de.jost_net.JVerein.rmi.ZusatzbetragVorlage;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
-import de.willuhn.datasource.rmi.ResultSetExtractor;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
-import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class ZusatzbetragControl extends VorZurueckControl implements Savable
+public class ZusatzbetragControl extends FilterControl
 {
-  private Zusatzbetrag zuab;
-
-  private ZusatzbetragPart part;
-
-  private SelectInput vorlage = null;
-
-  private SelectInput ausfuehrungSuch = null;
 
   private BetragSummaryTablePart zusatzbetraegeList;
-
-  public static final String NEIN = "nein";
-
-  public static final String MITDATUM = "ja, mit Datum";
-
-  public static final String OHNEDATUM = "ja, ohne Datum";
 
   public ZusatzbetragControl(AbstractView view)
   {
     super(view);
   }
 
-  public Zusatzbetrag getZusatzbetrag()
-  {
-    if (zuab != null)
-    {
-      return zuab;
-    }
-    zuab = (Zusatzbetrag) getCurrentObject();
-    return zuab;
-  }
-
-  public ZusatzbetragPart getZusatzbetragPart()
-  {
-    if (part != null)
-    {
-      return part;
-    }
-    part = new ZusatzbetragPart(getZusatzbetrag(), true);
-    return part;
-  }
-
-  public SelectInput getVorlage()
-  {
-    if (vorlage != null)
-    {
-      return vorlage;
-    }
-    vorlage = new SelectInput(new Object[] { NEIN, MITDATUM, OHNEDATUM }, NEIN);
-    return vorlage;
-  }
-
-  public SelectInput getAusfuehrungSuch() throws RemoteException
-  {
-    if (ausfuehrungSuch != null)
-    {
-      return ausfuehrungSuch;
-    }
-
-    final Vector<String> werte = new Vector<>();
-    werte.addElement("Alle");
-    werte.addElement("Aktive");
-    werte.addElement("Noch nicht ausgeführt");
-
-    String sql = "select ausfuehrung from " + Zusatzbetrag.TABLE_NAME
-        + " where ausfuehrung is not null "
-        + "group by ausfuehrung order by ausfuehrung desc";
-    DBService service = Einstellungen.getDBService();
-
-    ResultSetExtractor rs = new ResultSetExtractor()
-    {
-
-      @Override
-      public Object extract(ResultSet rs) throws SQLException
-      {
-        while (rs.next())
-        {
-          werte.addElement(new JVDateFormatTTMMJJJJ().format(rs.getDate(1)));
-        }
-        return null;
-      }
-    };
-    service.execute(sql, new Object[] {}, rs);
-
-    ausfuehrungSuch = new SelectInput(werte, werte.elementAt(1));
-    ausfuehrungSuch.addListener(new Listener()
-    {
-
-      @Override
-      public void handleEvent(Event event)
-      {
-        TabRefresh();
-      }
-    });
-
-    return ausfuehrungSuch;
-  }
-
   @Override
-  public JVereinDBObject prepareStore()
+  public JVereinTablePart getTablePart()
       throws RemoteException, ApplicationException
-  {
-    Zusatzbetrag z = getZusatzbetrag();
-    z.setFaelligkeit((Date) getZusatzbetragPart().getFaelligkeit().getValue());
-    z.setStartdatum(
-        (Date) getZusatzbetragPart().getStartdatum(false).getValue());
-    IntervallZusatzzahlung iz = (IntervallZusatzzahlung) getZusatzbetragPart()
-        .getIntervall().getValue();
-    z.setIntervall(iz.getKey());
-    z.setEndedatum((Date) getZusatzbetragPart().getEndedatum().getValue());
-    z.setBuchungstext(
-        (String) getZusatzbetragPart().getBuchungstext().getValue());
-    z.setBuchungsart(
-        (Buchungsart) getZusatzbetragPart().getBuchungsart().getValue());
-    z.setBuchungsklasseId(getZusatzbetragPart().getSelectedBuchungsKlasseId());
-    z.setBetrag((Double) getZusatzbetragPart().getBetrag().getValue());
-    z.setZahlungsweg(
-        (Zahlungsweg) getZusatzbetragPart().getZahlungsweg().getValue());
-    if (getZusatzbetragPart().isSteuerActive())
-    {
-      z.setSteuer((Steuer) getZusatzbetragPart().getSteuer().getValue());
-    }
-    if (z.isNewObject())
-    {
-      if (getZusatzbetragPart().getMitglied().getValue() != null)
-      {
-        Mitglied m = (Mitglied) getZusatzbetragPart().getMitglied().getValue();
-        z.setMitglied(Integer.parseInt(m.getID()));
-      }
-      else
-      {
-        z.setMitglied(null);
-      }
-    }
-    z.setMitgliedzahltSelbst(
-        (Boolean) getZusatzbetragPart().getMitgliedzahltSelbst().getValue());
-    return z;
-  }
-
-  @Override
-  public void handleStore() throws ApplicationException
-  {
-    try
-    {
-      Zusatzbetrag z = (Zusatzbetrag) prepareStore();
-      z.store();
-      if (getVorlage().getValue().equals(MITDATUM)
-          || getVorlage().getValue().equals(OHNEDATUM))
-      {
-        ZusatzbetragVorlage zv = (ZusatzbetragVorlage) Einstellungen
-            .getDBService().createObject(ZusatzbetragVorlage.class, null);
-        zv.setIntervall(z.getIntervall());
-        zv.setBuchungstext(z.getBuchungstext());
-        zv.setBetrag(z.getBetrag());
-        if (getVorlage().getValue().equals(MITDATUM))
-        {
-          zv.setEndedatum(z.getEndedatum());
-          zv.setFaelligkeit(z.getFaelligkeit());
-          zv.setStartdatum(z.getStartdatum());
-        }
-        zv.setBuchungsart(z.getBuchungsart());
-        zv.setBuchungsklasseId(z.getBuchungsklasseId());
-        zv.setZahlungsweg(z.getZahlungsweg());
-        if (getZusatzbetragPart().isSteuerActive())
-        {
-          zv.setSteuer(z.getSteuer());
-        }
-        zv.setMitgliedzahltSelbst(z.getMitgliedzahltSelbst());
-        zv.store();
-      }
-    }
-    catch (RemoteException e)
-    {
-      String fehler = "Fehler bei speichern des Zusatzbetrages";
-      Logger.error(fehler, e);
-      throw new ApplicationException(fehler, e);
-    }
-  }
-
-  @Override
-  public JVereinTablePart getTablePart() throws RemoteException
   {
     if (zusatzbetraegeList != null)
     {
@@ -254,7 +73,7 @@ public class ZusatzbetragControl extends VorZurueckControl implements Savable
 
     zusatzbetraegeList = new BetragSummaryTablePart(zusatzbetraege, null);
     zusatzbetraegeList.addColumn("Nr", "id-int");
-    zusatzbetraegeList.addColumn("Name", "mitglied");
+    zusatzbetraegeList.addColumn("Mitglied", "mitglied");
     zusatzbetraegeList.addColumn("Erste Fälligkeit", "startdatum",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     zusatzbetraegeList.addColumn("Nächste Fälligkeit", "faelligkeit",
@@ -266,7 +85,7 @@ public class ZusatzbetragControl extends VorZurueckControl implements Savable
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     zusatzbetraegeList.addColumn("Buchungstext", "buchungstext");
     zusatzbetraegeList.addColumn("Betrag", "betrag",
-        new CurrencyFormatter("", Einstellungen.DECIMALFORMAT));
+        new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT));
     zusatzbetraegeList.addColumn("Zahlungsweg", "zahlungsweg", new Formatter()
     {
       @Override
@@ -309,15 +128,10 @@ public class ZusatzbetragControl extends VorZurueckControl implements Savable
     zusatzbetraegeList.setAction(
         new EditAction(ZusatzbetragDetailView.class, zusatzbetraegeList));
     VorZurueckControl.setObjektListe(null, null);
-
-    if (this.ausfuehrungSuch.getText().equals("Aktive"))
-    {
-      nichtAktiveEliminieren(zusatzbetraegeList);
-    }
     return zusatzbetraegeList;
   }
 
-  public void TabRefresh()
+  public void TabRefresh() throws ApplicationException
   {
     try
     {
@@ -329,10 +143,6 @@ public class ZusatzbetragControl extends VorZurueckControl implements Savable
         {
           zusatzbetraegeList.addItem(zusatzbetraege.next());
         }
-        if (this.ausfuehrungSuch.getText().equals("Aktive"))
-        {
-          nichtAktiveEliminieren(zusatzbetraegeList);
-        }
         zusatzbetraegeList.sort();
       }
     }
@@ -342,73 +152,98 @@ public class ZusatzbetragControl extends VorZurueckControl implements Savable
     }
   }
 
-  private DBIterator<Zusatzbetrag> getIterator() throws RemoteException
+  private DBIterator<Zusatzbetrag> getIterator()
+      throws RemoteException, ApplicationException
   {
     DBIterator<Zusatzbetrag> zusatzbetraege = Einstellungen.getDBService()
         .createList(Zusatzbetrag.class);
-    zusatzbetraege.join("mitglied");
-    zusatzbetraege.addFilter(Zusatzbetrag.T_MITGLIED + " = mitglied.id");
-    if (this.ausfuehrungSuch.getText().equals("Alle"))
+    if (!(Boolean) Einstellungen
+        .getEinstellung(Property.ZUSATZBETRAGAUSGETRETENE))
     {
-      // nichts tun
+      zusatzbetraege.join("mitglied");
+      zusatzbetraege.addFilter(Zusatzbetrag.T_MITGLIED + " = mitglied.id");
+      // Nur eingetretene Mitglieder oder Nicht-Mitglieder
+      zusatzbetraege.addFilter(
+          "(mitglied.eintritt is null or mitglied.eintritt <= faelligkeit)");
+      zusatzbetraege.addFilter(
+          "(mitglied.austritt is null or mitglied.austritt > faelligkeit)");
     }
-    else if (this.ausfuehrungSuch.getText().equals("Aktive"))
+
+    for (Entry<Filter, Object> entry : getFilter().entrySet())
     {
-      // zunächst nichts tun
-    }
-    else if (this.ausfuehrungSuch.getText().equals("Noch nicht ausgeführt"))
-    {
-      zusatzbetraege.addFilter("ausfuehrung is null");
-    }
-    else
-    {
-      try
+      Object value = entry.getValue();
+      switch (entry.getKey())
       {
-        Date d = new JVDateFormatTTMMJJJJ()
-            .parse(this.ausfuehrungSuch.getText());
-        java.sql.Date sqd = new java.sql.Date(d.getTime());
-        zusatzbetraege.addFilter("ausfuehrung = ?", new Object[] { sqd });
-      }
-      catch (ParseException e)
-      {
-        Logger.error("Fehler", e);
+        case AUSFUEHRUNG:
+          Ausfuehrung art = (Ausfuehrung) getFilterValue(Filter.AUSFUEHRUNG);
+          switch (art)
+          {
+            case AKTIVE:
+              String filter = "(intervall = ? AND ausfuehrung IS NULL OR ";
+              filter += "intervall != ? AND (endedatum IS NULL OR faelligkeit < endedatum))";
+              zusatzbetraege.addFilter(filter, IntervallZusatzzahlung.KEIN,
+                  IntervallZusatzzahlung.KEIN);
+              break;
+            case UEBERFAELLIG:
+              filter = "((intervall = ? AND ausfuehrung IS NULL AND faelligkeit < ?) OR ";
+              filter += "(intervall != ? AND faelligkeit <= ? AND (endedatum IS NULL OR endedatum > faelligkeit)))";
+              zusatzbetraege.addFilter(filter, IntervallZusatzzahlung.KEIN,
+                  new Date(), IntervallZusatzzahlung.KEIN, new Date());
+              break;
+          }
+          break;
+        case ENTHALTENER_TEXT:
+          zusatzbetraege.addFilter("(lower(buchungstext) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        case AUSFUEHRUNG_VON:
+          zusatzbetraege.addFilter("ausfuehrung >= ?", value);
+          break;
+        case AUSFUEHRUNG_BIS:
+          zusatzbetraege.addFilter("ausfuehrung <= ?", value);
+          break;
+        case MITGLIED_SELECT:
+          zusatzbetraege.addFilter("mitglied.id = ?",
+              ((Mitglied) value).getID());
+          break;
+        case BUCHUNGSART:
+          Buchungsart buchungart = (Buchungsart) value;
+          if (buchungart.getNummer().isEmpty())
+          {
+            zusatzbetraege.addFilter("buchungsart is null ");
+          }
+          else
+          {
+            zusatzbetraege.addFilter("buchungsart = ? ", buchungart.getID());
+          }
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
-    zusatzbetraege
-        .setOrder("ORDER BY ausfuehrung DESC, faelligkeit DESC, name");
+    zusatzbetraege.setOrder("ORDER BY ausfuehrung DESC, faelligkeit DESC");
     return zusatzbetraege;
   }
 
-  private void nichtAktiveEliminieren(JVereinTablePart table)
-      throws RemoteException
+  @Override
+  protected String getTableTitle() throws RemoteException
   {
-    List<?> li = table.getItems();
-    Iterator<?> it = li.iterator();
-    while (it.hasNext())
-    {
-      Zusatzbetrag z = (Zusatzbetrag) it.next();
-      if (!z.isOffen(new Date()))
-      {
-        table.removeItem(z);
-      }
-    }
+    return VorlageUtil.getName(VorlageTyp.ZUSATZBETRAEGE_TITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableTitle()
+  protected String getTableSubtitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ZUSATZBETRAEGE_TITEL, this);
+    return VorlageUtil.getName(VorlageTyp.ZUSATZBETRAEGE_SUBTITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableSubtitle()
+  protected String getTableDateiname() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.ZUSATZBETRAEGE_SUBTITEL, this);
-  }
-
-  @Override
-  protected String getTableDateiname()
-  {
-    return VorlageUtil.getName(VorlageTyp.ZUSATZBETRAEGE_DATEINAME, this);
+    return VorlageUtil.getName(VorlageTyp.ZUSATZBETRAEGE_DATEINAME,
+        getFilterText(true));
   }
 }

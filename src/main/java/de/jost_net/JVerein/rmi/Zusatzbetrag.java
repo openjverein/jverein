@@ -16,6 +16,7 @@
  **********************************************************************/
 package de.jost_net.JVerein.rmi;
 
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
 
@@ -48,9 +49,9 @@ public interface Zusatzbetrag extends JVereinDBObject
 
   public void setBuchungstext(String buchungstext) throws RemoteException;
 
-  public Double getBetrag() throws RemoteException;
+  public BigDecimal getBetrag() throws RemoteException;
 
-  public void setBetrag(Double betrag) throws RemoteException;
+  public void setBetrag(BigDecimal betrag) throws RemoteException;
 
   public Date getStartdatum() throws RemoteException;
 
@@ -71,8 +72,6 @@ public interface Zusatzbetrag extends JVereinDBObject
   public void setAusfuehrung(Date ausfuehrung) throws RemoteException;
 
   public boolean isAktiv(Date datum) throws RemoteException;
-
-  public boolean isOffen(Date datum) throws RemoteException;
 
   public void naechsteFaelligkeit() throws RemoteException;
 

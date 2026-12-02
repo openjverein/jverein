@@ -16,11 +16,13 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.menu;
 
+import java.math.BigDecimal;
 import java.rmi.RemoteException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.AnlagenkontoNeuAction;
+import de.jost_net.JVerein.gui.action.BelegZuordnenAction;
 import de.jost_net.JVerein.gui.action.BuchungAction;
 import de.jost_net.JVerein.gui.action.BuchungBuchungsartZuordnungAction;
 import de.jost_net.JVerein.gui.action.BuchungDeleteAction;
@@ -115,7 +117,7 @@ public class BuchungMenu extends ContextMenu
         && (Boolean) Einstellungen.getEinstellung(Property.ANLAGENKONTEN))
     {
       addItem(new SingleGegenBuchungItem("Neues Anlagenkonto",
-          new AnlagenkontoNeuAction(), "document-new.png"));
+          new AnlagenkontoNeuAction(), "system-file-manager.png"));
     }
     String text = "Buchungsart zuordnen";
     try
@@ -130,19 +132,19 @@ public class BuchungMenu extends ContextMenu
       // Dann nicht
     }
     addItem(new CheckedContextMenuItem(text,
-        new BuchungBuchungsartZuordnungAction(), "view-refresh.png"));
+        new BuchungBuchungsartZuordnungAction(), "ellipsis-v.png"));
 
     if (geldkonto)
     {
       addItem(new CheckedContextMenuItem("Sollbuchung zuordnen",
-          new BuchungSollbuchungZuordnungAction(control), "view-refresh.png"));
+          new BuchungSollbuchungZuordnungAction(control), "calculator.png"));
     }
     try
     {
       if ((Boolean) Einstellungen.getEinstellung(Property.PROJEKTEANZEIGEN))
       {
         addItem(new CheckedContextMenuItem("Projekt zuordnen",
-            new BuchungProjektZuordnungAction(), "view-refresh.png"));
+            new BuchungProjektZuordnungAction(), "screwdriver.png"));
       }
     }
     catch (RemoteException e)
@@ -150,10 +152,17 @@ public class BuchungMenu extends ContextMenu
       // Dann nicht anzeigen
     }
     if (geldkonto)
+    {
       addItem(new CheckedContextMenuItem("Kontoauszug zuordnen",
-          new BuchungKontoauszugZuordnungAction(), "view-refresh.png"));
+          new BuchungKontoauszugZuordnungAction(), "system-file-manager.png"));
+    }
+    if ((Boolean) Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
+    {
+      addItem(new CheckedContextMenuItem("Beleg zuordnen",
+          new BelegZuordnenAction(null, control), "emblem-documents.png"));
+    }
     addItem(new CheckedContextMenuItem("Buchungsreport",
-        new BuchungReportAction(), "document-print.png"));
+        new BuchungReportAction(control), "file-pdf.png"));
 
     Plugin syntax = Application.getPluginLoader()
         .getPlugin("de.willuhn.jameica.fibu.Fibu");
@@ -324,10 +333,11 @@ public class BuchungMenu extends ContextMenu
         }
         if (o instanceof Buchung[])
         {
-          double betrag = ((Buchung[]) o)[0].getBetrag();
+          BigDecimal betrag = ((Buchung[]) o)[0].getBetrag();
           for (Buchung bu : ((Buchung[]) o))
           {
-            if (bu.getSplitId() != null || bu.getBetrag() != betrag)
+            if (bu.getSplitId() != null
+                || bu.getBetrag().compareTo(betrag) != 0)
             {
               return false;
             }
