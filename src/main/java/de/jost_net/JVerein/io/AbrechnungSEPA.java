@@ -107,13 +107,17 @@ public class AbrechnungSEPA extends SEPASupport
 
   private File pdfDatei = null;
 
+  // Die in Hibiscus angelegten Aufträge
+  private List<SepaSammelLastschrift> hibiscusAuftraege = new ArrayList<>();
+
   /**
    * Führt die Abrechnung in einer Datenbank-Transaktion aus. Läuft bereits
    * eine Transaktion, wird diese mitbenutzt und hier abgeschlossen oder
    * zurückgenommen. Schlägt die Abrechnung fehl oder wird sie abgebrochen,
-   * werden die Änderungen in der JVerein-Datenbank zurückgenommen. Ein schon
-   * angelegter Hibiscus-Auftrag und schon geschriebene Dateien (SEPA, PDF)
-   * bleiben bestehen. Für jede Abrechnung ist eine neue Instanz zu verwenden.
+   * werden die Änderungen in der JVerein-Datenbank zurückgenommen und ein schon
+   * angelegter Hibiscus-Auftrag wieder gelöscht. Schon geschriebene Dateien
+   * (SEPA, PDF) bleiben bestehen. Für jede Abrechnung ist eine neue Instanz zu
+   * verwenden.
    *
    * @param param
    *          Parameter der Abrechnung
@@ -137,11 +141,13 @@ public class AbrechnungSEPA extends SEPASupport
     catch (ApplicationException ae)
     {
       DBTransaction.rollback();
+      loescheHibiscusAuftraege(monitor);
       throw ae;
     }
     catch (Exception e)
     {
       DBTransaction.rollback();
+      loescheHibiscusAuftraege(monitor);
       Logger.error("Fehler beim Abrechnungslauf", e);
       throw new ApplicationException(
           "Fehler beim Abrechnungslauf: " + e.getMessage(), e);
@@ -155,6 +161,29 @@ public class AbrechnungSEPA extends SEPASupport
   public File getPdfDatei()
   {
     return pdfDatei;
+  }
+
+  /**
+   * Löscht die für diese Abrechnung in Hibiscus angelegten Aufträge wieder.
+   * Hibiscus hat sie schon festgeschrieben, sie blieben sonst ohne
+   * Abrechnungslauf stehen.
+   */
+  private void loescheHibiscusAuftraege(ProgressMonitor monitor)
+  {
+    for (SepaSammelLastschrift auftrag : hibiscusAuftraege)
+    {
+      try
+      {
+        AbrechnungslaufAuftragUtil.loeschen(auftrag);
+      }
+      catch (Exception e)
+      {
+        Logger.error("Hibiscus-Auftrag kann nicht gelöscht werden", e);
+        monitor.log("Der in Hibiscus angelegte Auftrag konnte nicht gelöscht "
+            + "werden. Bitte löschen Sie ihn dort von Hand.");
+      }
+    }
+    hibiscusAuftraege.clear();
   }
 
   private boolean isInterrupted()
@@ -357,7 +386,7 @@ public class AbrechnungSEPA extends SEPASupport
 
       if (param.abbuchungsausgabe == Abrechnungsausgabe.HIBISCUS)
       {
-        buchenHibiscus(param, zahlerarray);
+        buchenHibiscus(param, abrl, zahlerarray);
         monitor.log("Hibiscus-Lastschrift erzeugt.");
         param.setText(String.format(", Hibiscus-Lastschrift erzeugt."));
       }
@@ -753,7 +782,7 @@ public class AbrechnungSEPA extends SEPASupport
     os.close();
   }
 
-  private void buchenHibiscus(AbrechnungSEPAParam param,
+  private void buchenHibiscus(AbrechnungSEPAParam param, Abrechnungslauf abrl,
       ArrayList<JVereinZahler> zahlerarray) throws ApplicationException
   {
     try
@@ -786,6 +815,8 @@ public class AbrechnungSEPA extends SEPASupport
       SepaLastschriftMerger merger = new SepaLastschriftMerger();
       List<SepaSammelLastschrift> sammler = merger
           .merge(Arrays.asList(lastschriften));
+      // Hibiscus hat die Aufträge schon gespeichert
+      hibiscusAuftraege.addAll(sammler);
       for (SepaSammelLastschrift s : sammler)
       {
         // Hier noch die eigene Bezeichnung einfuegen
@@ -794,6 +825,7 @@ public class AbrechnungSEPA extends SEPASupport
             + " vom " + new JVDateFormatDATETIME().format(new Date());
         s.setBezeichnung(vzweck);
         s.store();
+        AbrechnungslaufAuftragUtil.verknuepfen(abrl, s);
       }
     }
     catch (RemoteException e)
