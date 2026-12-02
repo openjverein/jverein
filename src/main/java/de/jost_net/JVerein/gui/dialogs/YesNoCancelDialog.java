@@ -95,24 +95,6 @@ public class YesNoCancelDialog extends AbstractDialog<Integer>
     }, null, cancelDefault, "process-stop.png");
 
     container.addButtonArea(buttons);
-    if (cancelDefault)
-    {
-      Shell shell = getShell();
-      Button cancel = shell.getDefaultButton();
-      if (cancel != null)
-      {
-        Listener focus = new Listener()
-        {
-          @Override
-          public void handleEvent(org.eclipse.swt.widgets.Event event)
-          {
-            shell.removeListener(SWT.Activate, this);
-            cancel.setFocus();
-          }
-        };
-        shell.addListener(SWT.Activate, focus);
-      }
-    }
     getShell().setMinimumSize(400, SWT.DEFAULT);
     getShell().setSize(getShell().computeSize(400, SWT.DEFAULT));
   }
