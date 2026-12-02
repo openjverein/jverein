@@ -28,6 +28,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.io.JahresvergleichDaten.Abschnitt;
 import de.jost_net.JVerein.io.JahresvergleichDaten.Kennzahl;
 import de.jost_net.JVerein.io.JahresvergleichDaten.Vergleichszeile;
@@ -70,7 +71,8 @@ class JahresvergleichDatenTest
     assertEquals(BigDecimal.ZERO, ausgaben.getAktuell());
     assertEquals(new BigDecimal("-45.00"), ausgaben.getVorjahr());
     assertEquals(new BigDecimal("45.00"), ausgaben.getVeraenderung());
-    assertEquals("-100,00 %", ausgaben.getVeraenderungProzent());
+    assertEquals(Einstellungen.BIGDECIMALFORMAT.format(new BigDecimal("-100.00"))
+        + " %", ausgaben.getVeraenderungProzent());
   }
 
   @Test
@@ -81,7 +83,8 @@ class JahresvergleichDatenTest
         new BigDecimal("100.00"));
 
     assertEquals(new BigDecimal("50.00"), zeile.getVeraenderung());
-    assertEquals("50,00 %", zeile.getVeraenderungProzent());
+    assertEquals(Einstellungen.BIGDECIMALFORMAT.format(new BigDecimal("50.00"))
+        + " %", zeile.getVeraenderungProzent());
     assertTrue(zeile.getAktuell().compareTo(zeile.getVorjahr()) > 0);
   }
 
