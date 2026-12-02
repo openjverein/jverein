@@ -1,7 +1,9 @@
 package de.jost_net.JVerein.gui.navigation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -9,20 +11,25 @@ import static org.mockito.Mockito.verify;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.jface.bindings.keys.KeyStroke;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.gui.action.AbrechnungAction;
+import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
+import de.jost_net.JVerein.gui.action.NewAction;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.AbrechnungslaufListeView;
 import de.jost_net.JVerein.gui.view.BuchungListeView;
@@ -37,8 +44,10 @@ import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Config;
 
 class JVereinMenueTest {
-    @Test
-    void viewShortcutsOpenTheirCorrespondingLists(@TempDir Path tempDir)
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void viewShortcutsOpenTheirCorrespondingLists(boolean documentStorage,
+            @TempDir Path tempDir)
             throws Exception {
         MenuItem root = mock(MenuItem.class);
         Config config = mock(Config.class);
@@ -51,21 +60,31 @@ class JVereinMenueTest {
             try (MockedStatic<GUI> gui = Mockito.mockStatic(GUI.class)) {
                 settings.when(() -> Einstellungen.getEinstellung(Mockito.any(Property.class)))
                         .thenReturn(false);
+                settings.when(() -> Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
+                        .thenReturn(documentStorage);
                 new JVereinMenue().extend(root);
                 ArgumentCaptor<Item> items = ArgumentCaptor.forClass(Item.class);
                 verify(root, Mockito.atLeastOnce()).addChild(items.capture());
-                Map<String, JVereinMenueItem> shortcuts = new HashMap<>();
+                Set<String> expectedShortcuts = Set.of("ALT+M", "ALT+B", "ALT+A",
+                        "CTRL+ALT+M", "CTRL+ALT+B", "CTRL+ALT+A");
+                Map<String, MenuItem> shortcuts = new HashMap<>();
                 for (Item child : items.getAllValues()) {
-                    JVereinMenueItem item = (JVereinMenueItem) child;
-                    if (item.getShortcut() != null) {
-                        shortcuts.put(item.getShortcut(), item);
+                    if (child instanceof MenuItem) {
+                        MenuItem item = (MenuItem) child;
+                        String shortcut = item.getShortcut();
+                        if (shortcut != null && expectedShortcuts.contains(shortcut)) {
+                            assertNull(shortcuts.put(shortcut, item),
+                                    "Shortcut mehrfach vergeben: " + shortcut);
+                        }
                     }
                 }
 
-                assertEquals(6, shortcuts.size());
-                assertNotNull(shortcuts.get("ALT+M"));
-                assertNotNull(shortcuts.get("ALT+B"));
-                assertNotNull(shortcuts.get("ALT+A"));
+                for (String shortcut : expectedShortcuts) {
+                    assertNotNull(shortcuts.get(shortcut), "Shortcut fehlt: " + shortcut);
+                }
+                assertInstanceOf(MitgliedDetailAction.class, shortcuts.get("ALT+M").getAction());
+                assertInstanceOf(NewAction.class, shortcuts.get("ALT+B").getAction());
+                assertInstanceOf(AbrechnungAction.class, shortcuts.get("ALT+A").getAction());
                 for (String shortcut : new String[]{"CTRL+ALT+M", "CTRL+ALT+B",
                         "CTRL+ALT+A"}) {
                     KeyStroke key = KeyStroke.getInstance(shortcut);
