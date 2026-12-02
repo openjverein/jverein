@@ -33,6 +33,7 @@ import com.itextpdf.text.Rectangle;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
@@ -117,7 +118,7 @@ public class AuswertungGeburtstagslistePDF
   @Override
   public int getExportDialogOptions()
   {
-    return 0;
+    return AbstractPartExportDialog.OPTION_NONE;
   }
 
   @Override

@@ -471,18 +471,6 @@ public abstract class FilterControl extends AbstractListeControl
             {
             }
           }
-          if (def == null && filter.equals(Filter.JUBELJAHR))
-          {
-            int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-            for (KeyEnum a : array)
-            {
-              if (a.getKey() == currentYear)
-              {
-                def = a;
-                break;
-              }
-            }
-          }
           input = new SelectInput(array, def);
           if (filter.equals(Filter.DIFFERENZ))
           {
