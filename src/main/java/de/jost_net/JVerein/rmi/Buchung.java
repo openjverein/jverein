@@ -146,12 +146,21 @@ public interface Buchung extends AbstractBelegDBObject
   public void setVerzicht(Boolean verzicht) throws RemoteException;
 
   /**
+   * Die zugehörige Splitbuchung setzen. Nur setzen, wenn die SPlitbuchung
+   * bearbeitet wird. Wenn nur diese Buchung bearbeitet wird, muss es immer null
+   * sein.
    * 
-   * @param splitbuchung
-   *          die Splitbuchung zu der die Buchung gehört, sonst null
+   * @return
+   * @throws RemoteException
    */
   public void setSplitbuchung(SplitBuchung splitbuchung) throws RemoteException;
 
+  /**
+   * 
+   * @param splitbuchung
+   *          die Splitbuchung zu der die Buchung gehört, sonst null. Ist nur
+   *          gesetzt, wenn die Splitbuchung bearbeitet wird.
+   */
   public SplitBuchung getSplitbuchung() throws RemoteException;
 
   public void setDelete(boolean delete) throws RemoteException;
