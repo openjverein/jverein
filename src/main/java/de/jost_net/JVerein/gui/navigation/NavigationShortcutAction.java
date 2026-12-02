@@ -1,8 +1,8 @@
 package de.jost_net.JVerein.gui.navigation;
 
+import java.rmi.RemoteException;
+
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
@@ -16,12 +16,10 @@ import de.willuhn.logging.Logger;
 
 class NavigationShortcutAction implements Action
 {
-  // Jameica stores its NavigationItem under this key on each navigation TreeItem.
-  private static final String NAVIGATION_ITEM_KEY = "jameica.item.navigation";
-
   private final Class<? extends AbstractView> viewClass;
 
-  <T extends AbstractView & MainTableView> NavigationShortcutAction(Class<T> viewClass)
+  <T extends AbstractView & MainTableView> NavigationShortcutAction(
+      Class<T> viewClass)
   {
     this.viewClass = viewClass;
   }
@@ -29,62 +27,63 @@ class NavigationShortcutAction implements Action
   @Override
   public void handleAction(Object context)
   {
+    JVereinShortcutNavigationItem item = JVereinShortcutNavigationItem.find(viewClass);
+    if (item == null)
+    {
+      Logger.warn("Navigationseintrag für " + viewClass.getName()
+          + " nicht gefunden");
+      open(viewClass, null, true);
+      return;
+    }
+
+    try
+    {
+      if (!item.openFromShortcut())
+        open(viewClass, null, true);
+    }
+    catch (RemoteException e)
+    {
+      Logger.error("Navigationseintrag für " + viewClass.getName()
+          + " konnte nicht geöffnet werden", e);
+      open(viewClass, null, true);
+    }
+  }
+
+  static void open(Class<? extends AbstractView> viewClass, Object context,
+      boolean shortcut)
+  {
     GUI.startView(viewClass, null);
     AbstractView view = GUI.getCurrentView();
-    if (!viewClass.isInstance(view))
+    if (!shortcut || !viewClass.isInstance(view))
       return;
 
-    if (!select(GUI.getShell()))
-      Logger.warn("Navigationseintrag für " + viewClass.getName() + " nicht gefunden");
+    if (context instanceof Event && ((Event) context).item instanceof TreeItem)
+    {
+      TreeItem item = (TreeItem) ((Event) context).item;
+      Tree tree = item.getParent();
+      for (TreeItem parent = item.getParentItem(); parent != null;
+          parent = parent.getParentItem())
+      {
+        if (!parent.getExpanded())
+        {
+          parent.setExpanded(true);
+          Event event = new Event();
+          event.item = parent;
+          tree.notifyListeners(SWT.Expand, event);
+        }
+      }
+      tree.setSelection(item);
+      tree.showItem(item);
+    }
+    else
+    {
+      Logger.warn("Navigationseintrag für " + viewClass.getName()
+          + " konnte nicht ausgewählt werden");
+    }
 
     JVereinTablePart table = ((MainTableView) view).getMainTable();
     if (table != null && !table.focus())
-      Logger.warn("Haupttabelle für " + viewClass.getName() + " konnte nicht fokussiert werden");
-  }
-
-  private boolean select(Composite parent)
-  {
-    for (Control control : parent.getChildren())
-    {
-      if (control instanceof Tree && select((Tree) control))
-        return true;
-      if (control instanceof Composite && select((Composite) control))
-        return true;
-    }
-    return false;
-  }
-
-  private boolean select(Tree tree)
-  {
-    return select(tree, tree.getItems());
-  }
-
-  private boolean select(Tree tree, TreeItem[] items)
-  {
-    for (TreeItem item : items)
-    {
-      Object data = item.getData(NAVIGATION_ITEM_KEY);
-      if (data instanceof JVereinShortcutNavigationItem
-          && ((JVereinShortcutNavigationItem) data).getViewClass().equals(viewClass))
-      {
-        for (TreeItem parent = item.getParentItem(); parent != null;
-            parent = parent.getParentItem())
-        {
-          if (!parent.getExpanded())
-          {
-            parent.setExpanded(true);
-            Event event = new Event();
-            event.item = parent;
-            tree.notifyListeners(SWT.Expand, event);
-          }
-        }
-        tree.setSelection(item);
-        tree.showItem(item);
-        return true;
-      }
-      if (select(tree, item.getItems()))
-        return true;
-    }
-    return false;
+      Logger.warn("Haupttabelle für " + viewClass.getName()
+          + " konnte nicht fokussiert werden");
   }
 }

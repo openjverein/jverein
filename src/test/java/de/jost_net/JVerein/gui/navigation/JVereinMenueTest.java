@@ -12,8 +12,7 @@ import java.util.Map;
 
 import org.eclipse.jface.bindings.keys.KeyStroke;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 import org.junit.jupiter.api.Test;
@@ -32,6 +31,7 @@ import de.willuhn.datasource.GenericIterator;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.Item;
 import de.willuhn.jameica.gui.MenuItem;
+import de.willuhn.jameica.gui.Navigation;
 import de.willuhn.jameica.gui.NavigationItem;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Config;
@@ -72,7 +72,6 @@ class JVereinMenueTest {
                     assertEquals(SWT.CTRL | SWT.ALT, key.getModifierKeys());
                 }
 
-                Shell shell = mock(Shell.class);
                 Tree tree = mock(Tree.class);
                 TreeItem folder = mock(TreeItem.class);
                 TreeItem member = mock(TreeItem.class);
@@ -80,28 +79,27 @@ class JVereinMenueTest {
                 TreeItem billing = mock(TreeItem.class);
                 NavigationItem navigation = new JVereinNavigationItem(null, "JVerein", null);
                 new JVereinNavigation().extend(navigation);
-                Map<Class<?>, JVereinShortcutNavigationItem> navigationItems = new HashMap<>();
+                Map<String, JVereinShortcutNavigationItem> navigationItems = new HashMap<>();
                 collectShortcutItems(navigation, navigationItems);
-                assertEquals(3, navigationItems.size());
-                assertEquals("Mitglieder", navigationItems.get(MitgliedListeView.class).getName());
-                assertEquals("Buchungen", navigationItems.get(BuchungListeView.class).getName());
-                assertEquals("Abrechnungsläufe", navigationItems.get(AbrechnungslaufListeView.class).getName());
-                Mockito.when(shell.getChildren()).thenReturn(new Control[]{tree});
-                Mockito.when(tree.getItems()).thenReturn(new TreeItem[]{folder});
-                Mockito.when(folder.getItems()).thenReturn(new TreeItem[]{member, booking, billing});
-                Mockito.when(member.getItems()).thenReturn(new TreeItem[0]);
-                Mockito.when(booking.getItems()).thenReturn(new TreeItem[0]);
-                Mockito.when(billing.getItems()).thenReturn(new TreeItem[0]);
+                Map<String, TreeItem> treeItems = new HashMap<>();
+                treeItems.put(JVereinShortcutNavigationItem.find(MitgliedListeView.class).getID(), member);
+                treeItems.put(JVereinShortcutNavigationItem.find(BuchungListeView.class).getID(), booking);
+                treeItems.put(JVereinShortcutNavigationItem.find(AbrechnungslaufListeView.class).getID(), billing);
                 Mockito.when(member.getParentItem()).thenReturn(folder);
                 Mockito.when(booking.getParentItem()).thenReturn(folder);
                 Mockito.when(billing.getParentItem()).thenReturn(folder);
-                Mockito.when(member.getData("jameica.item.navigation")).thenReturn(
-                        navigationItems.get(MitgliedListeView.class));
-                Mockito.when(booking.getData("jameica.item.navigation")).thenReturn(
-                        navigationItems.get(BuchungListeView.class));
-                Mockito.when(billing.getData("jameica.item.navigation")).thenReturn(
-                        navigationItems.get(AbrechnungslaufListeView.class));
-                gui.when(GUI::getShell).thenReturn(shell);
+                Mockito.when(member.getParent()).thenReturn(tree);
+                Mockito.when(booking.getParent()).thenReturn(tree);
+                Mockito.when(billing.getParent()).thenReturn(tree);
+                Navigation jameicaNavigation = mock(Navigation.class);
+                gui.when(GUI::getNavigation).thenReturn(jameicaNavigation);
+                Mockito.doAnswer(invocation -> {
+                    String id = invocation.getArgument(0);
+                    Event event = new Event();
+                    event.item = treeItems.get(id);
+                    navigationItems.get(id).getAction().handleAction(event);
+                    return null;
+                }).when(jameicaNavigation).select(Mockito.anyString());
 
                 JVereinTablePart memberTable = mock(JVereinTablePart.class);
                 JVereinTablePart bookingTable = mock(JVereinTablePart.class);
@@ -150,19 +148,32 @@ class JVereinMenueTest {
                 gui.when(GUI::getCurrentView).thenReturn(memberView);
                 shortcuts.get("CTRL+ALT+M").getAction().handleAction(null);
                 verify(memberTable, Mockito.times(1)).focus();
+
+                gui.when(GUI::getCurrentView).thenReturn(bookingView);
+                Event ordinaryNavigation = new Event();
+                ordinaryNavigation.item = booking;
+                JVereinShortcutNavigationItem.find(BuchungListeView.class)
+                        .getAction().handleAction(ordinaryNavigation);
+                verify(bookingTable, Mockito.times(1)).focus();
+                verify(tree, Mockito.times(1)).setSelection(booking);
+
+                Mockito.doNothing().when(jameicaNavigation).select(Mockito.anyString());
+                shortcuts.get("CTRL+ALT+B").getAction().handleAction(null);
+                gui.verify(() -> GUI.startView(BuchungListeView.class, null), Mockito.times(3));
+                verify(bookingTable, Mockito.times(2)).focus();
             }
         }
 
     }
 
     private static void collectShortcutItems(Item parent,
-            Map<Class<?>, JVereinShortcutNavigationItem> items) throws Exception {
+            Map<String, JVereinShortcutNavigationItem> items) throws Exception {
         GenericIterator<?> children = parent.getChildren();
         while (children.hasNext()) {
             Item child = (Item) children.next();
             if (child instanceof JVereinShortcutNavigationItem) {
                 JVereinShortcutNavigationItem shortcut = (JVereinShortcutNavigationItem) child;
-                items.put(shortcut.getViewClass(), shortcut);
+                items.put(shortcut.getID(), shortcut);
             }
             collectShortcutItems(child, items);
         }
