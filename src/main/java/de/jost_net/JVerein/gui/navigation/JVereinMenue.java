@@ -10,7 +10,10 @@ import de.jost_net.JVerein.gui.action.BelegCheckAction;
 import de.jost_net.JVerein.gui.action.LizenzAction;
 import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
 import de.jost_net.JVerein.gui.action.NewAction;
+import de.jost_net.JVerein.gui.view.AbrechnungslaufListeView;
 import de.jost_net.JVerein.gui.view.BuchungDetailView;
+import de.jost_net.JVerein.gui.view.BuchungListeView;
+import de.jost_net.JVerein.gui.view.MitgliedListeView;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.willuhn.jameica.gui.MenuItem;
 import de.willuhn.jameica.gui.extension.Extendable;
@@ -33,13 +36,27 @@ public class JVereinMenue implements Extension
 
       jverein.addChild(new JVereinMenueItem(jverein, "-", null, null));
 
+      jverein.addChild(new JVereinMenueItem(jverein, "Mitglieder",
+              new NavigationShortcutAction(MitgliedListeView.class), "user-friends.png",
+              "CTRL+ALT+M"));
       jverein.addChild(new JVereinMenueItem(jverein, "Neues Mitglied",
           new MitgliedDetailAction(), "user-friends.png", "ALT+M"));
+      jverein.addChild(new JVereinMenueItem(jverein, "-", null, null));
+
+      jverein.addChild(new JVereinMenueItem(jverein, "Buchungen",
+              new NavigationShortcutAction(BuchungListeView.class), "emblem-documents.png",
+              "CTRL+ALT+B"));
       jverein.addChild(new JVereinMenueItem(jverein, "Neue Buchung",
           new NewAction(BuchungDetailView.class, Buchung.class),
           "emblem-documents.png", "ALT+B"));
+      jverein.addChild(new JVereinMenueItem(jverein, "-", null, null));
+
+      jverein.addChild(new JVereinMenueItem(jverein, "Abrechnungsläufe",
+              new NavigationShortcutAction(AbrechnungslaufListeView.class), "calculator.png",
+              "CTRL+ALT+A"));
       jverein.addChild(new JVereinMenueItem(jverein, "Neuer Abrechnungslauf",
           new AbrechnungAction(), "calculator.png", "ALT+A"));
+
       if ((Boolean) Einstellungen
           .getEinstellung(Property.DOKUMENTENSPEICHERUNG))
       {

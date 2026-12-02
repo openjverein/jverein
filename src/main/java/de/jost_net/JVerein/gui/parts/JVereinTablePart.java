@@ -65,6 +65,12 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
 
   private Control tableControl;
 
+  public boolean focus()
+  {
+    return tableControl != null && !tableControl.isDisposed()
+        && tableControl.setFocus();
+  }
+
   private List<Column> allColumns = new LinkedList<Column>();
 
   private String tablePartId;

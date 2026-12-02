@@ -31,6 +31,7 @@ import de.jost_net.JVerein.gui.control.BuchungsHeaderControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.ExportButton;
 import de.jost_net.JVerein.gui.parts.HelpButton;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.parts.NewButton;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.Filter;
@@ -45,12 +46,20 @@ import de.willuhn.jameica.gui.util.ColumnLayout;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 import de.willuhn.jameica.gui.util.TabGroup;
 
-public class BuchungListeView extends AbstractView
+public class BuchungListeView extends AbstractView implements MainTableView
 {
+  private JVereinTablePart mainTable;
+
+  @Override
+  public JVereinTablePart getMainTable()
+  {
+    return mainTable;
+  }
 
   @Override
   public void bind() throws Exception
   {
+    mainTable = null;
     GUI.getView().setTitle("Buchungen");
 
     final BuchungsControl control = new BuchungsControl(this,
@@ -126,7 +135,8 @@ public class BuchungListeView extends AbstractView
     left2.addLabelPair("Saldo:", headerControl.getAktJahrSaldoInput());
     right2.addLabelPair("Saldo:", headerControl.getVorJahrSaldoInput());
 
-    control.getTablePart().paint(this.getParent());
+    mainTable = control.getTablePart();
+    mainTable.paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.BUCHUNGEN));

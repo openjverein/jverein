@@ -20,6 +20,7 @@ import de.jost_net.JVerein.gui.action.AbrechnungAction;
 import de.jost_net.JVerein.gui.control.AbrechnungslaufControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.HelpButton;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.parts.NewButton;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
@@ -32,12 +33,20 @@ import de.willuhn.jameica.gui.util.ColumnLayout;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 
-public class AbrechnungslaufListeView extends AbstractView
+public class AbrechnungslaufListeView extends AbstractView implements MainTableView
 {
+  private JVereinTablePart mainTable;
+
+  @Override
+  public JVereinTablePart getMainTable()
+  {
+    return mainTable;
+  }
 
   @Override
   public void bind() throws Exception
   {
+    mainTable = null;
     GUI.getView().setTitle("Abrechnungsläufe");
 
     AbrechnungslaufControl control = new AbrechnungslaufControl(this);
@@ -68,7 +77,8 @@ public class AbrechnungslaufListeView extends AbstractView
     zurueck.setToolTipText("Datumsbereich zurück");
     vor.setToolTipText("Datumsbereich vowärts");
 
-    control.getTablePart().paint(this.getParent());
+    mainTable = control.getTablePart();
+    mainTable.paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.ABRECHNUNGSLAUF));

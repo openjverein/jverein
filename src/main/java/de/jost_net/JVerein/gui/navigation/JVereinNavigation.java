@@ -108,8 +108,8 @@ public class JVereinNavigation implements Extension
       NavigationItem mitglieder = new JVereinNavigationItem(jverein,
           "Mitglieder", null);
 
-      mitglieder.addChild(new JVereinNavigationItem(mitglieder, "Mitglieder",
-          new StartViewAction(MitgliedListeView.class), "user-friends.png"));
+      mitglieder.addChild(new JVereinShortcutNavigationItem(mitglieder, "Mitglieder",
+          MitgliedListeView.class, "user-friends.png"));
       if ((Boolean) Einstellungen.getEinstellung(Property.ZUSATZADRESSEN))
       {
         mitglieder
@@ -184,8 +184,8 @@ public class JVereinNavigation implements Extension
           "Kontensaldo", new StartViewAction(KontoSaldoView.class),
           "system-file-manager.png"));
       // Buchungen
-      buchfuehrung.addChild(new JVereinNavigationItem(buchfuehrung, "Buchungen",
-          new StartViewAction(BuchungListeView.class), "emblem-documents.png"));
+      buchfuehrung.addChild(new JVereinShortcutNavigationItem(buchfuehrung, "Buchungen",
+          BuchungListeView.class, "emblem-documents.png"));
       if ((Boolean) Einstellungen
           .getEinstellung(Property.DOKUMENTENSPEICHERUNG))
       {
@@ -254,8 +254,8 @@ public class JVereinNavigation implements Extension
       NavigationItem abrechnung = new JVereinNavigationItem(jverein,
           "Abrechnung", null);
       abrechnung
-          .addChild(new JVereinNavigationItem(abrechnung, "Abrechnungsläufe",
-              new StartViewAction(AbrechnungslaufListeView.class),
+          .addChild(new JVereinShortcutNavigationItem(abrechnung, "Abrechnungsläufe",
+              AbrechnungslaufListeView.class,
               "calculator.png"));
       abrechnung.addChild(new JVereinNavigationItem(abrechnung, "Lastschriften",
           new StartViewAction(LastschriftListeView.class), "lastschrift.png"));

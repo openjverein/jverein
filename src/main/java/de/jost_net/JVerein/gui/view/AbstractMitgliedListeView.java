@@ -26,6 +26,7 @@ import de.jost_net.JVerein.gui.action.MitgliederImportAction;
 import de.jost_net.JVerein.gui.control.MitgliedControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.NewButton;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.datasource.rmi.ResultSetExtractor;
@@ -38,13 +39,23 @@ import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.util.ApplicationException;
 
 public abstract class AbstractMitgliedListeView extends AbstractView
+    implements MainTableView
 {
 
   final MitgliedControl control = new MitgliedControl(this);
 
+  private JVereinTablePart mainTable;
+
+  @Override
+  public JVereinTablePart getMainTable()
+  {
+    return mainTable;
+  }
+
   @Override
   public void bind() throws Exception
   {
+    mainTable = null;
     control.setMitgliedAuswahl(getMitgliedAuswahl());
 
     GUI.getView().setTitle(getTitle());
@@ -73,7 +84,8 @@ public abstract class AbstractMitgliedListeView extends AbstractView
     getFilter();
     if (anzahlbeitragsgruppe > 0)
     {
-      control.getTablePart(getDetailAction()).paint(getParent());
+      mainTable = control.getTablePart(getDetailAction());
+      mainTable.paint(getParent());
     }
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(getHilfeButton());

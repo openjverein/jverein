@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Field;
 import java.nio.file.Path;
 
 import org.eclipse.swt.SWT;
@@ -40,6 +41,34 @@ import de.willuhn.jameica.system.Platform;
 
 class TableShortcutFeatureTest
 {
+  @Test
+  void tablePartFocusesOnlyAnAvailableControl(@TempDir Path tempDir)
+      throws Exception
+  {
+    Config config = mock(Config.class);
+    when(config.getConfigDir()).thenReturn(tempDir.toString());
+    JVereinTablePart part;
+    try (MockedStatic<Application> application = Mockito
+        .mockStatic(Application.class))
+    {
+      application.when(Application::getConfig).thenReturn(config);
+      part = Mockito.mock(JVereinTablePart.class, Mockito.CALLS_REAL_METHODS);
+    }
+    Control control = mock(Control.class);
+    when(control.setFocus()).thenReturn(true);
+    assertFalse(part.focus());
+
+    Field field = JVereinTablePart.class.getDeclaredField("tableControl");
+    field.setAccessible(true);
+    field.set(part, control);
+    assertTrue(part.focus());
+    verify(control).setFocus();
+
+    when(control.isDisposed()).thenReturn(true);
+    assertFalse(part.focus());
+    verify(control, Mockito.times(1)).setFocus();
+  }
+
   @Test
   void deleteMenuItemDeclaresTableFocusScope()
   {
