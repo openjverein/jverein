@@ -183,6 +183,9 @@ public class VorlageUtil
         case AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME:
         case AUSWERTUNG_MITGLIEDER_STATISTIK_TITEL:
         case AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_TITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL:
           map = ((AuswertungControl) obj).getMap(map);
           break;
         case AUSWERTUNG_MITGLIED_DATEINAME:
@@ -778,6 +781,9 @@ public class VorlageUtil
         case AUSWERTUNG_JAHRGANGS_STATISTIK_DATEINAME:
         case AUSWERTUNG_JAHRGANGS_STATISTIK_TITEL:
         case AUSWERTUNG_JAHRGANGS_STATISTIK_SUBTITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_TITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL:
           set.add(Filter.JUBELJAHR);
           map = new FilterMap().getDummyMap(set, map);
           break;

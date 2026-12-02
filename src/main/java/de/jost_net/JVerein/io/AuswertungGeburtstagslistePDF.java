@@ -16,7 +16,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.Month;
-import java.time.Year;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -24,6 +23,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.DocumentException;
@@ -35,7 +35,12 @@ import com.itextpdf.text.pdf.PdfPTable;
 
 import de.jost_net.JVerein.gui.view.MitgliedListeView;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
+import de.jost_net.JVerein.keys.Filter;
+import de.jost_net.JVerein.keys.Jubeljahr;
+import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.util.VorlageUtil;
+import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 
 public class AuswertungGeburtstagslistePDF
@@ -54,7 +59,25 @@ public class AuswertungGeburtstagslistePDF
   @Override
   public String getTitle(Object object)
   {
-    return "Geburtstagsliste " + Year.now().getValue();
+    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_TITEL, object);
+  }
+
+  @Override
+  public String getSubtitle(Object object)
+  {
+    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL, object);
+  }
+
+  @Override
+  public String getDateiname(Object object)
+  {
+    return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME, object) + ".pdf";
+  }
+
+  @Override
+  public Filter[] getAusgabeParameter(Object object)
+  {
+    return new Filter[] { Filter.JUBELJAHR };
   }
 
   @Override
@@ -83,13 +106,21 @@ public class AuswertungGeburtstagslistePDF
   @Override
   public void doExport(Object[] objects, IOFormat format, File file,
       ExportLayoutParam params, ProgressMonitor monitor)
-      throws DocumentException, IOException
+      throws DocumentException, IOException, ApplicationException
   {
-    int jahr = Year.now().getValue();
+    @SuppressWarnings("unchecked")
+    Map<Filter, Object> filter = (Map<Filter, Object>) objects[0];
+    Jubeljahr auswertungsjahr = (Jubeljahr) filter.get(Filter.JUBELJAHR);
+    if (auswertungsjahr == null)
+    {
+      throw new ApplicationException("Auswertungsjahr ist leer");
+    }
+    int jahr = auswertungsjahr.getKey();
+    int mitgliederIndex = objects.length > 4 ? objects.length - 1 : 0;
     List<Geburtstag> geburtstage = new ArrayList<>();
     int ohneGeburtsdatum = 0;
     Calendar kalender = Calendar.getInstance();
-    for (Object object : (List<?>) objects[0])
+    for (Object object : (List<?>) objects[mitgliederIndex])
     {
       Mitglied mitglied = (Mitglied) object;
       Date geburtsdatum = mitglied.getGeburtsdatum();

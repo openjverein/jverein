@@ -19,6 +19,7 @@ package de.jost_net.JVerein.gui.dialogs;
 import java.io.File;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 
 import org.eclipse.swt.SWT;
@@ -203,6 +204,10 @@ public class ExportDialog extends AbstractDialog<Object>
         // verwendet werden
         dateinameObject = d.getData();
         // Ausgabeparameter überschreiben die Mitgliederliste objects[0]!
+        // Für Reports, die beiden Eingaben benötigen, hängen wir die ursprüngliche
+        // Mitgliederliste als letztes Element an.
+        objects = Arrays.copyOf(objects, objects.length + 1);
+        objects[objects.length - 1] = objects[0];
         objects[0] = ((AuswertungControl) dateinameObject).getFilter();
       }
 
