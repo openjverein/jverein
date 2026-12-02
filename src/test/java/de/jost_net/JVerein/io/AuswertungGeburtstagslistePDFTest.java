@@ -35,6 +35,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -271,6 +273,38 @@ class AuswertungGeburtstagslistePDFTest
       }
       assertTrue(content.toString().contains("1 0 0 rg"));
       assertTrue(content.toString().contains("0 0 1 rg"));
+    }
+    finally
+    {
+      reader.close();
+    }
+  }
+
+  @Test
+  void monthHeadersSpanAllThreeColumns() throws Exception
+  {
+    export(List.of(member("1984-03-25", "Gerd", "Müller")), TEST_YEAR);
+    PdfReader reader = new PdfReader(Files.readAllBytes(
+        directory.resolve("geburtstage.pdf")));
+    try
+    {
+      Pattern headerBackground = Pattern.compile(
+          "1 0 0 rg\\s+([-\\d.]+) ([-\\d.]+) ([-\\d.]+) ([-\\d.]+) re\\s+f");
+      int headers = 0;
+      for (int page = 1; page <= reader.getNumberOfPages(); page++)
+      {
+        String content = new String(reader.getPageContent(page),
+            StandardCharsets.ISO_8859_1);
+        Matcher matcher = headerBackground.matcher(content);
+        while (matcher.find())
+        {
+          headers++;
+          assertEquals(30f, Float.parseFloat(matcher.group(1)), 0.1f);
+          assertEquals(reader.getPageSize(page).getWidth() - 60f,
+              Float.parseFloat(matcher.group(3)), 0.1f);
+        }
+      }
+      assertEquals(12, headers);
     }
     finally
     {
