@@ -33,20 +33,12 @@ import de.willuhn.jameica.gui.util.ColumnLayout;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 
-public class AbrechnungslaufListeView extends AbstractView implements MainTableView
+public class AbrechnungslaufListeView extends AbstractView
 {
-  private JVereinTablePart mainTable;
-
-  @Override
-  public JVereinTablePart getMainTable()
-  {
-    return mainTable;
-  }
 
   @Override
   public void bind() throws Exception
   {
-    mainTable = null;
     GUI.getView().setTitle("Abrechnungsläufe");
 
     AbrechnungslaufControl control = new AbrechnungslaufControl(this);
@@ -77,13 +69,14 @@ public class AbrechnungslaufListeView extends AbstractView implements MainTableV
     zurueck.setToolTipText("Datumsbereich zurück");
     vor.setToolTipText("Datumsbereich vowärts");
 
-    mainTable = control.getTablePart();
+    JVereinTablePart mainTable = control.getTablePart();
     mainTable.paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.ABRECHNUNGSLAUF));
     buttons.addButton(new NewButton(new AbrechnungAction()));
     buttons.paint(this.getParent());
+    mainTable.setFirstInTabOrder();
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));

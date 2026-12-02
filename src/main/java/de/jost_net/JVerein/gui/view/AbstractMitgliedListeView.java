@@ -39,23 +39,13 @@ import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.util.ApplicationException;
 
 public abstract class AbstractMitgliedListeView extends AbstractView
-    implements MainTableView
 {
 
   final MitgliedControl control = new MitgliedControl(this);
 
-  private JVereinTablePart mainTable;
-
-  @Override
-  public JVereinTablePart getMainTable()
-  {
-    return mainTable;
-  }
-
   @Override
   public void bind() throws Exception
   {
-    mainTable = null;
     control.setMitgliedAuswahl(getMitgliedAuswahl());
 
     GUI.getView().setTitle(getTitle());
@@ -82,6 +72,7 @@ public abstract class AbstractMitgliedListeView extends AbstractView
     }
 
     getFilter();
+    JVereinTablePart mainTable = null;
     if (anzahlbeitragsgruppe > 0)
     {
       mainTable = control.getTablePart(getDetailAction());
@@ -97,6 +88,10 @@ public abstract class AbstractMitgliedListeView extends AbstractView
       buttons.addButton(new NewButton(getDetailAction()));
     }
     buttons.paint(this.getParent());
+    if (mainTable != null)
+    {
+      mainTable.setFirstInTabOrder();
+    }
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));

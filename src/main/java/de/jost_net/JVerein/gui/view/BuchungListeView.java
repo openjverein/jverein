@@ -46,20 +46,12 @@ import de.willuhn.jameica.gui.util.ColumnLayout;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 import de.willuhn.jameica.gui.util.TabGroup;
 
-public class BuchungListeView extends AbstractView implements MainTableView
+public class BuchungListeView extends AbstractView
 {
-  private JVereinTablePart mainTable;
-
-  @Override
-  public JVereinTablePart getMainTable()
-  {
-    return mainTable;
-  }
-
+  
   @Override
   public void bind() throws Exception
   {
-    mainTable = null;
     GUI.getView().setTitle("Buchungen");
 
     final BuchungsControl control = new BuchungsControl(this,
@@ -135,7 +127,7 @@ public class BuchungListeView extends AbstractView implements MainTableView
     left2.addLabelPair("Saldo:", headerControl.getAktJahrSaldoInput());
     right2.addLabelPair("Saldo:", headerControl.getVorJahrSaldoInput());
 
-    mainTable = control.getTablePart();
+    JVereinTablePart mainTable = control.getTablePart();
     mainTable.paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
@@ -151,6 +143,7 @@ public class BuchungListeView extends AbstractView implements MainTableView
     buttons.addButton(new ExportButton(DokumentationUtil.BUCHUNGEN, control));
     buttons.addButton(new NewButton(new BuchungNeuAction(control, null)));
     buttons.paint(this.getParent());
+    mainTable.setFirstInTabOrder();
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));
