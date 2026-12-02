@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.rmi.RemoteException;
@@ -44,6 +45,9 @@ import org.mockito.MockedStatic;
 import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.parser.PdfTextExtractor;
+import com.itextpdf.text.pdf.parser.SimpleTextExtractionStrategy;
+import com.itextpdf.text.pdf.parser.TextRenderInfo;
+import com.itextpdf.text.pdf.parser.Vector;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -195,10 +199,131 @@ class AuswertungGeburtstagslistePDFTest
   }
 
   @Test
+  void laysOutBirthdaysDownEachColumnBeforeMovingRight() throws Exception
+  {
+    List<Mitglied> members = new ArrayList<>();
+    for (int day = 1; day <= 6; day++)
+    {
+      members.add(member(String.format("1984-03-%02d", day), "Person",
+          "Nummer" + day));
+    }
+    export(members, TEST_YEAR);
+
+    Map<String, Vector> positions = new HashMap<>();
+    PdfReader reader = new PdfReader(Files.readAllBytes(
+        directory.resolve("geburtstage.pdf")));
+    try
+    {
+      for (int page = 1; page <= reader.getNumberOfPages(); page++)
+      {
+        PdfTextExtractor.getTextFromPage(reader, page,
+            new SimpleTextExtractionStrategy()
+            {
+              @Override
+              public void renderText(TextRenderInfo info)
+              {
+                for (int day = 1; day <= 6; day++)
+                {
+                  String name = "Nummer" + day;
+                  if (info.getText().contains(name))
+                  {
+                    positions.put(name, info.getBaseline().getStartPoint());
+                  }
+                }
+                super.renderText(info);
+              }
+            });
+      }
+    }
+    finally
+    {
+      reader.close();
+    }
+
+    assertEquals(6, positions.size());
+    for (int column = 0; column < 3; column++)
+    {
+      Vector top = positions.get("Nummer" + (column * 2 + 1));
+      Vector bottom = positions.get("Nummer" + (column * 2 + 2));
+      assertEquals(top.get(Vector.I1), bottom.get(Vector.I1), 0.1f);
+      assertTrue(top.get(Vector.I2) > bottom.get(Vector.I2));
+      if (column > 0)
+      {
+        assertTrue(top.get(Vector.I1) > positions
+            .get("Nummer" + (column * 2 - 1)).get(Vector.I1));
+      }
+    }
+  }
+
+  @Test
+  void usesConfiguredTableColors() throws Exception
+  {
+    export(List.of(member("1984-03-25", "Gerd", "Müller")), TEST_YEAR);
+    PdfReader reader = new PdfReader(Files.readAllBytes(
+        directory.resolve("geburtstage.pdf")));
+    try
+    {
+      StringBuilder content = new StringBuilder();
+      for (int page = 1; page <= reader.getNumberOfPages(); page++)
+      {
+        content.append(new String(reader.getPageContent(page),
+            StandardCharsets.ISO_8859_1));
+      }
+      assertTrue(content.toString().contains("1 0 0 rg"));
+      assertTrue(content.toString().contains("0 0 1 rg"));
+    }
+    finally
+    {
+      reader.close();
+    }
+  }
+
+  @Test
+  void movesMonthToNextPageWhenItFitsThere() throws Exception
+  {
+    List<Mitglied> members = new ArrayList<>();
+    for (int i = 0; i < 120; i++)
+    {
+      members.add(member("1984-10-25", "Oktober", "Person" + i));
+    }
+    export(members, TEST_YEAR);
+
+    PdfReader reader = new PdfReader(Files.readAllBytes(
+        directory.resolve("geburtstage.pdf")));
+    try
+    {
+      int septemberPage = -1;
+      int octoberPage = -1;
+      int pagesWithOctoberMembers = 0;
+      for (int page = 1; page <= reader.getNumberOfPages(); page++)
+      {
+        String text = PdfTextExtractor.getTextFromPage(reader, page);
+        if (text.contains("September"))
+        {
+          septemberPage = page;
+        }
+        if (text.contains("Oktober Person"))
+        {
+          pagesWithOctoberMembers++;
+          octoberPage = page;
+          assertTrue(text.contains("Oktober"));
+        }
+      }
+      assertTrue(septemberPage > 0);
+      assertEquals(1, pagesWithOctoberMembers);
+      assertTrue(octoberPage > septemberPage);
+    }
+    finally
+    {
+      reader.close();
+    }
+  }
+
+  @Test
   void preservesMembersAcrossPageBreaks() throws Exception
   {
     List<Mitglied> members = new ArrayList<>();
-    for (int i = 0; i < 150; i++)
+    for (int i = 0; i < 300; i++)
     {
       members.add(member("1984-03-25", "Mitglied", "Nummer" + i));
     }
@@ -208,6 +333,27 @@ class AuswertungGeburtstagslistePDFTest
     for (int i = 0; i < members.size(); i++)
     {
       assertTrue(text.contains("Nummer" + i));
+    }
+    PdfReader reader = new PdfReader(Files.readAllBytes(
+        directory.resolve("geburtstage.pdf")));
+    try
+    {
+      int pagesWithBirthdays = 0;
+      for (int page = 1; page <= reader.getNumberOfPages(); page++)
+      {
+        String pageText = PdfTextExtractor.getTextFromPage(reader, page);
+        if (pageText.contains("Mitglied Nummer"))
+        {
+          pagesWithBirthdays++;
+          assertTrue(pageText.contains("März"),
+              "Monatsüberschrift fehlt auf Seite " + page);
+        }
+      }
+      assertTrue(pagesWithBirthdays > 1);
+    }
+    finally
+    {
+      reader.close();
     }
   }
 
@@ -241,6 +387,8 @@ class AuswertungGeburtstagslistePDFTest
     params.setQuerformat(false);
     params.setFontHeader(Reporter.getFreeSans(12, BaseColor.BLACK));
     params.setFontNormal(Reporter.getFreeSans(10, BaseColor.BLACK));
+    params.setColorHeader(BaseColor.RED);
+    params.setColorTable(BaseColor.BLUE);
     params.setTitle(title);
     File file = directory.resolve("geburtstage.pdf").toFile();
     Object[] objects = members.toArray();

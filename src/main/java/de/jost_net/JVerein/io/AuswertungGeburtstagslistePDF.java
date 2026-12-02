@@ -25,13 +25,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.DocumentException;
+import com.itextpdf.text.Element;
 import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.Phrase;
-import com.itextpdf.text.Rectangle;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
 
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
@@ -168,20 +164,12 @@ public class AuswertungGeburtstagslistePDF
       {
         List<Geburtstag> monatsgeburtstage = geburtstage.stream()
             .filter(g -> g.monat() == monat.getValue()).toList();
-        PdfPTable tabelle = new PdfPTable(3);
-        tabelle.setWidthPercentage(100);
-        tabelle.setSpacingBefore(6);
-        tabelle.setKeepTogether(true);
-        tabelle.setSplitLate(false);
-        PdfPCell ueberschrift = new PdfPCell(new Phrase(
+        reporter.addHeaderColumn(
             monat.getDisplayName(TextStyle.FULL, Locale.GERMAN),
-            params.getFontHeader()));
-        ueberschrift.setColspan(3);
-        ueberschrift.setBorder(Rectangle.BOTTOM);
-        ueberschrift.setBorderColor(BaseColor.LIGHT_GRAY);
-        ueberschrift.setPaddingBottom(4);
-        tabelle.addCell(ueberschrift);
-        tabelle.setHeaderRows(1);
+            Element.ALIGN_LEFT, 1, params.getColorHeader(),
+            params.getFontHeader(), 3);
+        reporter.createHeader();
+        reporter.setTableKeepTogether(true);
         int zeilen = Math.max(1, (monatsgeburtstage.size() + 2) / 3);
         for (int zeile = 0; zeile < zeilen; zeile++)
         {
@@ -196,18 +184,11 @@ public class AuswertungGeburtstagslistePDF
                   geburtstag.tag(), geburtstag.monat(), geburtstag.jahr(),
                   geburtstag.name(), jahr - geburtstag.jahr());
             }
-            PdfPCell zelle = new PdfPCell(
-                new Phrase(text, params.getFontNormal()));
-            zelle.setBorder(Rectangle.NO_BORDER);
-            zelle.setPaddingTop(2);
-            zelle.setPaddingBottom(2);
-            zelle.setPaddingRight(8);
-            tabelle.addCell(zelle);
+            reporter.addColumn(text, Element.ALIGN_LEFT, params.getColorTable(),
+                false, params.getFontNormal(), 1);
           }
         }
-        Paragraph inhalt = new Paragraph();
-        inhalt.add(tabelle);
-        reporter.add(inhalt);
+        reporter.closeTable();
       }
       if (ohneGeburtsdatum > 0)
       {
