@@ -142,6 +142,11 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
     }
     Table table = (Table) ctx.control;
 
+    if (ctx.menu != null)
+    {
+      TableContextMenuShortcut.install(table);
+    }
+
     // Tooltip für unsichtbaren Spalteninhalt
     GC gc = new GC(table);
     final TableItem[] lastItem = { null };
