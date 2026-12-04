@@ -11,4 +11,9 @@ public class TestDBSupportH2Impl extends DBSupportH2v2Impl
   {
     return "jdbc:h2v2:mem:jverein_test;DB_CLOSE_DELAY=-1";
   }
+
+  public String getJdbcPassword()
+  {
+    return "jverein";
+  }
 }
