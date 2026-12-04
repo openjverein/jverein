@@ -17,6 +17,7 @@ import java.sql.Connection;
 
 import de.jost_net.JVerein.server.DDLTool.AbstractDDLUpdate;
 import de.jost_net.JVerein.server.DDLTool.Column;
+import de.jost_net.JVerein.server.DDLTool.Index;
 import de.jost_net.JVerein.server.DDLTool.Table;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -40,11 +41,15 @@ public class Update0523 extends AbstractDDLUpdate
     table.add(id);
     table.setPrimaryKey(id);
     // INTEGER wie in den anderen Tabellen, die auf abrechnungslauf verweisen
-    table.add(
-        new Column("abrechnungslauf", COLTYPE.INTEGER, 4, null, true, false));
+    Column abrechnungslauf = new Column("abrechnungslauf", COLTYPE.INTEGER, 4,
+        null, true, false);
+    table.add(abrechnungslauf);
     table.add(new Column("hibiscusid", COLTYPE.BIGINT, 4, null, true, false));
     execute(createTable(table));
 
+    Index idx = new Index("ixAbrechnungslaufAuftrag1", false);
+    idx.add(abrechnungslauf);
+    execute(idx.getCreateIndex("abrechnungslaufauftrag"));
     execute(createForeignKey("fkAbrechnungslaufAuftrag1",
         "abrechnungslaufauftrag", "abrechnungslauf", "abrechnungslauf", "id",
         "CASCADE", "CASCADE"));
