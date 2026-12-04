@@ -90,7 +90,7 @@ public abstract class AbstractMitgliedListeView extends AbstractView
     buttons.paint(this.getParent());
     if (mainTable != null)
     {
-      mainTable.setFirstInTabOrder();
+      mainTable.focusTable();
     }
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));

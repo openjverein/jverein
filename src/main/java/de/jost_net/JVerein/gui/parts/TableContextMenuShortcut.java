@@ -14,7 +14,7 @@ class TableContextMenuShortcut
 {
   static void install(Table table)
   {
-    // Jameica's return traversal listener runs before listeners added by features.
+    // SWT does not emit a Traverse event for Alt+Enter on every platform.
     Listener traverse = event -> {
       if (event.widget == table && table.isFocusControl()
           && event.detail == SWT.TRAVERSE_RETURN
@@ -23,7 +23,6 @@ class TableContextMenuShortcut
         event.type = SWT.None;
         event.detail = SWT.TRAVERSE_NONE;
         event.doit = true;
-        openMenu(table);
       }
     };
     Display display = table.getDisplay();

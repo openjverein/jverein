@@ -76,7 +76,7 @@ public class AbrechnungslaufListeView extends AbstractView
     buttons.addButton(new HelpButton(DokumentationUtil.ABRECHNUNGSLAUF));
     buttons.addButton(new NewButton(new AbrechnungAction()));
     buttons.paint(this.getParent());
-    mainTable.setFirstInTabOrder();
+    mainTable.focusTable();
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));

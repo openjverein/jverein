@@ -143,7 +143,7 @@ public class BuchungListeView extends AbstractView
     buttons.addButton(new ExportButton(DokumentationUtil.BUCHUNGEN, control));
     buttons.addButton(new NewButton(new BuchungNeuAction(control, null)));
     buttons.paint(this.getParent());
-    mainTable.setFirstInTabOrder();
+    mainTable.focusTable();
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));

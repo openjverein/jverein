@@ -17,8 +17,6 @@
 package de.jost_net.JVerein.gui.parts;
 
 import java.rmi.RemoteException;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -68,41 +66,14 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
 
   private Control tableControl;
 
-  public void setFirstInTabOrder()
+  public void focusTable()
   {
     if (tableControl == null || tableControl.isDisposed())
     {
       return;
     }
 
-    Composite tableContainer = tableControl.getParent();
-    Composite parent = tableContainer.getParent();
-    Control[] currentTabList = parent.getTabList();
-    List<Control> tabOrder = new ArrayList<>();
-    if (currentTabList != null)
-    {
-      tabOrder.addAll(Arrays.asList(currentTabList));
-    }
-
-    for (Control child : parent.getChildren())
-    {
-      if (!tabOrder.contains(child))
-      {
-        tabOrder.add(child);
-      }
-    }
-    int tableIndex = tabOrder.indexOf(tableContainer);
-    if (tableIndex < 0)
-    {
-      return;
-    }
-
-    if (tableIndex > 0)
-    {
-      tabOrder.remove(tableIndex);
-      tabOrder.add(0, tableContainer);
-    }
-    parent.setTabList(tabOrder.toArray(new Control[0]));
+    tableControl.setFocus();
   }
 
   private List<Column> allColumns = new LinkedList<Column>();

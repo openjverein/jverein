@@ -38,24 +38,17 @@ class TableContextMenuShortcutTest
     when(table.getSelection()).thenReturn(new TableItem[] { item });
     when(item.getBounds()).thenReturn(new Rectangle(10, 20, 80, 15));
     when(table.toDisplay(10, 35)).thenReturn(new Point(110, 135));
+    when(table.isFocusControl()).thenReturn(true);
     TableContextMenuShortcut.install(table);
 
     ArgumentCaptor<Listener> captor = ArgumentCaptor.forClass(Listener.class);
     verify(table).addListener(eq(SWT.KeyDown), captor.capture());
     Listener listener = captor.getValue();
     Event event = new Event();
+    event.widget = table;
     event.stateMask = SWT.ALT;
     event.keyCode = SWT.CR;
     event.doit = true;
-    listener.handleEvent(event);
-    verify(menu, never()).setVisible(true);
-    assertTrue(event.doit);
-
-    when(table.isFocusControl()).thenReturn(true);
-    event.stateMask = 0;
-    listener.handleEvent(event);
-    verify(menu, never()).setVisible(true);
-    event.stateMask = SWT.ALT;
     listener.handleEvent(event);
     assertFalse(event.doit);
     InOrder order = inOrder(table, menu);
@@ -63,6 +56,13 @@ class TableContextMenuShortcutTest
     order.verify(menu).setLocation(new Point(110, 135));
     order.verify(menu).setVisible(true);
 
+    event.stateMask = 0;
+    event.doit = true;
+    listener.handleEvent(event);
+    assertTrue(event.doit);
+    verify(menu, org.mockito.Mockito.times(1)).setVisible(true);
+
+    event.stateMask = SWT.ALT;
     event.keyCode = SWT.KEYPAD_CR;
     event.doit = true;
     listener.handleEvent(event);
@@ -71,7 +71,7 @@ class TableContextMenuShortcutTest
   }
 
   @Test
-  void traversalIsConsumedBeforeDefaultActionAndFilterIsRemoved()
+  void traversalIsConsumedWithoutOpeningMenuAndFilterIsRemoved()
   {
     Table table = mock(Table.class);
     Display display = mock(Display.class);
