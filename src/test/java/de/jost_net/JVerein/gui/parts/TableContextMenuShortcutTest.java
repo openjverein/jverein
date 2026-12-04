@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,7 +25,7 @@ import org.mockito.InOrder;
 class TableContextMenuShortcutTest
 {
   @Test
-  void keyDownOpensMenuForSelectedRowOnlyWithTableFocus()
+  void opensMenuOnlyForAltEnterWhenTableHasFocus()
   {
     Table table = mock(Table.class);
     Menu menu = mock(Menu.class);
@@ -33,7 +34,7 @@ class TableContextMenuShortcutTest
     when(table.getSelection()).thenReturn(new TableItem[] { item });
     when(item.getBounds()).thenReturn(new Rectangle(10, 20, 80, 15));
     when(table.toDisplay(10, 35)).thenReturn(new Point(110, 135));
-    when(table.isFocusControl()).thenReturn(true);
+    when(table.isFocusControl()).thenReturn(false);
     TableContextMenuShortcut.install(table);
 
     ArgumentCaptor<Listener> captor = ArgumentCaptor.forClass(Listener.class);
@@ -45,17 +46,22 @@ class TableContextMenuShortcutTest
     event.keyCode = SWT.CR;
     event.doit = true;
     listener.handleEvent(event);
+    assertTrue(event.doit);
+    verify(menu, never()).setVisible(true);
+
+    when(table.isFocusControl()).thenReturn(true);
+    event.stateMask = 0;
+    listener.handleEvent(event);
+    assertTrue(event.doit);
+    verify(menu, never()).setVisible(true);
+
+    event.stateMask = SWT.ALT;
+    listener.handleEvent(event);
     assertFalse(event.doit);
     InOrder order = inOrder(table, menu);
     order.verify(table).notifyListeners(eq(SWT.Selection), any(Event.class));
     order.verify(menu).setLocation(new Point(110, 135));
     order.verify(menu).setVisible(true);
-
-    event.stateMask = 0;
-    event.doit = true;
-    listener.handleEvent(event);
-    assertTrue(event.doit);
-    verify(menu, org.mockito.Mockito.times(1)).setVisible(true);
 
     event.stateMask = SWT.ALT;
     event.keyCode = SWT.KEYPAD_CR;

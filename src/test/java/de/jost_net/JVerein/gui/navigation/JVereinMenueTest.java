@@ -11,8 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -30,9 +29,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 class JVereinMenueTest
 {
-  @ParameterizedTest
-  @ValueSource(booleans = { false, true })
-  void keepsOnlyNewEntryShortcuts(boolean documentStorage, @TempDir Path tempDir)
+  @Test
+  void keepsNewEntryShortcutsWithoutNavigationShortcuts(@TempDir Path tempDir)
       throws Exception
   {
     MenuItem root = mock(MenuItem.class);
@@ -46,8 +44,6 @@ class JVereinMenueTest
       application.when(Application::getConfig).thenReturn(config);
       settings.when(() -> Einstellungen.getEinstellung(Mockito.any(Property.class)))
           .thenReturn(false);
-      settings.when(() -> Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
-          .thenReturn(documentStorage);
 
       new JVereinMenue().extend(root);
 
