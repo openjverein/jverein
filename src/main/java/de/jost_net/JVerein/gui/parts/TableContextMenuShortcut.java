@@ -3,9 +3,7 @@ package de.jost_net.JVerein.gui.parts;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
-import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Event;
-import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableItem;
@@ -14,22 +12,6 @@ class TableContextMenuShortcut
 {
   static void install(Table table)
   {
-    // SWT does not emit a Traverse event for Alt+Enter on every platform.
-    Listener traverse = event -> {
-      if (event.widget == table && table.isFocusControl()
-          && event.detail == SWT.TRAVERSE_RETURN
-          && (event.stateMask & SWT.MODIFIER_MASK) == SWT.ALT)
-      {
-        event.type = SWT.None;
-        event.detail = SWT.TRAVERSE_NONE;
-        event.doit = true;
-      }
-    };
-    Display display = table.getDisplay();
-    display.addFilter(SWT.Traverse, traverse);
-    table.addListener(SWT.Dispose,
-        event -> display.removeFilter(SWT.Traverse, traverse));
-
     table.addListener(SWT.KeyDown, event -> {
       if (table.isFocusControl()
           && (event.stateMask & SWT.MODIFIER_MASK) == SWT.ALT
