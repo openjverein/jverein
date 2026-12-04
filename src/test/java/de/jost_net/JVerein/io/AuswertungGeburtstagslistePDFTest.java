@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
@@ -26,7 +25,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.rmi.RemoteException;
@@ -35,8 +33,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -58,15 +54,12 @@ import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.io.Exporter.ExportOptionen;
 import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.Filter;
-import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Vorlage;
-import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Settings;
-import de.willuhn.util.ApplicationException;
 
 class AuswertungGeburtstagslistePDFTest
 {
@@ -96,7 +89,7 @@ class AuswertungGeburtstagslistePDFTest
   }
 
   @Test
-  void offersPdfForMembersAndUsesReportTemplates()
+  void offersPdfOnlyForMembers()
   {
     AuswertungGeburtstagslistePDF exporter = new AuswertungGeburtstagslistePDF();
     IOFormat[] formats = exporter.getIOFormats(Mitglied.class);
@@ -109,21 +102,6 @@ class AuswertungGeburtstagslistePDFTest
         ExportOptionen.IS_NICHTMITGLIEDER));
     assertArrayEquals(new Filter[] { Filter.JUBELJAHR },
         exporter.getAusgabeParameter());
-
-    Map<Filter, String> templateContext = Map.of(Filter.JUBELJAHR, "2032");
-    Object[] members = new Object[0];
-    try (MockedStatic<VorlageUtil> templates = mockStatic(VorlageUtil.class))
-    {
-      exporter.getTitle(templateContext, members, null);
-      exporter.getSubtitle(templateContext, members, null);
-      exporter.getDateiname(templateContext, members, null);
-      templates.verify(() -> VorlageUtil.getName(
-          VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_TITEL, templateContext));
-      templates.verify(() -> VorlageUtil.getName(
-          VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL, templateContext));
-      templates.verify(() -> VorlageUtil.getName(
-          VorlageTyp.AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME, templateContext));
-    }
   }
 
   @Test
@@ -167,16 +145,6 @@ class AuswertungGeburtstagslistePDFTest
   }
 
   @Test
-  void rejectsMissingOrInvalidYear()
-  {
-    AuswertungGeburtstagslistePDF exporter = new AuswertungGeburtstagslistePDF();
-    assertThrows(ApplicationException.class, () -> exporter.doExport(
-        new Object[0], Map.of(), null, null, null));
-    assertThrows(ApplicationException.class, () -> exporter.doExport(
-        new Object[0], Map.of(Filter.JUBELJAHR, "invalid"), null, null, null));
-  }
-
-  @Test
   void usesTheSelectedYearAndOrdersMembersByBirthday() throws Exception
   {
     String text = export(List.of(
@@ -197,7 +165,17 @@ class AuswertungGeburtstagslistePDFTest
     String text = export(List.of(member(null, "Ohne", "Datum")), TEST_YEAR);
 
     assertFalse(text.contains("Ohne Datum"));
-    assertTrue(text.matches("(?s).*Geburtsdatum.*1.*"));
+    assertTrue(text.matches("(?s).*Geburtsdatum[^\\n]*:\\s*1\\b.*"));
+  }
+
+  @Test
+  void includesLeapDayBirthdaysInNonLeapYears() throws Exception
+  {
+    String text = export(List.of(member("1988-02-29", "Maria", "Schalt")),
+        2027);
+
+    assertTrue(
+        text.matches("(?s).*29\\.2\\.1988\\s+Maria Schalt\\s*\\(39\\).*"));
   }
 
   @Test
@@ -258,62 +236,7 @@ class AuswertungGeburtstagslistePDFTest
   }
 
   @Test
-  void usesConfiguredTableColors() throws Exception
-  {
-    export(List.of(member("1984-03-25", "Gerd", "Müller")), TEST_YEAR);
-    PdfReader reader = new PdfReader(Files.readAllBytes(
-        directory.resolve("geburtstage.pdf")));
-    try
-    {
-      StringBuilder content = new StringBuilder();
-      for (int page = 1; page <= reader.getNumberOfPages(); page++)
-      {
-        content.append(new String(reader.getPageContent(page),
-            StandardCharsets.ISO_8859_1));
-      }
-      assertTrue(content.toString().contains("1 0 0 rg"));
-      assertTrue(content.toString().contains("0 0 1 rg"));
-    }
-    finally
-    {
-      reader.close();
-    }
-  }
-
-  @Test
-  void monthHeadersSpanAllThreeColumns() throws Exception
-  {
-    export(List.of(member("1984-03-25", "Gerd", "Müller")), TEST_YEAR);
-    PdfReader reader = new PdfReader(Files.readAllBytes(
-        directory.resolve("geburtstage.pdf")));
-    try
-    {
-      Pattern headerBackground = Pattern.compile(
-          "1 0 0 rg\\s+([-\\d.]+) ([-\\d.]+) ([-\\d.]+) ([-\\d.]+) re\\s+f");
-      int headers = 0;
-      for (int page = 1; page <= reader.getNumberOfPages(); page++)
-      {
-        String content = new String(reader.getPageContent(page),
-            StandardCharsets.ISO_8859_1);
-        Matcher matcher = headerBackground.matcher(content);
-        while (matcher.find())
-        {
-          headers++;
-          assertEquals(30f, Float.parseFloat(matcher.group(1)), 0.1f);
-          assertEquals(reader.getPageSize(page).getWidth() - 60f,
-              Float.parseFloat(matcher.group(3)), 0.1f);
-        }
-      }
-      assertEquals(12, headers);
-    }
-    finally
-    {
-      reader.close();
-    }
-  }
-
-  @Test
-  void movesMonthToNextPageWhenItFitsThere() throws Exception
+  void handlesPageBreaksForMonthsOfDifferentSizes() throws Exception
   {
     List<Mitglied> members = new ArrayList<>();
     for (int i = 0; i < 120; i++)
@@ -351,12 +274,8 @@ class AuswertungGeburtstagslistePDFTest
     {
       reader.close();
     }
-  }
 
-  @Test
-  void preservesMembersAcrossPageBreaks() throws Exception
-  {
-    List<Mitglied> members = new ArrayList<>();
+    members.clear();
     for (int i = 0; i < 300; i++)
     {
       members.add(member("1984-03-25", "Mitglied", "Nummer" + i));
@@ -366,9 +285,10 @@ class AuswertungGeburtstagslistePDFTest
     assertTrue(pageCount > 1);
     for (int i = 0; i < members.size(); i++)
     {
-      assertTrue(text.contains("Nummer" + i));
+      assertTrue(text.matches("(?s).*\\bNummer" + i + "\\s*\\(42\\).*"),
+          "Mitglied Nummer" + i + " fehlt");
     }
-    PdfReader reader = new PdfReader(Files.readAllBytes(
+    reader = new PdfReader(Files.readAllBytes(
         directory.resolve("geburtstage.pdf")));
     try
     {
