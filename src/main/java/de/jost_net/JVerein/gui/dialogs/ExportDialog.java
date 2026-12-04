@@ -176,6 +176,13 @@ public class ExportDialog extends AbstractDialog<Object>
       // Filter für Vorlagen
       Map<Filter, String> filterMap = null;
 
+      // Wenn FilterControl gesetzt ist, dann Map übernehmen
+      if (control != null)
+      {
+        filterAusgabeMap = control.getFilterText(false);
+        filterMap = control.getFilterText(true);
+      }
+
       // Die Ausgabe hat eigene Parameter und nutzt nicht die gefilterte
       // Mitgliederliste. Es wird ein eigener AusgabeControl erzeugt mit den
       // Ausgabeparametern als Filterliste
@@ -185,25 +192,31 @@ public class ExportDialog extends AbstractDialog<Object>
             AuswertungExportDialog.POSITION_CENTER,
             exporter.getAusgabeParameter());
 
-        filterMap = d.open();
-        if (filterMap == null)
+        Map<Filter, String> ausgabeMap = d.open();
+        if (ausgabeMap == null)
         {
           throw new OperationCanceledException();
         }
-        // filterAusgabeMap Wird für Filterbestimmung gebraucht, hier ist kein
-        // Filterparameter Ausgabe möglich
-        filterAusgabeMap = filterMap;
-        if ((exporter.getExportDialogOptions()
-            & AbstractPartExportDialog.OPTION_FILTER_PARAMS) != 0)
+
+        if (control == null)
         {
-          throw new RuntimeException(
-              "Anzeige der Filterparameter bei Verwendung von Auswertungs Filtern nicht möglich!");
+          filterMap = ausgabeMap;
+          filterAusgabeMap = ausgabeMap;
+        }
+        else
+        {
+          // Die Ausgabe Map wird zu FilterMap hinzugefügt
+          filterMap.putAll(ausgabeMap);
+          filterAusgabeMap.putAll(ausgabeMap);
         }
       }
-      else if (control != null)
+
+      // filterAusgabeMap wird für die Ausgabe der Filter Parameter gebraucht
+      if (filterAusgabeMap == null & (exporter.getExportDialogOptions()
+          & AbstractPartExportDialog.OPTION_FILTER_PARAMS) != 0)
       {
-        filterAusgabeMap = control.getFilterText(false);
-        filterMap = control.getFilterText(true);
+        throw new RuntimeException(
+            "Anzeige der Filterparameter ohne Filter nicht möglich!");
       }
 
       ExportLayoutParam params;
