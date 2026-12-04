@@ -398,7 +398,7 @@ class AuswertungGeburtstagslistePDFTest
   {
     Mitglied member = mock(Mitglied.class);
     when(member.getGeburtsdatum())
-        .thenReturn(birthday == null ? null : Date.valueOf(birthday));
+        .thenReturn(birthday == null ? Einstellungen.NODATE : Date.valueOf(birthday));
     when(member.getPersonenart()).thenReturn("n");
     when(member.getVorname()).thenReturn(firstName);
     when(member.getName()).thenReturn(lastName);
