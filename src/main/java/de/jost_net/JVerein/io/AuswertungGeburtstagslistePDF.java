@@ -29,6 +29,7 @@ import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Element;
 import com.itextpdf.text.Paragraph;
 
+import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.Filter;
@@ -144,7 +145,7 @@ public class AuswertungGeburtstagslistePDF
     {
       Mitglied mitglied = (Mitglied) object;
       Date geburtsdatum = mitglied.getGeburtsdatum();
-      if (geburtsdatum == null)
+      if (geburtsdatum == Einstellungen.NODATE)
       {
         ohneGeburtsdatum++;
         continue;
