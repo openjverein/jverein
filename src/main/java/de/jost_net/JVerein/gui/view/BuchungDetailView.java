@@ -68,7 +68,7 @@ public class BuchungDetailView extends AbstractDetailView
 
     if (splitbuchung == null && control.getBuchung().getSplitId() != null)
     {
-      buttons.addButton("Splitbuchun anzeigen",
+      buttons.addButton("Splitbuchung anzeigen",
           new EditAction(SplitbuchungDetailView.class),
           new SplitBuchung(control.getBuchung()), false, "edit-copy.png");
     }
