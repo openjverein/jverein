@@ -26,6 +26,7 @@ import java.text.ParseException;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Map;
 
 import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.io.MailSender.IMAPCopyData;
@@ -33,11 +34,13 @@ import de.jost_net.JVerein.keys.AbstractInputAuswahl;
 import de.jost_net.JVerein.keys.Altermodel;
 import de.jost_net.JVerein.keys.ArbeitsstundenModel;
 import de.jost_net.JVerein.keys.Beitragsmodel;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Einstellung;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.server.EinstellungImpl;
+import de.jost_net.JVerein.server.FilterDBObject;
 import de.jost_net.JVerein.server.Util;
 import de.jost_net.JVerein.util.JVBigDecimalFormat;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -50,6 +53,7 @@ import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import de.willuhn.util.ClassFinder;
 
 /**
  * Diese Klasse speichert einige Einstellungen für dieses Plugin.
@@ -789,6 +793,46 @@ public class Einstellungen
     {
       throw new RemoteException("error while getting database service", e);
     }
+  }
+
+  private static final Map<Class<? extends DBObject>, FilterDBObject<? extends DBObject>> FILTER_OBJECTS = new HashMap<>();
+
+  public static void registerFilterObjects()
+  {
+    try
+    {
+      ClassFinder finder = Application.getClassLoader().getClassFinder();
+      @SuppressWarnings("unchecked")
+      Class<? extends DBObject>[] classes = finder
+          .findImplementors(FilterDBObject.class);
+
+      for (Class<? extends DBObject> clazz : classes)
+      {
+        FilterDBObject<?> obj = (FilterDBObject<?>) getDBService()
+            .createObject(clazz, null);
+
+        FILTER_OBJECTS.put(obj.getType(), obj);
+      }
+    }
+    catch (Exception e)
+    {
+      Logger.error("Fehler bei Registrierung der Filterobjekte", e);
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  public static <T extends DBObject> DBIterator<T> getList(Class<T> type,
+      Map<Filter, Object> filter) throws RemoteException, ApplicationException
+  {
+    FilterDBObject<T> obj = (FilterDBObject<T>) FILTER_OBJECTS.get(type);
+
+    if (obj == null)
+    {
+      throw new ApplicationException(
+          "Keine Filterimplementierung für " + type.getName());
+    }
+
+    return obj.getList(filter);
   }
 
   /**
