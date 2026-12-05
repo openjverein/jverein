@@ -19,8 +19,10 @@ package de.jost_net.JVerein.gui.menu;
 import de.jost_net.JVerein.gui.action.BelegEntfernenAction;
 import de.jost_net.JVerein.gui.action.DokumentShowAction;
 import de.jost_net.JVerein.gui.action.EditAction;
+import de.jost_net.JVerein.gui.action.ExportAction;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.BelegDetailView;
+import de.jost_net.JVerein.gui.view.DokumentationUtil;
 import de.jost_net.JVerein.rmi.AbstractBelegDBObject;
 import de.willuhn.jameica.gui.parts.CheckedContextMenuItem;
 import de.willuhn.jameica.gui.parts.CheckedSingleContextMenuItem;
@@ -40,12 +42,14 @@ public class BelegMenu extends ContextMenu
         new EditAction(BelegDetailView.class, part), "text-x-generic.png"));
     addItem(new CheckedSingleContextMenuItem("Anzeigen",
         new DokumentShowAction(), "eye.png"));
-    addItem(ContextMenuItem.SEPARATOR);
     if (belegContext != null)
     {
       addItem(new CheckedContextMenuItem("Beleg Entfernen",
           new BelegEntfernenAction(belegContext), "user-trash-full.png"));
     }
     addItem(new DeleteMenueItem());
+    addItem(ContextMenuItem.SEPARATOR);
+    addItem(new CheckedContextMenuItem("Export",
+        new ExportAction(DokumentationUtil.BELEG), "document-save.png"));
   }
 }
