@@ -19,6 +19,7 @@ package de.jost_net.JVerein.gui.view;
 import de.jost_net.JVerein.gui.action.StartViewAction;
 import de.jost_net.JVerein.gui.control.SpendenbescheinigungControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
+import de.jost_net.JVerein.gui.parts.ExportButton;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.Filter;
@@ -38,8 +39,7 @@ public class SpendenbescheinigungListeView extends AbstractView
   {
     GUI.getView().setTitle("Spendenbescheinigungen");
 
-    SpendenbescheinigungControl control = new SpendenbescheinigungControl(
-        this);
+    SpendenbescheinigungControl control = new SpendenbescheinigungControl(this);
     control.init("spendenliste.");
 
     LabelGroup group = new LabelGroup(getParent(), "Filter");
@@ -85,6 +85,8 @@ public class SpendenbescheinigungListeView extends AbstractView
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.SPENDENBESCHEINIGUNG));
+    buttons.addButton(
+        new ExportButton(DokumentationUtil.SPENDENBESCHEINIGUNG, control));
     buttons.addButton("Neu (automatisch)",
         new StartViewAction(SpendenbescheinigungAutoNeuView.class), null, false,
         "document-new.png");

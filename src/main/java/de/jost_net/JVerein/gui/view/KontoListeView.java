@@ -20,6 +20,7 @@ import de.jost_net.JVerein.gui.action.HibiscusKontenImportAction;
 import de.jost_net.JVerein.gui.action.NewAction;
 import de.jost_net.JVerein.gui.control.KontoControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
+import de.jost_net.JVerein.gui.parts.ExportButton;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.NewButton;
 import de.jost_net.JVerein.keys.Filter;
@@ -65,6 +66,7 @@ public class KontoListeView extends AbstractView
     buttons.addButton(new HelpButton(DokumentationUtil.KONTEN));
     buttons.addButton("Hibiscus-Konten-Import",
         new HibiscusKontenImportAction(control), null, false, "walking.png");
+    buttons.addButton(new ExportButton(DokumentationUtil.KONTEN, control));
     buttons.addButton(
         new NewButton(new NewAction(KontoDetailView.class, Konto.class)));
     buttons.paint(this.getParent());
