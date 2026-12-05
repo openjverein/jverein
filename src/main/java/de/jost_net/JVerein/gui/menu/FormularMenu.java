@@ -41,7 +41,7 @@ public class FormularMenu extends ContextMenu
     addItem(new CheckedSingleContextMenuItem("Bearbeiten",
         new EditAction(FormularDetailView.class, part), "text-x-generic.png"));
     addItem(new CheckedSingleContextMenuItem("Anzeigen",
-        new FormularAnzeigeAction(), "edit-copy.png"));
+        new FormularAnzeigeAction(), "eye.png"));
     addItem(new CheckedSingleContextMenuItem("Duplizieren",
         new FormularDuplizierenAction(control), "edit-copy.png"));
     addItem(new DeleteMenueItem());
