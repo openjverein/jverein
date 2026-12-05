@@ -53,7 +53,8 @@ public class AuswertungMitgliedPDF extends AuswertungMitgliedAbstractPDF
     try
     {
       String mitgliedstyp = "";
-      if (objects.length > 0 && objects[0] instanceof Mitglied m)
+      if (filterMap != null && objects.length > 0
+          && objects[0] instanceof Mitglied m)
       {
         // wenn es den Mitgliedstyp-Filter nicht gibt, und in der Liste
         // Nicht-Mitglieder sind, ist es die ungefilterte Nicht-Mitglied Liste.

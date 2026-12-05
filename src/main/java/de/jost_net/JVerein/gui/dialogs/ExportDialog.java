@@ -381,6 +381,11 @@ public class ExportDialog extends AbstractDialog<Object>
     {
       return ExportOptionen.IS_NICHTMITGLIEDER;
     }
+
+    if (control == null)
+    {
+      return ExportOptionen.IS_SELECTION;
+    }
     return null;
   }
 
