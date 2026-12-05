@@ -60,6 +60,8 @@ public class DokumentationUtil
 
   public static final String MITGLIEDIMPORT = MITGLIEDER + "import";
 
+  public static final String MITGLIEDEXPORT = MITGLIEDER + "export";
+
   public static final String MITGLIEDSKONTO_AUSWAHL = MITGLIEDER
       + "mitgliedskonto#mitgliedskontozuordnen";
 
