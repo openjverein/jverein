@@ -46,7 +46,8 @@ public interface Exporter extends IO
   public enum ExportOptionen
   {
     IS_ANLAGENKONTO,
-    IS_NICHTMITGLIEDER
+    IS_NICHTMITGLIEDER,
+    IS_SELECTION
   }
 
   default IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen bereich)
