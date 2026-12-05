@@ -70,6 +70,8 @@ public abstract class FilterControl extends AbstractListeControl
 
   public final static String ALLE = "Alle";
 
+  public final static String KEIN_FELD = "Kein Feld ausgewählt";
+
   public final static String OHNE_STEUER = "Ohne Steuer";
 
   public final static String OHNE_PROJEKT = "Ohne Projekt";
@@ -244,7 +246,8 @@ public abstract class FilterControl extends AbstractListeControl
         text = value.toString();
       }
 
-      if (alle || (!text.isBlank() && !text.equals(ALLE)))
+      if (alle
+          || (!text.isBlank() && !text.equals(ALLE) && !text.equals(KEIN_FELD)))
       {
         map.put(filter, text);
 
@@ -713,7 +716,7 @@ public abstract class FilterControl extends AbstractListeControl
     String string = "";
     if (selected == 0)
     {
-      string = "Kein Feld ausgewählt";
+      string = KEIN_FELD;
     }
     else if (selected == 1)
     {
