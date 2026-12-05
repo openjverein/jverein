@@ -23,16 +23,24 @@ import java.util.Date;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
+import de.jost_net.JVerein.io.AbrechnungslaufAuftragUtil;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
+import de.jost_net.JVerein.rmi.AbrechnungslaufAuftrag;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.ZusatzbetragAbrechnungslauf;
+import de.jost_net.JVerein.util.Datum;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.datasource.rmi.ResultSetExtractor;
+import de.willuhn.jameica.gui.dialogs.YesNoDialog;
+import de.willuhn.jameica.hbci.rmi.SepaSammelLastschrift;
+import de.willuhn.jameica.system.Application;
+import de.willuhn.jameica.system.OperationCanceledException;
+import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 /**
@@ -49,8 +57,23 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
     {
       throw new ApplicationException("Kein Abrechnungslauf ausgewählt");
     }
-    Abrechnungslauf abrl = (Abrechnungslauf) object[0];
+    return getText((Abrechnungslauf) object[0], null);
+  }
 
+  /**
+   * Prüft, ob der Abrechnungslauf gelöscht werden kann, und liefert den Text
+   * der Löschabfrage.
+   * 
+   * @param abrl
+   *          der Abrechnungslauf
+   * @param geloeschterAuftrag
+   *          der Auftrag des Abrechnungslaufs, den Hibiscus gerade selbst
+   *          löscht, sonst null
+   */
+  private String getText(Abrechnungslauf abrl,
+      SepaSammelLastschrift geloeschterAuftrag)
+      throws RemoteException, ApplicationException
+  {
     // Prüfen ob der Abrechnungslauf abgeschlossen ist
     if (abrl.getAbgeschlossen())
     {
@@ -142,33 +165,166 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
           }
         });
 
+    String hinweis = getAuftragHinweis(abrl, geloeschterAuftrag);
+    // Löscht Hibiscus gerade den Auftrag, geht es darum, ob der
+    // Abrechnungslauf zusätzlich gelöscht wird
+    String auch = geloeschterAuftrag == null ? "" : "auch ";
     if (!spendenbescheinigung && !rechnung)
     {
-      return "Wollen Sie diesen Abrechnungslauf wirklich löschen?";
+      if (geloeschterAuftrag != null)
+      {
+        return hinweis + "Abrechnungslauf auch löschen?";
+      }
+      return hinweis + "Wollen Sie diesen Abrechnungslauf wirklich löschen?";
     }
     else if (!spendenbescheinigung && rechnung)
     {
-      return "Der Abrechnungslauf enthält Sollbuchungen denen eine "
+      return hinweis + "Der Abrechnungslauf enthält Sollbuchungen denen eine "
           + "Rechnung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf und Rechnungen löschen?";
+          + "Abrechnungslauf und Rechnungen " + auch + "löschen?";
     }
     else if (spendenbescheinigung && !rechnung)
     {
-      return "Der Abrechnungslauf enthält Buchungen denen eine "
+      return hinweis + "Der Abrechnungslauf enthält Buchungen denen eine "
           + "Spendenbescheinigung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf und Spendenbescheinigungen löschen?";
+          + "Abrechnungslauf und Spendenbescheinigungen " + auch
+          + "löschen?";
     }
     else if (spendenbescheinigung && rechnung)
     {
-      return "Der Abrechnungslauf enthält Buchungen denen eine "
+      return hinweis + "Der Abrechnungslauf enthält Buchungen denen eine "
           + "Spendenbescheinigung zugeordnet ist\n"
           + "und Sollbuchungen denen eine Rechnung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf, Spendenbescheinigungen und Rechnungen löschen?";
+          + "Abrechnungslauf, Spendenbescheinigungen und Rechnungen " + auch
+          + "löschen?";
     }
     return "";
+  }
+
+  /**
+   * Liefert den Hinweis der Löschabfrage zu den Aufträgen, die für den
+   * Abrechnungslauf in Hibiscus angelegt wurden.
+   */
+  private String getAuftragHinweis(Abrechnungslauf abrl,
+      SepaSammelLastschrift geloeschterAuftrag) throws RemoteException
+  {
+    boolean offen = false;
+    boolean gesendet = false;
+    boolean fehlt = false;
+    for (AbrechnungslaufAuftrag verknuepfung : AbrechnungslaufAuftragUtil
+        .getVerknuepfungen(abrl))
+    {
+      if (isAuftrag(verknuepfung, geloeschterAuftrag))
+      {
+        continue;
+      }
+      SepaSammelLastschrift auftrag = AbrechnungslaufAuftragUtil
+          .getAuftrag(verknuepfung);
+      if (auftrag == null)
+      {
+        fehlt = true;
+      }
+      else if (auftrag.ausgefuehrt())
+      {
+        gesendet = true;
+      }
+      else
+      {
+        offen = true;
+      }
+    }
+
+    String hinweis = "";
+    if (gesendet)
+    {
+      hinweis += "Hibiscus hat die Lastschriften dieses Abrechnungslaufs "
+          + "schon an die Bank gesendet.\n"
+          + "Nach dem Löschen können dieselben Posten erneut abgerechnet "
+          + "und ein zweites Mal eingezogen werden.\n\n";
+    }
+    if (fehlt)
+    {
+      hinweis += "Der Auftrag zu diesem Abrechnungslauf existiert in "
+          + "Hibiscus nicht mehr.\n"
+          + "Wurde er vorher an die Bank gesendet, können dieselben Posten "
+          + "nach dem Löschen erneut abgerechnet und ein zweites Mal "
+          + "eingezogen werden.\n\n";
+    }
+    if (offen)
+    {
+      hinweis += "Der noch nicht gesendete Auftrag in Hibiscus wird "
+          + "mitgelöscht.\n\n";
+    }
+    return hinweis;
+  }
+
+  private boolean isAuftrag(AbrechnungslaufAuftrag verknuepfung,
+      SepaSammelLastschrift auftrag) throws RemoteException
+  {
+    return auftrag != null
+        && auftrag.getID().equals(verknuepfung.getHibiscusId());
+  }
+
+  /**
+   * Fragt, ob der Abrechnungslauf gelöscht werden soll, weil Hibiscus gerade
+   * einen noch nicht gesendeten Auftrag des Abrechnungslaufs löscht, und löscht
+   * ihn dann. Das Löschen des Auftrags lässt sich hier nicht mehr verhindern.
+   * 
+   * @param abrl
+   *          der Abrechnungslauf
+   * @param geloeschterAuftrag
+   *          der Auftrag, den Hibiscus gerade löscht
+   */
+  public void handleAuftragGeloescht(Abrechnungslauf abrl,
+      SepaSammelLastschrift geloeschterAuftrag)
+  {
+    String lauf = "";
+    try
+    {
+      lauf = "Abrechnungslauf " + abrl.getNr() + " vom "
+          + Datum.formatDate(abrl.getDatum());
+
+      YesNoDialog d = new YesNoDialog(YesNoDialog.POSITION_CENTER);
+      d.setTitle("Abrechnungslauf löschen");
+      d.setText("Der Auftrag wurde für den " + lauf + " angelegt.\n"
+          + "Bleibt der Abrechnungslauf bestehen, gelten seine Posten als "
+          + "abgerechnet, werden aber nicht eingezogen.\n\n"
+          + getText(abrl, geloeschterAuftrag));
+      if ((Boolean) d.open())
+      {
+        loeschen(abrl, geloeschterAuftrag);
+      }
+    }
+    catch (OperationCanceledException e)
+    {
+      // Dialog geschlossen, der Abrechnungslauf bleibt bestehen
+    }
+    catch (Exception e)
+    {
+      // Eine Meldung in der Statusleiste würde Hibiscus gleich überschreiben
+      String fehler = "Der " + lauf + " zum gelöschten Auftrag bleibt "
+          + "bestehen. Seine Posten gelten als abgerechnet, werden aber "
+          + "nicht eingezogen.";
+      if (e instanceof ApplicationException)
+      {
+        fehler += "\n" + e.getMessage();
+      }
+      else
+      {
+        Logger.error("Fehler beim Löschen des Abrechnungslaufs", e);
+      }
+      try
+      {
+        Application.getCallback().notifyUser(fehler);
+      }
+      catch (Exception e2)
+      {
+        Logger.error(fehler, e2);
+      }
+    }
   }
 
   @Override
@@ -179,13 +335,39 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
     {
       return;
     }
+    loeschen((Abrechnungslauf) object, null);
+  }
+
+  private void loeschen(Abrechnungslauf abrl,
+      SepaSammelLastschrift geloeschterAuftrag)
+      throws RemoteException, ApplicationException
+  {
+    // Zuerst die noch nicht gesendeten Aufträge in Hibiscus löschen. Scheitert
+    // danach das Löschen des Abrechnungslaufs, bleibt ein Abrechnungslauf,
+    // dessen Auftrag fehlt und vor dem die Löschabfrage warnt. Andersherum
+    // bliebe ein Auftrag ohne Abrechnungslauf, dessen Posten ein zweites Mal
+    // abgerechnet würden.
+    for (AbrechnungslaufAuftrag verknuepfung : AbrechnungslaufAuftragUtil
+        .getVerknuepfungen(abrl))
+    {
+      if (isAuftrag(verknuepfung, geloeschterAuftrag))
+      {
+        continue;
+      }
+      SepaSammelLastschrift auftrag = AbrechnungslaufAuftragUtil
+          .getAuftrag(verknuepfung);
+      if (auftrag != null && !auftrag.ausgefuehrt())
+      {
+        AbrechnungslaufAuftragUtil.loeschen(auftrag);
+      }
+    }
 
     try
     {
       DBTransaction.starten();
       DBIterator<Buchung> it = Einstellungen.getDBService()
           .createList(Buchung.class);
-      it.addFilter("abrechnungslauf = ?", new Object[] { object.getID() });
+      it.addFilter("abrechnungslauf = ?", new Object[] { abrl.getID() });
       while (it.hasNext())
       {
         Buchung bu = it.next();
@@ -204,7 +386,7 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
       DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
           .createList(Sollbuchung.class);
       sollbIt.addFilter(Sollbuchung.ABRECHNUNGSLAUF + " = ?",
-          new Object[] { object.getID() });
+          new Object[] { abrl.getID() });
       while (sollbIt.hasNext())
       {
         Sollbuchung sollb = sollbIt.next();
@@ -214,7 +396,7 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
       }
       it = Einstellungen.getDBService()
           .createList(ZusatzbetragAbrechnungslauf.class);
-      it.addFilter("abrechnungslauf = ?", object.getID());
+      it.addFilter("abrechnungslauf = ?", abrl.getID());
       while (it.hasNext())
       {
         ZusatzbetragAbrechnungslauf za = (ZusatzbetragAbrechnungslauf) it
@@ -234,13 +416,13 @@ public class AbrechnungslaufDeleteAction extends DeleteAction
         z.store();
       }
       it = Einstellungen.getDBService().createList(Lastschrift.class);
-      it.addFilter("abrechnungslauf = ?", object.getID());
+      it.addFilter("abrechnungslauf = ?", abrl.getID());
       while (it.hasNext())
       {
         Lastschrift la = (Lastschrift) it.next();
         la.delete();
       }
-      object.delete();
+      abrl.delete();
       DBTransaction.commit();
     }
     catch (Exception e)
