@@ -66,6 +66,16 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
 
   private Control tableControl;
 
+  public void focusTable()
+  {
+    if (tableControl == null || tableControl.isDisposed())
+    {
+      return;
+    }
+
+    tableControl.setFocus();
+  }
+
   private List<Column> allColumns = new LinkedList<Column>();
 
   private String tablePartId;
@@ -142,6 +152,11 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
       return ctx;
     }
     Table table = (Table) ctx.control;
+
+    if (ctx.menu != null)
+    {
+      TableContextMenuShortcut.install(table);
+    }
 
     // Tooltip für unsichtbaren Spalteninhalt
     GC gc = new GC(table);
