@@ -45,7 +45,7 @@ public class Bankarbeitstage
     return from;
   }
 
-  public static LocalDate toLocalDate(Calendar cal)
+  protected static LocalDate toLocalDate(Calendar cal)
   {
     return LocalDate.of(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
         cal.get(Calendar.DAY_OF_MONTH));
