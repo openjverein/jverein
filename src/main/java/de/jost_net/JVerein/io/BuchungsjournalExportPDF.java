@@ -23,7 +23,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
-import java.util.Arrays;
 import java.util.Map;
 
 import com.itextpdf.text.DocumentException;
@@ -32,7 +31,6 @@ import com.itextpdf.text.Element;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
-import de.jost_net.JVerein.gui.dialogs.BuchungsjournalSortDialog;
 import de.jost_net.JVerein.gui.formatter.BuchungsartFormatter;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
 import de.jost_net.JVerein.keys.Filter;
@@ -40,8 +38,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.jameica.system.OperationCanceledException;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 
@@ -103,7 +99,8 @@ public class BuchungsjournalExportPDF implements Exporter
   }
 
   @Override
-  public String getTitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
@@ -117,8 +114,8 @@ public class BuchungsjournalExportPDF implements Exporter
   }
 
   @Override
-  public String getSubtitle(Map<Filter, String> filterMap,
-      Object[] objects, ExportOptionen optionen)
+  public String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
@@ -139,26 +136,6 @@ public class BuchungsjournalExportPDF implements Exporter
       DocumentException, IOException
   {
     this.params = params;
-
-    BuchungsjournalSortDialog djs = new BuchungsjournalSortDialog(
-        BuchungsjournalSortDialog.POSITION_CENTER);
-    String sort = null;
-    try
-    {
-      sort = djs.open();
-    }
-    catch (Exception e)
-    {
-      Logger.error("Fehler", e);
-    }
-    if (djs.getClosed())
-    {
-      throw new OperationCanceledException("Ausgabe abgebrochen");
-    }
-    if (sort != null)
-    {
-      sortBuchungen(objects, sort);
-    }
 
     FileOutputStream fos = new FileOutputStream(file);
     Reporter reporter = new Reporter(fos, params);
@@ -337,138 +314,6 @@ public class BuchungsjournalExportPDF implements Exporter
           params.getColorHeader(), params.getFontHeader());
     }
     reporter.createHeader();
-  }
-
-  private void sortBuchungen(Object[] objects, String sort)
-      throws RemoteException
-  {
-    try
-    {
-      Arrays.sort(objects, (o1, o2) -> {
-        try
-        {
-          Buchung b1 = (Buchung) o1;
-          Buchung b2 = (Buchung) o2;
-
-          int result;
-
-          switch (sort)
-          {
-            case BuchungsjournalSortDialog.ID:
-              return compareString(b1.getID(), b2.getID());
-
-            case BuchungsjournalSortDialog.DATUM:
-              return b1.getDatum().compareTo(b2.getDatum());
-
-            case BuchungsjournalSortDialog.DATUM_NAME:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              return result != 0 ? result
-                  : compareString(b1.getName(), b2.getName());
-
-            case BuchungsjournalSortDialog.DATUM_ID:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              return result != 0 ? result
-                  : compareString(b1.getID(), b2.getID());
-
-            case BuchungsjournalSortDialog.DATUM_ID_NAME:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              if (result != 0)
-                return result;
-              result = compareString(b1.getID(), b2.getID());
-              return result != 0 ? result
-                  : compareString(b1.getName(), b2.getName());
-
-            case BuchungsjournalSortDialog.DATUM_AUSZUGSNUMMER:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              return result != 0 ? result
-                  : compareInteger(b1.getAuszugsnummer(),
-                      b2.getAuszugsnummer());
-
-            case BuchungsjournalSortDialog.DATUM_AUSZUGSNUMMER_NAME:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              if (result != 0)
-                return result;
-              result = compareInteger(b1.getAuszugsnummer(),
-                  b2.getAuszugsnummer());
-              return result != 0 ? result
-                  : compareString(b1.getName(), b2.getName());
-
-            case BuchungsjournalSortDialog.DATUM_BLATTNUMMER:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              return result != 0 ? result
-                  : compareInteger(b1.getBlattnummer(), b2.getBlattnummer());
-
-            case BuchungsjournalSortDialog.DATUM_BLATTNUMMER_NAME:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              if (result != 0)
-                return result;
-              result = compareInteger(b1.getBlattnummer(), b2.getBlattnummer());
-              return result != 0 ? result
-                  : compareString(b1.getName(), b2.getName());
-
-            case BuchungsjournalSortDialog.DATUM_AUSGZUGSNUMMER_ID:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              if (result != 0)
-                return result;
-              result = compareInteger(b1.getAuszugsnummer(),
-                  b2.getAuszugsnummer());
-              return result != 0 ? result
-                  : compareString(b1.getID(), b2.getID());
-
-            case BuchungsjournalSortDialog.DATUM_BLATTNUMMER_ID:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              if (result != 0)
-                return result;
-              result = compareInteger(b1.getBlattnummer(), b2.getBlattnummer());
-              return result != 0 ? result
-                  : compareString(b1.getID(), b2.getID());
-
-            case BuchungsjournalSortDialog.DATUM_AUSGZUGSNUMMER_BLATTNUMMER_ID:
-              result = b1.getDatum().compareTo(b2.getDatum());
-              if (result != 0)
-                return result;
-              result = compareInteger(b1.getAuszugsnummer(),
-                  b2.getAuszugsnummer());
-              if (result != 0)
-                return result;
-              result = compareInteger(b1.getBlattnummer(), b2.getBlattnummer());
-              return result != 0 ? result
-                  : compareString(b1.getID(), b2.getID());
-
-            default:
-              return b1.getDatum().compareTo(b2.getDatum());
-          }
-        }
-        catch (RemoteException e)
-        {
-          throw new RuntimeException(e);
-        }
-      });
-    }
-    catch (RuntimeException e)
-    {
-      if (e.getCause() instanceof RemoteException re)
-        throw re;
-      throw e;
-    }
-  }
-
-  private int compareString(String s1, String s2)
-  {
-    if (s1 == null)
-      return s2 == null ? 0 : -1;
-    if (s2 == null)
-      return 1;
-    return s1.compareToIgnoreCase(s2);
-  }
-
-  private int compareInteger(Integer i1, Integer i2)
-  {
-    if (i1 == null)
-      return i2 == null ? 0 : -1;
-    if (i2 == null)
-      return 1;
-    return i1.compareTo(i2);
   }
 
   @Override
