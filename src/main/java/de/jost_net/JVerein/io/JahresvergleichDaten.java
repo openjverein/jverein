@@ -221,7 +221,7 @@ public final class JahresvergleichDaten
   private void addZwischensumme(Abschnitt abschnitt, String gruppe,
       BigDecimal aktuell, BigDecimal vorjahr)
   {
-    add(abschnitt, gruppe, "Saldo Buchungsklasse", Kennzahl.SALDO, aktuell,
+    add(abschnitt, gruppe, "Saldo " + gruppe, Kennzahl.SALDO, aktuell,
         vorjahr, Zeilentyp.ZWISCHENSUMME, true);
   }
 

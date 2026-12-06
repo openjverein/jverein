@@ -132,6 +132,7 @@ class JahresvergleichDatenTest
     assertEquals("Saldo", zeilen.get(1).getKennzahl().getBezeichnung());
     assertEquals(JahresvergleichDaten.Zeilentyp.ZWISCHENSUMME,
         zeilen.get(2).getTyp());
+    assertEquals("Saldo Buchungsklasse 1", zeilen.get(2).getName());
     assertEquals(new BigDecimal("100.00"), zeilen.get(2).getAktuell());
     assertEquals(new BigDecimal("50.00"), zeilen.get(2).getVorjahr());
   }
