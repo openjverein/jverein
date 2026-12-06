@@ -24,6 +24,8 @@ import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,6 +36,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -41,7 +46,10 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import com.itextpdf.text.BaseColor;
+import com.itextpdf.text.Document;
+import com.itextpdf.text.PageSize;
 import com.itextpdf.text.pdf.PdfReader;
+import com.itextpdf.text.pdf.PdfWriter;
 import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 import com.itextpdf.text.pdf.parser.SimpleTextExtractionStrategy;
 import com.itextpdf.text.pdf.parser.TextRenderInfo;
@@ -54,6 +62,7 @@ import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.io.Exporter.ExportOptionen;
 import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.Filter;
+import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Vorlage;
@@ -176,6 +185,75 @@ class AuswertungGeburtstagslistePDFTest
 
     assertTrue(
         text.matches("(?s).*29\\.2\\.1988\\s+Maria Schalt\\s*\\(39\\).*"));
+  }
+
+  @Test
+  void usesWhiteCellsAndRespectsTransparency() throws Exception
+  {
+    ByteArrayOutputStream background = new ByteArrayOutputStream();
+    Document document = new Document(PageSize.A4);
+    PdfWriter writer = PdfWriter.getInstance(document, background);
+    document.open();
+    writer.getDirectContent().setColorFill(BaseColor.BLUE);
+    writer.getDirectContent().rectangle(0, 0, PageSize.A4.getWidth(),
+        PageSize.A4.getHeight());
+    writer.getDirectContent().fill();
+    document.close();
+    Formular formular = mock(Formular.class);
+    when(formular.getInhalt()).thenReturn(background.toByteArray());
+
+    for (boolean transparent : new boolean[] { false, true })
+    {
+      export(List.of(member("1984-03-25", "Gerd", "Müller")), TEST_YEAR, "",
+          formular, transparent);
+      File file = directory.resolve("geburtstage.pdf").toFile();
+      PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
+      try (PDDocument pdf = Loader.loadPDF(file))
+      {
+        Map<String, Vector> positions = new HashMap<>();
+        for (int page = 1; page <= reader.getNumberOfPages(); page++)
+        {
+          final int pageNumber = page;
+          positions.clear();
+          PdfTextExtractor.getTextFromPage(reader, page,
+              new SimpleTextExtractionStrategy()
+              {
+                @Override
+                public void renderText(TextRenderInfo info)
+                {
+                  if (info.getText().contains("März")
+                      || info.getText().contains("Gerd Müller"))
+                  {
+                    positions.put(
+                        info.getText().contains("März") ? "header" : "cell",
+                        info.getBaseline().getStartPoint());
+                  }
+                  super.renderText(info);
+                }
+              });
+          if (positions.containsKey("header") && positions.containsKey("cell"))
+          {
+            BufferedImage image = new PDFRenderer(pdf)
+                .renderImageWithDPI(pageNumber - 1, 72);
+            float height = reader.getPageSize(page).getHeight();
+            Vector header = positions.get("header");
+            Vector cell = positions.get("cell");
+            assertEquals(BaseColor.RED.getRGB(), image.getRGB(
+                Math.round(header.get(Vector.I1) - 1),
+                Math.round(height - header.get(Vector.I2) - 4)));
+            assertEquals((transparent ? BaseColor.BLUE : BaseColor.WHITE).getRGB(),
+                image.getRGB(Math.round(cell.get(Vector.I1) - 1),
+                    Math.round(height - cell.get(Vector.I2) - 4)));
+            break;
+          }
+        }
+        assertTrue(positions.containsKey("header") && positions.containsKey("cell"));
+      }
+      finally
+      {
+        reader.close();
+      }
+    }
   }
 
   @Test
@@ -333,6 +411,12 @@ class AuswertungGeburtstagslistePDFTest
   private String export(List<Mitglied> members, int year, String title)
       throws Exception
   {
+    return export(members, year, title, null, false);
+  }
+
+  private String export(List<Mitglied> members, int year, String title,
+      Formular background, boolean transparent) throws Exception
+  {
     ExportLayoutParam params = new ExportLayoutParam();
     params.setLinks(30);
     params.setRechts(30);
@@ -344,6 +428,8 @@ class AuswertungGeburtstagslistePDFTest
     params.setColorHeader(BaseColor.RED);
     params.setColorTable(BaseColor.BLUE);
     params.setTitle(title);
+    params.setHintergrund(background);
+    params.setZellenTransparent(transparent);
     File file = directory.resolve("geburtstage.pdf").toFile();
     Object[] objects = members.toArray();
     try (MockedStatic<Application> application = mockStatic(Application.class,

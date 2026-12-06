@@ -185,8 +185,8 @@ public class AuswertungGeburtstagslistePDF
                   geburtstag.tag(), geburtstag.monat(), geburtstag.jahr(),
                   geburtstag.name(), jahr - geburtstag.jahr());
             }
-            reporter.addColumn(text, Element.ALIGN_LEFT, params.getColorTable(),
-                false, params.getFontNormal(), 1);
+            reporter.addColumn(text, Element.ALIGN_LEFT, false,
+                params.getFontNormal());
           }
         }
         reporter.closeTable();
