@@ -79,6 +79,8 @@ public abstract class AbstractMitgliedDetailView extends AbstractDetailView
 
   private static final String LEHRGAENGE = "Lehrgänge";
 
+  private static final String KURSE = "Kurse";
+
   private static final String LESEFELDER = "Lesefelder";
 
   private static final String ARBEITSEINSAETZE = "Arbeitseinsätze";
@@ -214,6 +216,9 @@ public abstract class AbstractMitgliedDetailView extends AbstractDetailView
 
     showInTab = Einstellungen.getSettingBoolean("ZeigeLehrgaengeInTab", true);
     zeichneLehrgaenge(showInTab ? folder : oben.getComposite());
+
+    showInTab = Einstellungen.getSettingBoolean("ZeigeKurseInTab", true);
+    zeichneKurse(showInTab ? folder : oben.getComposite());
 
     showInTab = Einstellungen.getSettingBoolean("ZeigeFotoInTab", true);
     zeichneMitgliedfoto(showInTab ? folder : oben.getComposite());
@@ -491,6 +496,22 @@ public abstract class AbstractMitgliedDetailView extends AbstractDetailView
       buttonslehrg.addButton(control.getLehrgangNeu());
       buttonslehrg.paint(cont.getComposite());
       control.getLehrgaengeTable().paint(cont.getComposite());
+    }
+  }
+
+  private void zeichneKurse(Composite parentComposite) throws RemoteException
+  {
+    if ((Boolean) Einstellungen.getEinstellung(Property.KURSE))
+    {
+      Container cont = getTabOrLabelContainer(parentComposite, KURSE);
+
+      cont.getComposite().setLayoutData(new GridData(GridData.FILL_VERTICAL));
+      cont.getComposite().setLayout(new GridLayout(1, false));
+
+      ButtonArea buttonskurse = new ButtonArea();
+      buttonskurse.addButton(control.getKursNeu());
+      buttonskurse.paint(cont.getComposite());
+      control.getKursTable().paint(cont.getComposite());
     }
   }
 

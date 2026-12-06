@@ -19,19 +19,16 @@ import java.rmi.RemoteException;
 import java.util.Date;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
-import de.jost_net.JVerein.gui.action.LehrgangsteilnehmerMitgliedNeuAction;
-import de.jost_net.JVerein.gui.action.LehrgangsteilnehmerNeuAction;
+import de.jost_net.JVerein.gui.action.KursteilnehmerMitgliedNeuAction;
+import de.jost_net.JVerein.gui.action.KursteilnehmerNeuAction;
 import de.jost_net.JVerein.gui.input.BigDecimalInput;
-import de.jost_net.JVerein.gui.menu.LehrgangsmitgliederMenu;
+import de.jost_net.JVerein.gui.menu.KursteilnehmerMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
-import de.jost_net.JVerein.gui.view.LehrgangsteilnehmerDetailView;
+import de.jost_net.JVerein.gui.view.KursteilnehmerDetailView;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Kurs;
 import de.jost_net.JVerein.rmi.Kursteilnehmer;
-import de.jost_net.JVerein.rmi.Lehrgang;
-import de.jost_net.JVerein.rmi.Lehrgangsart;
-import de.jost_net.JVerein.rmi.Lehrgangsteilnehmer;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.pseudo.PseudoIterator;
@@ -39,7 +36,6 @@ import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.input.DateInput;
 import de.willuhn.jameica.gui.input.Input;
-import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.logging.Logger;
@@ -86,9 +82,9 @@ public class KursDetailControl extends VorZurueckControl implements Savable
 
     Date d = getKurs().getVon();
 
-    this.von = new DateInput(d, new JVDateFormatTTMMJJJJ());
-    this.von.setTitle("Datum");
-    this.von.setText("Bitte Start-Datum wählen");
+    von = new DateInput(d, new JVDateFormatTTMMJJJJ());
+    von.setTitle("Datum");
+    von.setText("Bitte Start-Datum wählen");
     von.setMandatory(true);
     return von;
   }
@@ -102,9 +98,10 @@ public class KursDetailControl extends VorZurueckControl implements Savable
 
     Date d = getKurs().getBis();
 
-    this.bis = new DateInput(d, new JVDateFormatTTMMJJJJ());
-    this.bis.setTitle("Datum");
-    this.bis.setText("Bitte Ende-Datum wählen");
+    bis = new DateInput(d, new JVDateFormatTTMMJJJJ());
+    bis.setTitle("Datum");
+    bis.setText("Bitte Ende-Datum wählen");
+    bis.setMandatory(true);
     return bis;
   }
 
@@ -163,7 +160,7 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     mitgliederList.addColumn("Ergebnis", "ergebnis");
 
     mitgliederList.setMulti(true);
-    mitgliederList.setContextMenu(new KursteilnehmerMenu(this));
+    mitgliederList.setContextMenu(new KursteilnehmerMenu(mitgliederList));
 
     return mitgliederList;
   }
@@ -207,7 +204,7 @@ public class KursDetailControl extends VorZurueckControl implements Savable
   public Button getNichtMitgliedErzeugenButton()
   {
     return new Button("Neues Nicht-Mitglied anlegen",
-        new KurssteilnehmerMitgliedNeuAction(this), null, false,
+        new KursteilnehmerMitgliedNeuAction(this), null, false,
         "document-new.png");
   }
 

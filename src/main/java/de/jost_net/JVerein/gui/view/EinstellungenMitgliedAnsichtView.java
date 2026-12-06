@@ -97,6 +97,10 @@ public class EinstellungenMitgliedAnsichtView extends AbstractView
       leftTab.addLabelPair("Zeige Lehrgänge in Tab",
           control.getZeigeLehrgaengeInTabCheckbox());
 
+    if ((Boolean) Einstellungen.getEinstellung(Property.KURSE))
+      leftTab.addLabelPair("Zeige Kurse in Tab",
+          control.getZeigeKurseInTabCheckbox());
+
     if ((Boolean) Einstellungen.getEinstellung(Property.MITGLIEDFOTO))
       leftTab.addLabelPair("Zeige Foto in Tab",
           control.getZeigeFotoInTabCheckbox());
