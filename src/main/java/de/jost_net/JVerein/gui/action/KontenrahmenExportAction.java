@@ -16,6 +16,7 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.action;
 
+import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.dialogs.ExportDialog;
 import de.jost_net.JVerein.gui.view.DokumentationUtil;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
@@ -36,9 +37,10 @@ public class KontenrahmenExportAction implements Action
   {
     try
     {
-      Object[] objects = new Object[] { context };
-      ExportDialog d = new ExportDialog(objects, Buchungsklasse.class,
-          DokumentationUtil.KONTENRAHMEN, objects[0]);
+      Buchungsklasse buchungsKlasse = Einstellungen.getDBService()
+          .createObject(Buchungsklasse.class, null);
+      ExportDialog d = new ExportDialog(new Object[] { buchungsKlasse },
+          DokumentationUtil.KONTENRAHMEN, null);
       d.open();
     }
     catch (OperationCanceledException oce)

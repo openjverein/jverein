@@ -22,13 +22,11 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 
-import de.jost_net.JVerein.gui.control.FilterControl;
 import de.jost_net.JVerein.keys.Filter;
-import de.jost_net.JVerein.rmi.Konto;
 
 public class FilterMap extends AbstractMap
 {
-  public Map<String, Object> getMap(FilterControl control,
+  public Map<String, Object> getMap(Map<Filter, String> filterMap,
       Map<String, Object> inma) throws RemoteException
   {
     Map<String, Object> map = null;
@@ -40,30 +38,10 @@ public class FilterMap extends AbstractMap
     {
       map = inma;
     }
-    if (control != null)
+    if (filterMap != null)
     {
-      for (Entry<Filter, String> entry : control.getFilterText(true).entrySet())
+      for (Entry<Filter, String> entry : filterMap.entrySet())
       {
-        if (entry.getKey() == Filter.KONTO)
-        {
-          Konto k = (Konto) control.getFilterValue(Filter.KONTO);
-          if (k != null)
-          {
-            map.put(Filter.KONTO_NR.getSetting(), k.getNummer());
-            map.put(Filter.KONTO_BEZEICHNUNG.getSetting(), k.getBezeichnung());
-          }
-          else
-          {
-            map.put(Filter.KONTO_NR.getSetting(), "");
-            map.put(Filter.KONTO_BEZEICHNUNG.getSetting(), "");
-          }
-        }
-        else if (entry.getKey() == Filter.KONTO_NR
-            || entry.getKey() == Filter.KONTO_BEZEICHNUNG)
-        {
-          // Ignore
-          continue;
-        }
         map.put(entry.getKey().getSetting(), entry.getValue());
       }
     }

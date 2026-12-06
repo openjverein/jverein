@@ -20,22 +20,27 @@ import java.io.File;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Map;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.DirectoryDialog;
 import org.eclipse.swt.widgets.FileDialog;
 
-import de.jost_net.JVerein.gui.control.AuswertungControl;
+import de.jost_net.JVerein.Queries.MitgliedQuery.MitgliedAuswahl;
+import de.jost_net.JVerein.gui.control.BuchungsControl;
+import de.jost_net.JVerein.gui.control.FilterControl;
+import de.jost_net.JVerein.gui.control.MitgliedControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.io.ExportLayoutParam;
 import de.jost_net.JVerein.io.Exporter;
+import de.jost_net.JVerein.io.Exporter.ExportOptionen;
 import de.jost_net.JVerein.io.FileViewer;
 import de.jost_net.JVerein.io.IOFormat;
 import de.jost_net.JVerein.io.IORegistry;
+import de.jost_net.JVerein.keys.Filter;
 import de.willuhn.datasource.GenericObject;
-import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.dialogs.AbstractDialog;
 import de.willuhn.jameica.gui.input.CheckboxInput;
@@ -74,30 +79,25 @@ public class ExportDialog extends AbstractDialog<Object>
 
   private String helplink = null;
 
-  private Object dateinameObject = null;
+  private FilterControl control = null;
 
-  /**
-   * ct.
-   * 
-   * @param objects
-   *          Liste der zu exportierenden Objekte.
-   * @param type
-   *          die Art der zu exportierenden Objekte.
-   */
-  public ExportDialog(Object[] objects, Class<?> type, String helplink,
-      Object dateinameObject)
+  public ExportDialog(Object[] objects, String helplink, FilterControl control)
   {
     super(POSITION_CENTER);
-    setTitle(i18n.tr("Daten-Export"));
+    setTitle("Daten-Export");
     this.setSize(WINDOW_WIDTH, SWT.DEFAULT);
 
     this.objects = objects;
-    this.type = type;
-    this.dateinameObject = dateinameObject;
+    this.control = control;
+    this.helplink = helplink;
+
+    if (objects != null && objects.length > 0)
+    {
+      this.type = objects[0].getClass();
+    }
 
     settings = new Settings(this.getClass());
     settings.setStoreWhenRead(true);
-    this.helplink = helplink;
   }
 
   /**
@@ -107,41 +107,27 @@ public class ExportDialog extends AbstractDialog<Object>
   protected void paint(Composite parent) throws Exception
   {
     Container group = new SimpleContainer(parent);
-    group.addText(i18n.tr(
-        "Bitte wählen Sie das gewünschte Dateiformat aus für den Export aus"),
+    group.addText(
+        "Bitte wählen Sie das gewünschte Dateiformat aus für den Export aus",
         true);
 
     Input formats = getExporterList();
-    group.addLabelPair(i18n.tr("Verfügbare Formate:"), formats);
+    group.addLabelPair("Verfügbare Formate:", formats);
 
     boolean exportEnabled = !(formats instanceof LabelInput);
 
     if (exportEnabled)
     {
-      group.addCheckbox(getOpenFile(), i18n.tr("Datei nach dem Export öffnen"));
+      group.addCheckbox(getOpenFile(), "Datei nach dem Export öffnen");
     }
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(helplink));
-    Button button = new Button(i18n.tr("Export starten"), new Action()
-    {
-
-      @Override
-      public void handleAction(Object context) throws ApplicationException
-      {
-        export();
-      }
-    }, null, true, "ok.png");
+    Button button = new Button("Export starten", c -> export(), null, true,
+        "ok.png");
     button.setEnabled(exportEnabled);
     buttons.addButton(button);
-    buttons.addButton(i18n.tr("Abbrechen"), new Action()
-    {
-
-      @Override
-      public void handleAction(Object context)
-      {
-        close();
-      }
-    }, null, false, "process-stop.png");
+    buttons.addButton("Abbrechen", c -> close(), null, false,
+        "process-stop.png");
     group.addButtonArea(buttons);
 
     getShell()
@@ -164,14 +150,12 @@ public class ExportDialog extends AbstractDialog<Object>
     catch (Exception e)
     {
       Logger.error("error while saving export file", e);
-      throw new ApplicationException(i18n.tr("Fehler beim Starten des Exports"),
-          e);
+      throw new ApplicationException("Fehler beim Starten des Exports", e);
     }
 
     if (exp == null || exp.exporter == null)
     {
-      throw new ApplicationException(
-          i18n.tr("Bitte wählen Sie ein Export-Format aus"));
+      throw new ApplicationException("Bitte wählen Sie ein Export-Format aus");
     }
     settings.setAttribute("lastformat", exp.format.getName());
     final boolean open = ((Boolean) getOpenFile().getValue()).booleanValue();
@@ -181,42 +165,72 @@ public class ExportDialog extends AbstractDialog<Object>
     boolean pdfFormat = hasFileExtension(fileExtensions, "pdf");
     String prefix = exp.exporter.getName().replaceAll(" ", "-") + ".";
     final Exporter exporter = exp.exporter;
-    final IOFormat format = exp.format;
 
-    // Dialog schliessen
     close();
 
     try
     {
+      // Filter für Filterparameter-Ausgabe
+      Map<Filter, String> filterAusgabeMap = null;
+
+      // Filter für Vorlagen
+      Map<Filter, String> filterMap = null;
+
+      // Wenn FilterControl gesetzt ist, dann Map übernehmen
+      if (control != null)
+      {
+        filterAusgabeMap = control.getFilterText(false);
+        filterMap = control.getFilterText(true);
+      }
+
       // Die Ausgabe hat eigene Parameter und nutzt nicht die gefilterte
       // Mitgliederliste. Es wird ein eigener AusgabeControl erzeugt mit den
       // Ausgabeparametern als Filterliste
-      if (exporter.getAusgabeParameter(dateinameObject) != null)
+      if (exporter.getAusgabeParameter() != null)
       {
         AuswertungExportDialog d = new AuswertungExportDialog(
             AuswertungExportDialog.POSITION_CENTER,
-            exporter.getAusgabeParameter(dateinameObject));
-        if (d.open() == null)
+            exporter.getAusgabeParameter());
+
+        Map<Filter, String> ausgabeMap = d.open();
+        if (ausgabeMap == null)
         {
           throw new OperationCanceledException();
         }
-        // Für die Dateinamen und Titel Generierung muss der AusgabeControl
-        // verwendet werden
-        dateinameObject = d.getData();
-        // Ausgabeparameter überschreiben die Mitgliederliste objects[0]!
-        objects[0] = ((AuswertungControl) dateinameObject).getFilter();
+
+        if (control == null)
+        {
+          filterMap = ausgabeMap;
+          filterAusgabeMap = ausgabeMap;
+        }
+        else
+        {
+          // Die Ausgabe Map wird zu FilterMap hinzugefügt
+          filterMap.putAll(ausgabeMap);
+          filterAusgabeMap.putAll(ausgabeMap);
+        }
+      }
+
+      // filterAusgabeMap wird für die Ausgabe der Filter Parameter gebraucht
+      if (filterAusgabeMap == null & (exporter.getExportDialogOptions()
+          & AbstractPartExportDialog.OPTION_FILTER_PARAMS) != 0)
+      {
+        throw new RuntimeException(
+            "Anzeige der Filterparameter ohne Filter nicht möglich!");
       }
 
       ExportLayoutParam params;
+
+      ExportOptionen bereich = getOptionen();
 
       if (pdfFormat)
       {
         // Layout Parameter abfragen
         ExporterExportDialog d = new ExporterExportDialog(
-            exporter.hasColortable2(dateinameObject), prefix, ExportArt.PDF,
-            exporter.getTitle(dateinameObject),
-            exporter.getSubtitle(dateinameObject),
-            exporter.getDateiname(dateinameObject),
+            exporter.hasColortable2(), prefix, ExportArt.PDF,
+            exporter.getTitle(filterMap, objects, bereich),
+            exporter.getSubtitle(filterMap, objects, bereich),
+            exporter.getDateiname(filterMap, objects, bereich),
             exporter.getExportDialogOptions());
         if (!d.open())
         {
@@ -227,8 +241,8 @@ public class ExportDialog extends AbstractDialog<Object>
       else
       {
         params = new ExportLayoutParam();
-        params.setTitle(exporter.getTitle(dateinameObject));
-        params.setSubtitle(exporter.getSubtitle(dateinameObject));
+        params.setTitle(exporter.getTitle(filterMap, objects, bereich));
+        params.setSubtitle(exporter.getSubtitle(filterMap, objects, bereich));
       }
 
       final String filename;
@@ -252,7 +266,7 @@ public class ExportDialog extends AbstractDialog<Object>
         fd.setText(
             "Bitte geben Sie eine Datei ein, in die die Daten exportiert werden sollen.");
         fd.setOverwrite(true);
-        fd.setFileName(exporter.getDateiname(dateinameObject));
+        fd.setFileName(exporter.getDateiname(filterMap, objects, bereich));
         if (fileExtensions != null && fileExtensions.length > 0)
         {
           fd.setFilterExtensions(fileExtensions);
@@ -276,6 +290,7 @@ public class ExportDialog extends AbstractDialog<Object>
       settings.setAttribute("lastdir",
           exporter.isDirectoryExport() ? file.getPath() : file.getParent());
 
+      Map<Filter, String> filter = filterAusgabeMap;
       BackgroundTask t = new BackgroundTask()
       {
         @Override
@@ -283,13 +298,23 @@ public class ExportDialog extends AbstractDialog<Object>
         {
           try
           {
-            exporter.doExport(objects, format, file, params, monitor);
+            exporter.doExport(objects, filter, file, params, monitor);
+
             monitor.setPercentComplete(100);
             monitor.setStatus(ProgressMonitor.STATUS_DONE);
+            String ausgabePfad = null;
+            if (file.isDirectory())
+            {
+              ausgabePfad = file.getPath();
+            }
+            else
+            {
+              ausgabePfad = file.getParent();
+            }
             GUI.getStatusBar().setSuccessText(
-                String.format("Daten exportiert nach %s", file.getParent()));
+                String.format("Daten exportiert nach %s", ausgabePfad));
             monitor.setStatusText(
-                String.format("Daten exportiert nach %s", file.getParent()));
+                String.format("Daten exportiert nach %s", ausgabePfad));
 
             if (open)
             {
@@ -341,6 +366,22 @@ public class ExportDialog extends AbstractDialog<Object>
       Logger.error(text, e);
       throw new ApplicationException(text);
     }
+  }
+
+  private ExportOptionen getOptionen()
+  {
+    if (control instanceof BuchungsControl buchungsControl
+        && !buchungsControl.getGeldkonto())
+    {
+      return ExportOptionen.IS_ANLAGENKONTO;
+    }
+
+    if (control instanceof MitgliedControl mitgliedControl
+        && mitgliedControl.getMitgliedAuswahl() != MitgliedAuswahl.MITGLIEDER)
+    {
+      return ExportOptionen.IS_NICHTMITGLIEDER;
+    }
+    return null;
   }
 
   private static boolean hasFileExtension(String[] fileExtensions,
@@ -395,6 +436,7 @@ public class ExportDialog extends AbstractDialog<Object>
     String lastFormat = settings.getString("lastformat", null);
     Exp selected = null;
 
+    ExportOptionen optionen = getOptionen();
     for (int i = 0; i < exporters.length; ++i)
     {
       Exporter exp = exporters[i];
@@ -402,17 +444,17 @@ public class ExportDialog extends AbstractDialog<Object>
       {
         continue;
       }
-      IOFormat[] formats = exp.getIOFormats(type);
+      IOFormat[] formats = exp.getIOFormats(type, optionen);
       if (formats == null || formats.length == 0)
       {
         Logger.debug("exporter " + exp.getName()
             + " provides no export formats for " + type + " skipping");
         continue;
       }
-      for (int j = 0; j < formats.length; ++j)
+      for (IOFormat format : formats)
       {
         size++;
-        Exp e = new Exp(exp, formats[j]);
+        Exp e = new Exp(exp, format);
         l.add(e);
 
         String lf = e.format.getName();
@@ -425,7 +467,7 @@ public class ExportDialog extends AbstractDialog<Object>
 
     if (size == 0)
     {
-      exporterListe = new LabelInput(i18n.tr("Keine Export-Filter verfügbar"));
+      exporterListe = new LabelInput("Keine Export-Filter verfügbar");
       return exporterListe;
     }
 

@@ -87,7 +87,9 @@ public enum RechnungVar
   // Muss der letzt Eintrag sein, da hier die Map selbst verwendet wird
   ZAHLUNGSWEGTEXT("rechnung_zahlungsweg_text"),
   ID("rechnung_id"),
-  RECHNUNG_ZAEHLER("rechnung_zaehler");
+  RECHNUNG_ZAEHLER("rechnung_zaehler"),
+  FAELLIGKEIT("rechung_faelligkeit"),
+  FAELLIGKEIT_F("rechung_faelligkeit_f");
 
   private String name;
 

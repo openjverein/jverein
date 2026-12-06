@@ -20,8 +20,10 @@ package de.jost_net.JVerein.io;
 import java.io.File;
 import java.io.IOException;
 import java.rmi.RemoteException;
+import java.util.Map;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -36,7 +38,7 @@ public abstract class KontenrahmenExport implements Exporter
   protected Integer jahr;
 
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
+  public void doExport(Object[] objects, Map<Filter, String> filterMap, File file,
       ExportLayoutParam params, ProgressMonitor monitor)
       throws ApplicationException, IOException
   {

@@ -215,7 +215,7 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
 
   private AbstractInput zahler;
 
-  private AbstractInput abweichenderZahlerInput;
+  private Input abweichenderZahlerInput;
 
   private DateInput austritt = null;
 
@@ -2124,9 +2124,6 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     {
       Mitglied m = (Mitglied) prepareStore();
 
-      // Es wird hier geprüft weil die Daten nur im Tree sind und erst nach dem
-      // store() in die DB geschrieben werden
-      m.checkEigenschaften(eigenschaftenTree);
       // MandatID hier setzen weil sie bei früheren Mitgliedern nicht
       // gespeichert war
       int sepaMandatIdSource = (Integer) Einstellungen
@@ -2180,6 +2177,11 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
                                                                               // den
                                                                               // Root
         EigenschaftenNode root = (EigenschaftenNode) rootNodes.get(0);
+
+        // Es wird hier geprüft weil die Daten nur im Tree sind und erst nach
+        // dem store() in die DB geschrieben werden
+        m.checkEigenschaften(root);
+
         if (!getMitglied().isNewObject())
         {
           DBIterator<Eigenschaften> it = Einstellungen.getDBService()

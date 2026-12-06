@@ -35,12 +35,13 @@ import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.BelegMap;
-import de.jost_net.JVerein.Variable.BelegVar;
 import de.jost_net.JVerein.io.VelocityTool;
 import de.jost_net.JVerein.keys.BelegArt;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.AbstractBelegReferenz;
 import de.jost_net.JVerein.rmi.Beleg;
+import de.jost_net.JVerein.rmi.BelegKonto;
+import de.jost_net.JVerein.rmi.BelegMitglied;
 import de.jost_net.JVerein.rmi.Beleggruppe;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -55,13 +56,15 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   // Hier müssen alle Implementierungen von AbstractBelegReferenz
   // aufgelistet werden
   private List<Class<? extends AbstractBelegReferenz>> belegReferenzList = Arrays
-      .asList(BelegBuchungImpl.class);
+      .asList(BelegBuchungImpl.class, BelegMitglied.class, BelegKonto.class);
 
   protected static String HASH_ALGORITHM = "SHA-512";
 
   private File file;
 
   private boolean hashUpdateAllowed = false;
+
+  private String belegzaehler = "";
 
   private static final long serialVersionUID = 1L;
 
@@ -94,7 +97,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
       if (!hashUpdateAllowed)
       {
         for (AbstractBelegReferenz ref : getReferenzes())
-          ref.checkChangesAllowed();
+          ref.checkUpdateAllowed();
       }
       if (getBemerkung() == null || getBemerkung().isBlank())
       {
@@ -134,11 +137,11 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   {
     try
     {
-      // Alle vorhandenn erferenzen des Objects prüfen, ob sie geändert/gelöscht
+      // Alle vorhandenn Referenzen des Objects prüfen, ob sie geändert/gelöscht
       // werden dürfen
       for (AbstractBelegReferenz ref : getReferenzes())
       {
-        ref.checkChangesAllowed();
+        ref.checkDeleteAllowed();
       }
     }
     catch (RemoteException e)
@@ -150,6 +153,13 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   @Override
   public void delete() throws RemoteException, ApplicationException
   {
+    delete(false);
+  }
+
+  @Override
+  public void delete(boolean vonDbBereinigen)
+      throws RemoteException, ApplicationException
+  {
     try
     {
       // Alle vorhandenn erferenzen des Objects impliziet löschen, damit dort im
@@ -157,7 +167,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
       DBTransaction.starten();
       for (AbstractBelegReferenz ref : getReferenzes())
       {
-        ref.delete();
+        ref.delete(vonDbBereinigen);
       }
 
       super.delete();
@@ -305,6 +315,16 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
     }
   }
 
+  public String getBelegzaehler() throws RemoteException
+  {
+    return belegzaehler;
+  }
+
+  public void setBelegzaehler(String belegzaehler) throws RemoteException
+  {
+    this.belegzaehler = belegzaehler;
+  }
+
   @Override
   public void setBelegnummer(String belegnummer) throws RemoteException
   {
@@ -349,16 +369,56 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
               e);
         }
       }
-      super.store();
       hashUpdateAllowed = false;
-      return;
     }
+    else if (getBelegnummer() == null)
+    {
+      erzeugeBelegnummer();
+    }
+    super.store();
+  }
+
+  @Override
+  public void erzeugeBelegnummer()
+      throws NumberFormatException, RemoteException, ApplicationException
+  {
+    Property prop = null;
+    String zaehler = null;
+    String nummer = "";
     try
     {
       if (getBelegArt() == null)
       {
         throw new ApplicationException("Beleg-Art ist nicht gesetzt");
       }
+      switch (getBelegArt())
+      {
+        case BUCHUNG:
+          prop = Property.BELEG_ZAEHLER_BUCHUNG;
+          zaehler = Einstellungen.getEinstellung(prop).toString();
+          nummer = (String) Einstellungen
+              .getEinstellung(Property.BELEGNUMMER_BUCHUNG);
+          break;
+        case SONSTIGES:
+          prop = Property.BELEG_ZAEHLER_SONSTIGES;
+          zaehler = Einstellungen.getEinstellung(prop).toString();
+          nummer = (String) Einstellungen
+              .getEinstellung(Property.BELEGNUMMER_SONSTIGES);
+          break;
+        case MITGLIED:
+          prop = Property.BELEG_ZAEHLER_MITGLIED;
+          zaehler = Einstellungen.getEinstellung(prop).toString();
+          nummer = (String) Einstellungen
+              .getEinstellung(Property.BELEGNUMMER_MITGLIED);
+          break;
+        case KONTO:
+          prop = Property.BELEG_ZAEHLER_KONTO;
+          zaehler = Einstellungen.getEinstellung(prop).toString();
+          nummer = (String) Einstellungen
+              .getEinstellung(Property.BELEGNUMMER_KONTO);
+          break;
+      }
+      setBelegzaehler(zaehler);
 
       transactionBegin();
 
@@ -366,26 +426,6 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
       Map<String, Object> map = new AllgemeineMap().getMap(null);
       map = new BelegMap().getMap(this, map);
 
-      String nummer = "";
-      switch (getBelegArt())
-      {
-        case BUCHUNG:
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_BUCHUNG);
-          break;
-        case SONSTIGES:
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_SONSTIGES);
-          break;
-        case MITGLIED:
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_MITGLIED);
-          break;
-        case KONTO:
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_KONTO);
-          break;
-      }
       nummer = VelocityTool.eval(map, nummer);
 
       if (nummer.length() > 50)
@@ -393,7 +433,6 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
         throw new ApplicationException(
             "Belegnummer zu lang, maximal 50 Zeichen erlaubt!");
       }
-      setBelegnummer(nummer);
 
       // Prüfen, ob es schon einen Beleg mit dieser Nummer gibt
       DBIterator<?> it = getList();
@@ -403,31 +442,14 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
         throw new ApplicationException(
             "Beleg mit dieser Nummer existiert bereits. Belegnummer in Einstellungen korrigieren!");
       }
-      super.store();
+      setBelegnummer(nummer);
+
       // Belegnummer hochzählen
-      Property prop = null;
-      switch (getBelegArt())
-      {
-        case BUCHUNG:
-          prop = Property.BELEG_ZAEHLER_BUCHUNG;
-          break;
-        case SONSTIGES:
-          prop = Property.BELEG_ZAEHLER_SONSTIGES;
-          break;
-        case MITGLIED:
-          prop = Property.BELEG_ZAEHLER_MITGLIED;
-          break;
-        case KONTO:
-          prop = Property.BELEG_ZAEHLER_KONTO;
-          break;
-      }
-      Einstellungen.setEinstellung(prop,
-          Integer.parseInt(map.get(BelegVar.BELEG_ZAEHLER.getName()).toString())
-              + 1);
+      Einstellungen.setEinstellung(prop, Integer.parseInt(zaehler) + 1);
 
       transactionCommit();
     }
-    catch (Exception e)
+    catch (ApplicationException e)
     {
       transactionRollback();
       throw e;

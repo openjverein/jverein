@@ -23,7 +23,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -34,13 +33,9 @@ import com.itextpdf.text.Paragraph;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.BuchungQuery;
-import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
 import de.jost_net.JVerein.gui.formatter.BuchungsartFormatter;
 import de.jost_net.JVerein.gui.formatter.BuchungsklasseFormatter;
-import de.jost_net.JVerein.gui.view.AnlagenbuchungListeView;
-import de.jost_net.JVerein.gui.view.BuchungListeView;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
@@ -55,8 +50,6 @@ import de.willuhn.util.ProgressMonitor;
 
 public class BuchungAuswertungEinzelExportPDF extends BuchungAuswertungExportPDF
 {
-  boolean geldkonto;
-
   private ExportLayoutParam params;
 
   @Override
@@ -68,15 +61,7 @@ public class BuchungAuswertungEinzelExportPDF extends BuchungAuswertungExportPDF
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType == BuchungListeView.class)
-    {
-      geldkonto = true;
-    }
-    else if (objectType == AnlagenbuchungListeView.class)
-    {
-      geldkonto = false;
-    }
-    else
+    if (!Buchung.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -102,35 +87,54 @@ public class BuchungAuswertungEinzelExportPDF extends BuchungAuswertungExportPDF
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen) throws RemoteException
   {
-    if (geldkonto)
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
-      return VorlageUtil.getName(VorlageTyp.EINZELBUCHUNGEN_DATEINAME, object)
-          + ".pdf";
+      return VorlageUtil.getName(VorlageTyp.EINZELBUCHUNGEN_DATEINAME,
+          filterMap) + ".pdf";
     }
     else
     {
       return VorlageUtil.getName(VorlageTyp.ANLAGEN_EINZELBUCHUNGEN_DATEINAME,
-          object) + ".pdf";
+          filterMap) + ".pdf";
     }
   }
 
   @Override
-  public String getTitle(Object object)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects, ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.EINZELBUCHUNGEN_TITEL, object);
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
+    {
+      return VorlageUtil.getName(VorlageTyp.EINZELBUCHUNGEN_TITEL, filterMap);
+    }
+    else
+    {
+      return VorlageUtil.getName(VorlageTyp.ANLAGEN_EINZELBUCHUNGEN_TITEL,
+          filterMap);
+    }
   }
 
   @Override
-  public String getSubtitle(Object object)
+  public String getSubtitle(Map<Filter, String> filterMap,
+      Object[] objects, ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.EINZELBUCHUNGEN_SUBTITEL, object);
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
+    {
+      return VorlageUtil.getName(VorlageTyp.EINZELBUCHUNGEN_SUBTITEL,
+          filterMap);
+    }
+    else
+    {
+      return VorlageUtil.getName(VorlageTyp.ANLAGEN_EINZELBUCHUNGEN_SUBTITEL,
+          filterMap);
+    }
   }
 
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws RemoteException, ApplicationException, FileNotFoundException,
       DocumentException, IOException
   {
@@ -140,12 +144,9 @@ public class BuchungAuswertungEinzelExportPDF extends BuchungAuswertungExportPDF
     summeumbuchungen = BigDecimal.ZERO;
 
     this.params = params;
-    // objects[0] = control, objects[1] ist der Filtertext
-    BuchungsControl control = (BuchungsControl) objects[0];
-    @SuppressWarnings("unchecked")
-    Map<Filter, String> filterparams = (Map<Filter, String>) objects[1];
-    BuchungQuery query = control.getQuery();
-    ArrayList<Buchungsart> buchungsarten = getBuchungsarten(query);
+
+    List<Buchungsart> buchungsarten = getBuchungsarten(objects);
+
     kontonummer_in_buchungsliste = params.getKontonummer_in_buchungsliste();
     FileOutputStream fos = new FileOutputStream(file);
 
@@ -170,9 +171,7 @@ public class BuchungAuswertungEinzelExportPDF extends BuchungAuswertungExportPDF
             continue;
           }
         }
-        query.getOrder("ORDER_DATUM_ID");
-        List<Buchung> liste = getBuchungenEinerBuchungsart(query.get(), bua,
-            bukla);
+        List<Buchung> liste = getBuchungenEinerBuchungsart(objects, bua, bukla);
         if (liste.size() > 0)
         {
           anzahlBuchungsarten += 1;
@@ -192,24 +191,19 @@ public class BuchungAuswertungEinzelExportPDF extends BuchungAuswertungExportPDF
           continue;
         }
       }
-      query.getOrder("ORDER_DATUM_ID");
-      List<Buchung> liste = getBuchungenEinerBuchungsart(query.get(), bua);
+      List<Buchung> liste = getBuchungenEinerBuchungsart(objects, bua);
       if (liste.size() > 0)
       {
         anzahlBuchungsarten += 1;
       }
       nichtLeer = createTableContent(reporter, bua, null, liste) || nichtLeer;
     }
-    // Buchungen ohne Buchungsarten, wenn explizite Buchungsart angegeben ist,
-    // dann nur wenn auch ohne Buchungsart ausgewählt ist (ID == null)
-    if (query.getBuchungsart() == null || (query.getBuchungsart() != null
-        && query.getBuchungsart().getID() == null))
+
+    List<Buchung> liste = getBuchungenOhneBuchungsart(objects);
+    if (liste.size() > 0)
     {
-      List<Buchung> liste = getBuchungenOhneBuchungsart(query.get());
-      if (liste.size() > 0)
-      {
-        anzahlBuchungsarten += 1;
-      }
+      anzahlBuchungsarten += 1;
+
       Buchungsart bua = (Buchungsart) Einstellungen.getDBService()
           .createObject(Buchungsart.class, null);
       bua.setBezeichnung("Ohne Buchungsart");
@@ -260,7 +254,7 @@ public class BuchungAuswertungEinzelExportPDF extends BuchungAuswertungExportPDF
     }
     if (params.getFilterParameter())
     {
-      reporter.addParams(filterparams, params);
+      reporter.addParams(filterMap, params);
     }
     reporter.close();
     fos.close();

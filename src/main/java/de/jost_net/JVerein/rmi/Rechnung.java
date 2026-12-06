@@ -157,4 +157,8 @@ public interface Rechnung extends JVereinDBObject, IAdresse, IGutschriftProvider
   public String getNummer() throws RemoteException;
 
   public void setNummer(String nummer) throws RemoteException;
+
+  public Date getFaelligkeit() throws RemoteException;
+
+  public void setFaelligkeit(Date faelligkeit) throws RemoteException;
 }

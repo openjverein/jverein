@@ -19,13 +19,17 @@
 
 package de.jost_net.JVerein.server;
 
+import java.io.File;
+import java.security.SecureRandom;
 import java.sql.Connection;
 
+import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.JVereinPlugin;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import de.willuhn.util.Base64;
 
 /**
  * Implementierung des Datenbank-Supports fuer H2-Database
@@ -53,7 +57,44 @@ public class DBSupportH2v2Impl extends AbstractDBSupportImpl
   @Override
   public String getJdbcPassword()
   {
-    return "jverein";
+    try
+    {
+      String password = Einstellungen.getH2DatabasePassword();
+
+      if (password != null)
+      {
+        return password + " " + password;
+      }
+
+      // Prüfen, ob eine bestehende Datenbank vorhanden ist, dann verwenden wir
+      // das alte, unverschlüsselte Passwort
+      File dbFile = new File(
+          Application.getPluginLoader().getPlugin(JVereinPlugin.class)
+              .getResources().getWorkPath() + "/h2db/jverein-h2v2.mv.db");
+
+      if (dbFile.exists())
+      {
+        Logger.info("existing H2 database detected, using legacy password");
+        return "jverein";
+      }
+
+      // Existiert noch nicht. Also neu erstellen.
+      Logger.info("generating new random password for database");
+      byte[] data = new byte[32];
+      new SecureRandom().nextBytes(data);
+
+      password = Base64.encode(data);
+
+      Einstellungen.setH2DatabasePassword(password);
+
+      // H2 benötigt Benutzer- und Verschlüsselungspasswort
+      return password + " " + password;
+    }
+    catch (Exception e)
+    {
+      throw new RuntimeException("error while determining database password",
+          e);
+    }
   }
 
   @Override
@@ -68,6 +109,15 @@ public class DBSupportH2v2Impl extends AbstractDBSupportImpl
     {
       url += ";AUTO_SERVER=TRUE";
     }
+    // Wenn das Passwort "jverein" ist, ist es noch eine alte, unverschlüsselte
+    // DB
+    if (!"jverein".equals(getJdbcPassword()))
+    {
+      final String cipher = JVereinDBService.SETTINGS
+          .getString("database.driver.h2.encryption.algorithm", "XTEA");
+      url += ";CIPHER=" + cipher;
+    }
+
     return url;
   }
 

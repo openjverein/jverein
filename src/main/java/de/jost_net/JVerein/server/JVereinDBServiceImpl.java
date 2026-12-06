@@ -251,4 +251,10 @@ public class JVereinDBServiceImpl extends DBServiceImpl
     super.checkConnection(conn);
   }
 
+  @Override
+  public DBSupport getDriver() throws RemoteException
+  {
+    return driver;
+  }
+
 }

@@ -3,6 +3,7 @@ package de.jost_net.JVerein.server;
 import java.rmi.RemoteException;
 
 import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.BelegBuchung;
 import de.willuhn.util.ApplicationException;
@@ -64,6 +65,13 @@ public class BelegBuchungImpl extends AbstractBelegReferenzImpl
         throw new ApplicationException(
             "Beleg kann nicht zugeordnet werden, Buchung ist abgeschlossen.");
       }
+
+      Buchung b = (Buchung) getAttribute("referenz");
+      if (b.getSplitTyp() != null && b.getSplitTyp() != SplitbuchungTyp.SPLIT)
+      {
+        throw new ApplicationException(
+            "Haupt- und Gegenbuchungen können keine Belege zugeordnet werden.");
+      }
     }
     catch (RemoteException e)
     {
@@ -115,9 +123,4 @@ public class BelegBuchungImpl extends AbstractBelegReferenzImpl
     return "id";
   }
 
-  @Override
-  public void checkChangesAllowed() throws ApplicationException
-  {
-    updateCheck();
-  }
 }

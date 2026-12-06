@@ -24,6 +24,7 @@ import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
+import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Steuer;
@@ -38,6 +39,8 @@ public enum Filter
       FilterArt.SELECT, Abrechnungslauf.class),
   ABRECHNUNGSLAUF_AB("filter_abrechnungslauf_ab", "Abrechnungslauf ab", "4",
       FilterArt.INTEGER),
+  ABRECHNUNGSLAUF_MODUS("filter_abrechnungslauf_modus", "Modus",
+      FilterControl.ALLE, FilterArt.SELECT, Abrechnungsmodi.getArray()),
   ARBEITSEINSATZ_AUSWERTUNG("filter_auswertung", "Auswertung", "2024",
       FilterArt.SELECT, ArbeitseinsatzAuswertung.values()),
   AUSFUEHRUNG("filter_ausfuehrungstag", "Ausführung", FilterControl.ALLE,
@@ -140,6 +143,8 @@ public enum Filter
       FilterArt.TEXT),
   MITGLIED("filter_mitglied", "Mitglied", "Meier", FilterArt.TEXT),
   MITGLIED_NAME("filter_mitglied_name", "Mitglied", "Meier", FilterArt.TEXT),
+  MITGLIED_SELECT("filter_mitglied_select", "Mitglied", "Meier",
+      FilterArt.MITGLIED, Mitglied.class),
   MITGLIEDART("filter_mitgliedsart", "Mitgliedsart", FilterControl.ALLE,
       FilterArt.SELECT, MitgliedsArt.values()),
   MITGLIEDSCHAFT_STATUS("filter_mitgliedschaft", "Mitgliedschaft",
@@ -191,7 +196,7 @@ public enum Filter
       FilterArt.CHECKBOX),
 
   // Für Auswertung
-  JUBELJAHR("filter_jahr", "Jahr", "2024", FilterArt.SELECT_OHNE_NULL,
+  JUBELJAHR("filter_jjahr", "Jahr", "2024", FilterArt.SELECT_OHNE_NULL,
       Jubeljahr.getList()),
   AUSGABE("ausgabe_ausgabe", "Ausgabe", "Mitgliederliste", FilterArt.TEXT);
 
@@ -219,6 +224,7 @@ public enum Filter
     INTEGER,
     BIGDECIMAL,
     KONTO,
+    MITGLIED,
     BUCHUNGSART,
     BETRAG
   }
