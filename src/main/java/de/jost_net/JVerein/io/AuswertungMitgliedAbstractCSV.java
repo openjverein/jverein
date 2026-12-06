@@ -13,8 +13,9 @@
  **********************************************************************/
 package de.jost_net.JVerein.io;
 
-import de.jost_net.JVerein.Queries.MitgliedQuery.MitgliedAuswahl;
-import de.jost_net.JVerein.gui.control.MitgliedControl;
+import java.util.Map;
+
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.util.VorlageUtil;
 
@@ -23,18 +24,18 @@ public abstract class AuswertungMitgliedAbstractCSV
 {
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    if (((MitgliedControl) object).getMitgliedAuswahl()
-        .equals(MitgliedAuswahl.MITGLIEDER))
+    if (optionen != ExportOptionen.IS_NICHTMITGLIEDER)
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_MITGLIED_DATEINAME,
-          object, getExportName()) + ".csv";
+          filterMap, getExportName()) + ".csv";
     }
     else
     {
       return VorlageUtil.getName(VorlageTyp.AUSWERTUNG_NICHT_MITGLIED_DATEINAME,
-          object, getExportName()) + ".csv";
+          filterMap, getExportName()) + ".csv";
     }
   }
 

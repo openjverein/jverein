@@ -19,6 +19,7 @@ package de.jost_net.JVerein.gui.view;
 import java.rmi.RemoteException;
 
 import de.jost_net.JVerein.gui.action.BuchungNeuAction;
+import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.action.SplitbuchungNeuAction;
 import de.jost_net.JVerein.gui.control.Savable;
 import de.jost_net.JVerein.gui.control.BuchungDetailControl;
@@ -64,7 +65,16 @@ public class BuchungDetailView extends AbstractDetailView
     buttons.addButton(control.getZurueckButton());
     buttons.addButton(control.getInfoButton());
     buttons.addButton(control.getVorButton());
+
+    if (splitbuchung == null && control.getBuchung().getSplitId() != null)
+    {
+      buttons.addButton("Splitbuchung anzeigen",
+          new EditAction(SplitbuchungDetailView.class),
+          new SplitBuchung(control.getBuchung()), false, "edit-copy.png");
+    }
+
     buttons.addButton(control.getBuchungsbelegButton());
+
     ButtonRtoL saveButton = new SaveButton(o -> {
       try
       {

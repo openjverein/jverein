@@ -81,7 +81,7 @@ public class FormularDetailView extends AbstractDetailView
     buttons.addButton(control.getInfoButton());
     buttons.addButton(control.getVorButton());
     buttons.addButton("Anzeigen", new FormularAnzeigeAction(),
-        getCurrentObject(), false, "edit-copy.png");
+        getCurrentObject(), false, "eye.png");
     buttons.addButton(new SaveButton(control));
     buttons.addButton(new SaveNeuButton(control));
     buttons.paint(this.getParent());

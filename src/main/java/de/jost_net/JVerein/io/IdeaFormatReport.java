@@ -46,8 +46,8 @@ public class IdeaFormatReport implements Exporter
   private final String DTD_FILE = "gdpdu-01-09-2004.dtd";
 
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws RemoteException, ApplicationException, FileNotFoundException,
       DocumentException, IOException
   {
@@ -391,9 +391,10 @@ public class IdeaFormatReport implements Exporter
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.IDEA_DATEINAME, object) + ".zip";
+    return VorlageUtil.getName(VorlageTyp.IDEA_DATEINAME, filterMap) + ".zip";
   }
 
   @Override
@@ -403,7 +404,7 @@ public class IdeaFormatReport implements Exporter
   }
 
   @Override
-  public Filter[] getAusgabeParameter(Object object)
+  public Filter[] getAusgabeParameter()
   {
     return new Filter[] { Filter.JAHR };
   }
@@ -413,5 +414,4 @@ public class IdeaFormatReport implements Exporter
   {
     return AbstractPartExportDialog.OPTION_NONE;
   }
-
 }

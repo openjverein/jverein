@@ -183,6 +183,12 @@ public class RechnungMap extends AbstractMap
         case DATUM_F:
           value = fromDate(re.getDatum());
           break;
+        case FAELLIGKEIT:
+          value = Datum.formatDate(re.getFaelligkeit());
+          break;
+        case FAELLIGKEIT_F:
+          value = fromDate(re.getFaelligkeit());
+          break;
         case NUMMER:
           value = re.getNummer();
           break;
@@ -446,6 +452,12 @@ public class RechnungMap extends AbstractMap
           break;
         case DATUM_F:
           value = "20251001";
+          break;
+        case FAELLIGKEIT:
+          value = Datum.formatDate(toDate("17.01.2025"));
+          break;
+        case FAELLIGKEIT_F:
+          value = "20251701";
           break;
         case NUMMER:
           value = StringTool.lpad("11",

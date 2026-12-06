@@ -21,6 +21,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.rmi.RemoteException;
+import java.util.Map;
 
 import com.itextpdf.text.DocumentException;
 
@@ -42,13 +43,23 @@ public interface Exporter extends IO
    */
   public final static Session SESSION = new Session();
 
+  public enum ExportOptionen
+  {
+    IS_ANLAGENKONTO,
+    IS_NICHTMITGLIEDER
+  }
+
+  default IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen bereich)
+  {
+    return getIOFormats(objectType);
+  }
+
   /**
    * Exportiert die genannten Objekte in den angegebenen OutputStream.
    * 
    * @param objects
    *          die zu exportierenden Objekte.
-   * @param format
-   *          das vom User ausgewaehlte Export-Format.
+   * @param filterMap
    * @param file
    *          File-Object für die Ausgabe. Der Exporter muss die Datei selbe
    *          erstellen und schliessen!
@@ -58,22 +69,33 @@ public interface Exporter extends IO
    * @throws RemoteException
    * @throws ApplicationException
    */
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws RemoteException, ApplicationException, FileNotFoundException,
       DocumentException, IOException;
 
   /**
    * Dateiname für Report generieren
+   * 
+   * @param objects
+   * @param optionen
+   * 
+   * @throws RemoteException
    */
-  public String getDateiname(Object object);
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen) throws RemoteException;
 
   /**
    * Titel für Report generieren
    * 
+   * @param filterMap
+   * @param objects
+   *          TODO
+   * @param optionen
    * @return Titel
    */
-  default String getTitle(Object object)
+  default String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return null;
   }
@@ -81,9 +103,14 @@ public interface Exporter extends IO
   /**
    * Subtitel für Report generieren
    * 
+   * @param filterMap
+   * @param objects
+   *          TODO
+   * @param optionen
    * @return Subtitle
    */
-  default String getSubtitle(Object object)
+  default String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
     return null;
   }
@@ -91,10 +118,9 @@ public interface Exporter extends IO
   /**
    * Sagt, ob eine zweite Tabellenhintergrund Farbe unterstützt wird
    * 
-   * @param object
    * @return
    */
-  default boolean hasColortable2(Object object)
+  default boolean hasColortable2()
   {
     return false;
   }
@@ -102,10 +128,9 @@ public interface Exporter extends IO
   /**
    * Übergabe von Ausgabeparameter für die Reportgenerierung
    * 
-   * @param object
    * @return
    */
-  default Filter[] getAusgabeParameter(Object object)
+  default Filter[] getAusgabeParameter()
   {
     return null;
   }

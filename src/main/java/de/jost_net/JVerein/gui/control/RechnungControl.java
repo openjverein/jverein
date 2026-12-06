@@ -67,6 +67,8 @@ public class RechnungControl extends FilterControl
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     rechnungList.addColumn("Rechnungsdatum", "datum",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    rechnungList.addColumn("Fälligkeit", "faelligkeit",
+        new DateFormatter(new JVDateFormatTTMMJJJJ()));
     rechnungList.addColumn("Mitglied", "mitglied");
     rechnungList.addColumn(new Column("zahler", "Zahler"), false);
     rechnungList.addColumn("Betrag", "betrag",
@@ -149,20 +151,23 @@ public class RechnungControl extends FilterControl
   }
 
   @Override
-  protected String getTableTitle()
+  protected String getTableTitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.RECHNUNGEN_TITEL, this);
+    return VorlageUtil.getName(VorlageTyp.RECHNUNGEN_TITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableSubtitle()
+  protected String getTableSubtitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.RECHNUNGEN_SUBTITEL, this);
+    return VorlageUtil.getName(VorlageTyp.RECHNUNGEN_SUBTITEL,
+        getFilterText(true));
   }
 
   @Override
-  protected String getTableDateiname()
+  protected String getTableDateiname() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.RECHNUNGEN_DATEINAME, this);
+    return VorlageUtil.getName(VorlageTyp.RECHNUNGEN_DATEINAME,
+        getFilterText(true));
   }
 }

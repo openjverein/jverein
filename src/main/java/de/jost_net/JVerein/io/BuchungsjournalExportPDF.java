@@ -30,21 +30,14 @@ import com.itextpdf.text.Element;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.BuchungQuery;
-import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
-import de.jost_net.JVerein.gui.dialogs.BuchungsjournalSortDialog;
 import de.jost_net.JVerein.gui.formatter.BuchungsartFormatter;
-import de.jost_net.JVerein.gui.view.AnlagenbuchungListeView;
-import de.jost_net.JVerein.gui.view.BuchungListeView;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.jameica.system.OperationCanceledException;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 
@@ -63,15 +56,7 @@ public class BuchungsjournalExportPDF implements Exporter
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType == BuchungListeView.class)
-    {
-      geldkonto = true;
-    }
-    else if (objectType == AnlagenbuchungListeView.class)
-    {
-      geldkonto = false;
-    }
-    else
+    if (!Buchung.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -97,63 +82,60 @@ public class BuchungsjournalExportPDF implements Exporter
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen) throws RemoteException
   {
-    if (geldkonto)
+
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
     {
-      return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_DATEINAME, object)
-          + ".pdf";
+      return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_DATEINAME,
+          filterMap) + ".pdf";
     }
     else
     {
       return VorlageUtil.getName(VorlageTyp.ANLAGEN_BUCHUNGSJOURNAL_DATEINAME,
-          object) + ".pdf";
+          filterMap) + ".pdf";
     }
   }
 
   @Override
-  public String getTitle(Object object)
+  public String getTitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_TITEL, object);
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
+    {
+      return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_TITEL, filterMap);
+    }
+    else
+    {
+      return VorlageUtil.getName(VorlageTyp.ANLAGEN_BUCHUNGSJOURNAL_TITEL,
+          filterMap);
+    }
   }
 
   @Override
-  public String getSubtitle(Object object)
+  public String getSubtitle(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_SUBTITEL, object);
+    if (optionen != ExportOptionen.IS_ANLAGENKONTO)
+    {
+      return VorlageUtil.getName(VorlageTyp.BUCHUNGSJOURNAL_SUBTITEL,
+          filterMap);
+    }
+    else
+    {
+      return VorlageUtil.getName(VorlageTyp.ANLAGEN_BUCHUNGSJOURNAL_SUBTITEL,
+          filterMap);
+    }
   }
 
   @Override
-  public void doExport(Object[] objects, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws RemoteException, ApplicationException, FileNotFoundException,
       DocumentException, IOException
   {
     this.params = params;
-    // objects[0] = control, objects[1] ist der Filtertext
-    BuchungsControl control = (BuchungsControl) objects[0];
-    @SuppressWarnings("unchecked")
-    Map<Filter, String> filterparams = (Map<Filter, String>) objects[1];
-    BuchungQuery query = control.getQuery();
-    BuchungsjournalSortDialog djs = new BuchungsjournalSortDialog(
-        BuchungsjournalSortDialog.POSITION_CENTER);
-    String sort = null;
-    try
-    {
-      sort = djs.open();
-    }
-    catch (Exception e)
-    {
-      Logger.error("Fehler", e);
-    }
-    if (djs.getClosed())
-    {
-      throw new OperationCanceledException("Ausgabe abgebrochen");
-    }
-    if (sort != null)
-    {
-      query.setOrdername(sort);
-    }
 
     FileOutputStream fos = new FileOutputStream(file);
     Reporter reporter = new Reporter(fos, params);
@@ -165,87 +147,90 @@ public class BuchungsjournalExportPDF implements Exporter
 
     createTableHeader(reporter);
 
-    for (Buchung b : query.get())
+    for (Object o : objects)
     {
-      reporter.addColumn(b.getID(), Element.ALIGN_RIGHT,
-          params.getFontNormal());
-      reporter.addColumn(new JVDateFormatTTMMJJJJ().format(b.getDatum()),
-          Element.ALIGN_LEFT, params.getFontNormal());
-      reporter.addColumn(b.getKonto().getNummer(), Element.ALIGN_RIGHT,
-          params.getFontNormal());
-      if (b.getAuszugsnummer() != null)
+      if (o instanceof Buchung b)
       {
-        reporter.addColumn(
-            b.getAuszugsnummer() + "/"
-                + (b.getBlattnummer() != null ? b.getBlattnummer() : "-"),
+        reporter.addColumn(b.getID(), Element.ALIGN_RIGHT,
+            params.getFontNormal());
+        reporter.addColumn(new JVDateFormatTTMMJJJJ().format(b.getDatum()),
             Element.ALIGN_LEFT, params.getFontNormal());
-      }
-      else
-      {
-        reporter.addColumn("", Element.ALIGN_LEFT);
-      }
-      reporter.addColumn(b.getName(), Element.ALIGN_LEFT,
-          params.getFontNormal());
-      reporter.addColumn(b.getZweck(), Element.ALIGN_LEFT,
-          params.getFontNormal());
-      String buklaString = "-: ";
-      String buaString = "--";
-      if ((Boolean) Einstellungen
-          .getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG))
-      {
-        if (b.getBuchungsklasseId() != null)
+        reporter.addColumn(b.getKonto().getNummer(), Element.ALIGN_RIGHT,
+            params.getFontNormal());
+        if (b.getAuszugsnummer() != null)
         {
-          buklaString = b.getBuchungsklasse().getNummer() + ": ";
+          reporter.addColumn(
+              b.getAuszugsnummer() + "/"
+                  + (b.getBlattnummer() != null ? b.getBlattnummer() : "-"),
+              Element.ALIGN_LEFT, params.getFontNormal());
         }
-      }
-      else
-      {
-        if (b.getBuchungsartId() != null
-            && b.getBuchungsart().getBuchungsklasseId() != null)
+        else
         {
-          buklaString = b.getBuchungsart().getBuchungsklasse().getNummer()
-              + ": ";
+          reporter.addColumn("", Element.ALIGN_LEFT);
         }
-      }
-      if (b.getBuchungsartId() != null)
-      {
-        buaString = new BuchungsartFormatter().format(b.getBuchungsart());
-      }
-      reporter.addColumn(buklaString + buaString, Element.ALIGN_LEFT,
-          params.getFontNormal());
-      reporter.addColumn(b.getBetrag(), params.getFontNormal(),
-          params.getNegativRot());
-      if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
-      {
-        reporter.addColumn(
-            b.getSteuer() == null ? null : b.getSteuer().getSatz(),
-            params.getFontNormal(), params.getNegativRot());
-      }
-      if (b.getBuchungsart() != null)
-      {
-        int buchungsartart = b.getBuchungsart().getArt();
-        switch (buchungsartart)
+        reporter.addColumn(b.getName(), Element.ALIGN_LEFT,
+            params.getFontNormal());
+        reporter.addColumn(b.getZweck(), Element.ALIGN_LEFT,
+            params.getFontNormal());
+        String buklaString = "-: ";
+        String buaString = "--";
+        if ((Boolean) Einstellungen
+            .getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG))
         {
-          case ArtBuchungsart.EINNAHME:
+          if (b.getBuchungsklasseId() != null)
           {
-            einnahmen = einnahmen.add(b.getBetrag());
-            break;
-          }
-          case ArtBuchungsart.AUSGABE:
-          {
-            ausgaben = ausgaben.add(b.getBetrag());
-            break;
-          }
-          case ArtBuchungsart.UMBUCHUNG:
-          {
-            umbuchungen = umbuchungen.add(b.getBetrag());
-            break;
+            buklaString = b.getBuchungsklasse().getNummer() + ": ";
           }
         }
-      }
-      else
-      {
-        nichtzugeordnet = nichtzugeordnet.add(b.getBetrag());
+        else
+        {
+          if (b.getBuchungsartId() != null
+              && b.getBuchungsart().getBuchungsklasseId() != null)
+          {
+            buklaString = b.getBuchungsart().getBuchungsklasse().getNummer()
+                + ": ";
+          }
+        }
+        if (b.getBuchungsartId() != null)
+        {
+          buaString = new BuchungsartFormatter().format(b.getBuchungsart());
+        }
+        reporter.addColumn(buklaString + buaString, Element.ALIGN_LEFT,
+            params.getFontNormal());
+        reporter.addColumn(b.getBetrag(), params.getFontNormal(),
+            params.getNegativRot());
+        if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
+        {
+          reporter.addColumn(
+              b.getSteuer() == null ? null : b.getSteuer().getSatz(),
+              params.getFontNormal(), params.getNegativRot());
+        }
+        if (b.getBuchungsart() != null)
+        {
+          int buchungsartart = b.getBuchungsart().getArt();
+          switch (buchungsartart)
+          {
+            case ArtBuchungsart.EINNAHME:
+            {
+              einnahmen = einnahmen.add(b.getBetrag());
+              break;
+            }
+            case ArtBuchungsart.AUSGABE:
+            {
+              ausgaben = ausgaben.add(b.getBetrag());
+              break;
+            }
+            case ArtBuchungsart.UMBUCHUNG:
+            {
+              umbuchungen = umbuchungen.add(b.getBetrag());
+              break;
+            }
+          }
+        }
+        else
+        {
+          nichtzugeordnet = nichtzugeordnet.add(b.getBetrag());
+        }
       }
     }
 
@@ -297,7 +282,7 @@ public class BuchungsjournalExportPDF implements Exporter
     reporter.closeTable();
     if (params.getFilterParameter())
     {
-      reporter.addParams(filterparams, params);
+      reporter.addParams(filterMap, params);
     }
     reporter.close();
     fos.close();

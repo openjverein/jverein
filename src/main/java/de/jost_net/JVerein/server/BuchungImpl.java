@@ -204,11 +204,6 @@ public class BuchungImpl extends AbstractBelegDBObjectImpl
       }
     }
 
-    if (getSplitbuchung() != null && getBuchungsart() == null)
-    {
-      throw new ApplicationException("Buchungsart fehlt bei Splitbuchung!");
-    }
-
     if (getSpendenbescheinigung() != null)
     {
       if (getBuchungsart() == null)
@@ -270,6 +265,11 @@ public class BuchungImpl extends AbstractBelegDBObjectImpl
     {
       throw new ApplicationException(
           "Geldspende und Sachspende ist nicht gleichzeitig möglich.");
+    }
+
+    if (getSplitbuchung() == null && getSplitId() != null)
+    {
+      SplitBuchung.check(this);
     }
   }
 

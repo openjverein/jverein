@@ -36,10 +36,7 @@ import de.jost_net.JVerein.Variable.SaldoFilterMap;
 import de.jost_net.JVerein.Variable.SpendenbescheinigungMap;
 import de.jost_net.JVerein.Variable.WirtschaftsplanParameterMap;
 import de.jost_net.JVerein.gui.control.AbstractSaldoControl;
-import de.jost_net.JVerein.gui.control.AuswertungControl;
-import de.jost_net.JVerein.gui.control.FilterControl;
 import de.jost_net.JVerein.gui.control.JahresabschlussDetailControl;
-import de.jost_net.JVerein.gui.control.WirtschaftsplanDetailControl;
 import de.jost_net.JVerein.io.AbrechnungSEPAParam;
 import de.jost_net.JVerein.io.VelocityTool;
 import de.jost_net.JVerein.io.Zeichen;
@@ -53,6 +50,7 @@ import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.rmi.Vorlage;
+import de.jost_net.JVerein.rmi.Wirtschaftsplan;
 import de.jost_net.JVerein.server.IMitglied;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
@@ -72,6 +70,7 @@ public class VorlageUtil
     return getName(typ, obj, null);
   }
 
+  @SuppressWarnings("unchecked")
   public static String getName(VorlageTyp typ, Object obj, String name)
   {
     Map<String, Object> map = null;
@@ -173,8 +172,6 @@ public class VorlageUtil
         case BELEGE_TITEL:
         case BELEGE_SUBTITEL:
         case BELEGE_DATEINAME:
-          map = new FilterMap().getMap((FilterControl) obj, map);
-          break;
         case AUSWERTUNG_ALTERSJUBILARE_DATEINAME:
         case AUSWERTUNG_ALTERSJUBILARE_TITEL:
         case AUSWERTUNG_ALTERSJUBILARE_SUBTITEL:
@@ -188,7 +185,7 @@ public class VorlageUtil
         case AUSWERTUNG_MITGLIEDER_STATISTIK_TITEL:
         case AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL:
         case IDEA_DATEINAME:
-          map = ((AuswertungControl) obj).getMap(map);
+          map = new FilterMap().getMap((Map<Filter, String>) obj, map);
           break;
         case AUSWERTUNG_MITGLIED_DATEINAME:
         case AUSWERTUNG_MITGLIED_TITEL:
@@ -196,7 +193,7 @@ public class VorlageUtil
         case AUSWERTUNG_NICHT_MITGLIED_DATEINAME:
         case AUSWERTUNG_NICHT_MITGLIED_TITEL:
         case AUSWERTUNG_NICHT_MITGLIED_SUBTITEL:
-          map = new FilterMap().getMap((FilterControl) obj, map);
+          map = new FilterMap().getMap((Map<Filter, String>) obj, map);
           map.put("ausgabe_ausgabe", name);
           break;
         case SPENDENBESCHEINIGUNG_MITGLIED_DATEINAME:
@@ -307,8 +304,8 @@ public class VorlageUtil
         case WIRTSCHAFTSPLAN_DATEINAME:
         case WIRTSCHAFTSPLAN_TITEL:
         case WIRTSCHAFTSPLAN_SUBTITEL:
-          map = new WirtschaftsplanParameterMap()
-              .getMap((WirtschaftsplanDetailControl) obj, map);
+          map = new WirtschaftsplanParameterMap().getMap((Wirtschaftsplan) obj,
+              map);
           break;
         case SPENDENBESCHEINIGUNG_DATEINAME:
         case RECHNUNG_DATEINAME:
