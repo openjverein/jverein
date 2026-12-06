@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 5802)
-Total output lines: 470
-
 /**********************************************************************
  * Copyright (c) by Heiner Jostkleigrewe
  * This program is free software: you can redistribute it and/or modify it under the terms of the 
@@ -200,7 +197,81 @@ public class JVereinNavigation implements Extension
           new JVereinNavigationItem(buchfuehrung, "Buchungsklassensaldo",
               new StartViewAction(BuchungsklasseSaldoView.class),
               "emblem-documents.png"));
-      if ((Boolean) Einstellungen…802 tokens truncated…lung(Property.RECHNUNGENANZEIGEN))
+      if ((Boolean) Einstellungen
+          .getEinstellung(Property.JAHRESVERGLEICHANZEIGEN))
+      {
+        buchfuehrung.addChild(new JVereinNavigationItem(buchfuehrung,
+            "Jahresvergleich", new StartViewAction(JahresvergleichView.class),
+            "emblem-documents.png"));
+      }
+      // UstVA
+      if ((Boolean) Einstellungen.getEinstellung(Property.OPTIERT))
+      {
+        buchfuehrung.addChild(
+            new JVereinNavigationItem(buchfuehrung, "Umsatzsteuer Voranmeldung",
+                new StartViewAction(UmsatzsteuerSaldoView.class), "coins.png"));
+      }
+      // Projekte
+      if ((Boolean) Einstellungen.getEinstellung(Property.PROJEKTEANZEIGEN))
+      {
+        buchfuehrung.addChild(new JVereinNavigationItem(buchfuehrung,
+            "Projektsaldo", new StartViewAction(ProjektSaldoView.class),
+            "screwdriver.png"));
+      }
+      // Anlagen
+      if ((Boolean) Einstellungen.getEinstellung(Property.ANLAGENKONTEN))
+      {
+        buchfuehrung.addChild(
+            new JVereinNavigationItem(buchfuehrung, "Anlagenbuchungen",
+                new StartViewAction(AnlagenbuchungListeView.class),
+                "office-chart-area.png"));
+        buchfuehrung.addChild(
+            new JVereinNavigationItem(buchfuehrung, "Anlagenverzeichnis",
+                new StartViewAction(AnlagenverzeichnisView.class),
+                "office-chart-area.png"));
+      }
+      // Mittelverwendung
+      if ((Boolean) Einstellungen.getEinstellung(Property.MITTELVERWENDUNG))
+      {
+        buchfuehrung.addChild(
+            new JVereinNavigationItem(buchfuehrung, "Mittelverwendung",
+                new StartViewAction(MittelverwendungReportView.class),
+                "gnome-session-switch.png"));
+        buchfuehrung.addChild(
+            new JVereinNavigationItem(buchfuehrung, "Mittelverwendungssaldo",
+                new StartViewAction(MittelverwendungSaldoView.class),
+                "gnome-session-switch.png"));
+      }
+      // Jahresabschluss
+      buchfuehrung
+          .addChild(new JVereinNavigationItem(buchfuehrung, "Jahresabschlüsse",
+              new StartViewAction(JahresabschlussListeView.class),
+              "office-calendar.png"));
+
+      // Wirtschaftsplan
+      if ((Boolean) Einstellungen
+          .getEinstellung(Property.WIRTSCHAFTSPLANANZEIGEN))
+      {
+        buchfuehrung.addChild(
+            new JVereinNavigationItem(buchfuehrung, "Wirtschaftsplanung",
+                new StartViewAction(WirtschaftsplanListeView.class),
+                "x-office-spreadsheet.png"));
+      }
+      jverein.addChild(buchfuehrung);
+
+      NavigationItem abrechnung = new JVereinNavigationItem(jverein,
+          "Abrechnung", null);
+      abrechnung
+          .addChild(new JVereinNavigationItem(abrechnung, "Abrechnungsläufe",
+              new StartViewAction(AbrechnungslaufListeView.class),
+              "calculator.png"));
+      abrechnung.addChild(new JVereinNavigationItem(abrechnung, "Lastschriften",
+          new StartViewAction(LastschriftListeView.class), "lastschrift.png"));
+      jverein.addChild(abrechnung);
+
+      NavigationItem mail = new JVereinNavigationItem(jverein, "Druck & Mail",
+          null);
+      if ((Boolean) Einstellungen.getEinstellung(Property.RECHNUNGENANZEIGEN))
       {
         mail.addChild(new JVereinNavigationItem(mail, "Rechnungen",
             new StartViewAction(RechnungMailView.class), "document-print.png"));
