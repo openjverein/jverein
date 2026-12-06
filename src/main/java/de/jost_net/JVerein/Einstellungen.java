@@ -27,6 +27,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.io.MailSender.IMAPCopyData;
@@ -38,9 +39,9 @@ import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Einstellung;
+import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.server.EinstellungImpl;
-import de.jost_net.JVerein.server.FilterDBObject;
 import de.jost_net.JVerein.server.Util;
 import de.jost_net.JVerein.util.JVBigDecimalFormat;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -117,6 +118,8 @@ public class Einstellungen
    */
   private static long TIMEOUT = 60;
 
+  private static final Map<Class<? extends DBObject>, JVereinDBObject<? extends DBObject>> FILTER_OBJECTS = new HashMap<>();
+
   static
   {
     Calendar cal = Calendar.getInstance();
@@ -130,6 +133,8 @@ public class Einstellungen
     NODATE.setTime(cal.getTimeInMillis());
     DECIMALFORMAT.setMinimumFractionDigits(2);
     DECIMALFORMAT.setMaximumFractionDigits(2);
+
+    registerFilterObjects();
   }
 
   /**
@@ -795,7 +800,7 @@ public class Einstellungen
     }
   }
 
-  private static final Map<Class<? extends DBObject>, FilterDBObject<? extends DBObject>> FILTER_OBJECTS = new HashMap<>();
+  private static final Map<Class<? extends DBObject>, JVereinDBObject<? extends DBObject>> FILTER_OBJECTS = new HashMap<>();
 
   public static void registerFilterObjects()
   {
@@ -804,11 +809,11 @@ public class Einstellungen
       ClassFinder finder = Application.getClassLoader().getClassFinder();
       @SuppressWarnings("unchecked")
       Class<? extends DBObject>[] classes = finder
-          .findImplementors(FilterDBObject.class);
+          .findImplementors(JVereinDBObject.class);
 
       for (Class<? extends DBObject> clazz : classes)
       {
-        FilterDBObject<?> obj = (FilterDBObject<?>) getDBService()
+        JVereinDBObject<?> obj = (JVereinDBObject<?>) getDBService()
             .createObject(clazz, null);
 
         FILTER_OBJECTS.put(obj.getType(), obj);
@@ -821,10 +826,11 @@ public class Einstellungen
   }
 
   @SuppressWarnings("unchecked")
-  public static <T extends DBObject> DBIterator<T> getList(Class<T> type,
-      Map<Filter, Object> filter) throws RemoteException, ApplicationException
+  public static <T extends JVereinDBObject<T>> DBIterator<T> getList(
+      Class<T> type, Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
   {
-    FilterDBObject<T> obj = (FilterDBObject<T>) FILTER_OBJECTS.get(type);
+    JVereinDBObject<T> obj = (JVereinDBObject<T>) FILTER_OBJECTS.get(type);
 
     if (obj == null)
     {
@@ -833,6 +839,20 @@ public class Einstellungen
     }
 
     return obj.getList(filter);
+  }
+
+  @SuppressWarnings("unchecked")
+  public static <T extends JVereinDBObject<T>> Set<Filter> getSupportedFilters(
+      Class<T> type)
+  {
+    JVereinDBObject<T> obj = (JVereinDBObject<T>) FILTER_OBJECTS.get(type);
+
+    if (obj == null)
+    {
+      return Set.of();
+    }
+
+    return obj.getSupportedFilters();
   }
 
   /**

@@ -18,14 +18,18 @@
 package de.jost_net.JVerein.rmi;
 
 import java.rmi.RemoteException;
+import java.util.Map;
+import java.util.Set;
 
+import de.jost_net.JVerein.keys.Filter;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.util.ApplicationException;
 
 /**
  * Basis-Interface fuer alle DB-Klassen in JVerein.
  */
-public interface JVereinDBObject extends DBObject
+public interface JVereinDBObject<T extends JVereinDBObject<T>> extends DBObject
 {
   /**
    * Prueft, ob das Objekt seit dem Laden geaendert wurde. Da hasChanged
@@ -51,4 +55,11 @@ public interface JVereinDBObject extends DBObject
 
   // Löschen ohne Delete Check oder eingeschränktem Check
   public void deleteForced() throws RemoteException, ApplicationException;
+
+  public Set<Filter> getSupportedFilters();
+
+  public DBIterator<T> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException;
+
+  public Class<T> getType();
 }

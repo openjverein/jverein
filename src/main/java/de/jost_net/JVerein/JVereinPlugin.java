@@ -94,8 +94,6 @@ public class JVereinPlugin extends AbstractPlugin
     Application.getMessagingFactory().registerMessageConsumer(this.umc);
 
     Application.getBootLoader().getBootable(ArchiveService.class);
-
-    Einstellungen.registerFilterObjects();
   }
 
   /**

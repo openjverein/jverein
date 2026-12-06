@@ -45,6 +45,7 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.Vorlageart;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Rechnung;
@@ -793,11 +794,7 @@ public class VorlageUtil
         case BUCHUNGSARTEN_DATEINAME:
         case BUCHUNGSARTEN_TITEL:
         case BUCHUNGSARTEN_SUBTITEL:
-          set.add(Filter.BEZEICHNUNG);
-          set.add(Filter.NUMMER);
-          set.add(Filter.BUCHUNGSKLASSE);
-          set.add(Filter.BUCHUNGSARTART);
-          set.add(Filter.OHNE_DEAKTIVIERT);
+          Einstellungen.getSupportedFilters(Buchungsart.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case WIRTSCHAFTSPLAN_DATEINAME:

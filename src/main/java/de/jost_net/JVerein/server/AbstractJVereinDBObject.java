@@ -30,8 +30,8 @@ import de.willuhn.util.ApplicationException;
 /**
  * Basis-Code fuer alle DB-Klassen in JVerein.
  */
-public abstract class AbstractJVereinDBObject extends AbstractDBObject
-    implements JVereinDBObject
+public abstract class AbstractJVereinDBObject<T extends JVereinDBObject<T>>
+    extends AbstractDBObject implements JVereinDBObject<T>
 {
 
   private static final long serialVersionUID = 1L;
