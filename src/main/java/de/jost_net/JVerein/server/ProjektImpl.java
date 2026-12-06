@@ -18,8 +18,12 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Wirtschaftsplan;
@@ -225,5 +229,55 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   public String getObjektNameMehrzahl()
   {
     return "Projekte";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.BEZEICHNUNG, Filter.DATUM_ENDE_VON,
+        Filter.DATUM_ENDE_BIS, Filter.DATUM_START_VON,
+        Filter.DATUM_START_BIS);
+  }
+
+  @Override
+  public DBIterator<Projekt> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    DBIterator<Projekt> projekte = Einstellungen.getDBService()
+        .createList(Projekt.class);
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case BEZEICHNUNG:
+          projekte.addFilter("(lower(bezeichnung) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case DATUM_START_VON:
+          projekte.addFilter("startdatum >= ?", value);
+          break;
+        case DATUM_START_BIS:
+          projekte.addFilter("startdatum <= ?", value);
+          break;
+        case DATUM_ENDE_VON:
+          projekte.addFilter("endedatum >= ?", value);
+          break;
+        case DATUM_ENDE_BIS:
+          projekte.addFilter("endedatum <= ?", value);
+          break;
+        default:
+          throw new ApplicationException("Filter nicht implementiert: "
+              + entry.getKey().getAnzeigeText());
+      }
+    }
+    projekte.setOrder("ORDER BY bezeichnung");
+    return projekte;
+  }
+
+  @Override
+  public Class<Projekt> getType()
+  {
+    return Projekt.class;
   }
 }

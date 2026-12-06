@@ -17,14 +17,11 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.menu.AnfangsbestandMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.AnfangsbestandDetailView;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Anfangsbestand;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -54,7 +51,8 @@ public class AnfangsbestandControl extends FilterControl
     {
       return anfangsbestandList;
     }
-    anfangsbestandList = new JVereinTablePart(getAnfangsstaende(), null);
+    anfangsbestandList = new JVereinTablePart(
+        Einstellungen.getList(Anfangsbestand.class, getFilter()), null);
     anfangsbestandList.addColumn("Nr", "id-int");
     anfangsbestandList.addColumn(getAbgeschlossenColumn(), false);
     anfangsbestandList.addColumn("Kontonummer", "nummer");
@@ -82,7 +80,8 @@ public class AnfangsbestandControl extends FilterControl
     anfangsbestandList.removeAll();
     try
     {
-      DBIterator<Anfangsbestand> anfangsbestaende = getAnfangsstaende();
+      DBIterator<Anfangsbestand> anfangsbestaende = Einstellungen
+          .getList(Anfangsbestand.class, getFilter());
       while (anfangsbestaende.hasNext())
       {
         anfangsbestandList.addItem(anfangsbestaende.next());
@@ -93,42 +92,6 @@ public class AnfangsbestandControl extends FilterControl
     {
       Logger.error("Fehler", e1);
     }
-  }
-
-  private DBIterator<Anfangsbestand> getAnfangsstaende()
-      throws RemoteException, ApplicationException
-  {
-    DBIterator<Anfangsbestand> anfangsbestaende = Einstellungen.getDBService()
-        .createList(Anfangsbestand.class);
-    anfangsbestaende.join("konto");
-    anfangsbestaende.addFilter("konto.id = anfangsbestand.konto");
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case BEZEICHNUNG:
-          anfangsbestaende.addFilter("(lower(bezeichnung) like ?)",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case NUMMER:
-          anfangsbestaende.addFilter("(lower(nummer) like ?)",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case DATUM_VON:
-          anfangsbestaende.addFilter("datum >= ?", value);
-          break;
-        case DATUM_BIS:
-          anfangsbestaende.addFilter("datum <= ?", value);
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    anfangsbestaende.setOrder("ORDER BY konto, datum desc");
-    return anfangsbestaende;
   }
 
   @Override

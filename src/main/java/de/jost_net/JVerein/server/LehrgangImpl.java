@@ -18,10 +18,16 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Lehrgang;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
@@ -209,6 +215,64 @@ public class LehrgangImpl extends AbstractJVereinDBObject
   public void setBezeichnung(String bezeichnung) throws RemoteException
   {
     setAttribute("bezeichnung", bezeichnung);
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.NAME, Filter.VERANSTALTER, Filter.BEZEICHNUNG,
+        Filter.LEHRGANGSART, Filter.DATUM_VON, Filter.DATUM_BIS);
+  }
+
+  @Override
+  public DBIterator<Lehrgang> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    DBIterator<Lehrgang> lehrgaenge = Einstellungen.getDBService()
+        .createList(Lehrgang.class);
+    lehrgaenge.join("mitglied");
+    lehrgaenge.addFilter("mitglied.id = lehrgang.mitglied");
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case NAME:
+          String suchName = "%" + value.toString().toLowerCase() + "%";
+          lehrgaenge.addFilter("(lower(name) like ? or lower(vorname) like ?)",
+              suchName, suchName);
+          break;
+        case VERANSTALTER:
+          lehrgaenge.addFilter("lower(veranstalter) like ? ",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case BEZEICHNUNG:
+          lehrgaenge.addFilter("lower(bezeichnung) like ? ",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case LEHRGANGSART:
+          lehrgaenge.addFilter("lehrgangsart = ?",
+              ((Lehrgangsart) value).getID());
+          break;
+        case DATUM_VON:
+          lehrgaenge.addFilter("von >= ?", value);
+          break;
+        case DATUM_BIS:
+          lehrgaenge.addFilter("bis <= ?", value);
+          break;
+        default:
+          throw new ApplicationException("Filter nicht implementiert: "
+              + entry.getKey().getAnzeigeText());
+      }
+    }
+    return lehrgaenge;
+  }
+
+  @Override
+  public Class<Lehrgang> getType()
+  {
+    return Lehrgang.class;
   }
 
 }

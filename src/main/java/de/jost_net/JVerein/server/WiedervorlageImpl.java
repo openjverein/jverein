@@ -18,7 +18,9 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.Set;
 
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.willuhn.logging.Logger;
@@ -153,6 +155,14 @@ public class WiedervorlageImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Wiedervorlagen";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.NAME, Filter.VERMERK, Filter.DATUM_VON,
+        Filter.DATUM_BIS, Filter.OHNE_ERLEDIGUNG,
+        Filter.DATUM_ERLEDIGUNG_VON, Filter.DATUM_ERLEDIGUNG_BIS);
   }
 
   @Override

@@ -17,20 +17,16 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.menu.ArbeitseinsatzMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.ArbeitseinsatzDetailView;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Arbeitseinsatz;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -56,7 +52,8 @@ public class ArbeitseinsatzControl extends FilterControl
       return arbeitseinsatzList;
     }
 
-    DBIterator<Arbeitseinsatz> arbeitseinsaetze = getArbeitseinsaetzeIt();
+    DBIterator<Arbeitseinsatz> arbeitseinsaetze = Einstellungen
+        .getList(Arbeitseinsatz.class, getFilter());
     arbeitseinsatzList = new JVereinTablePart(arbeitseinsaetze, null);
     arbeitseinsatzList.setMulti(true);
     arbeitseinsatzList
@@ -84,7 +81,8 @@ public class ArbeitseinsatzControl extends FilterControl
         return;
       }
       arbeitseinsatzList.removeAll();
-      DBIterator<Arbeitseinsatz> arbeitseinsaetze = getArbeitseinsaetzeIt();
+      DBIterator<Arbeitseinsatz> arbeitseinsaetze = Einstellungen
+          .getList(Arbeitseinsatz.class, getFilter());
       while (arbeitseinsaetze.hasNext())
       {
         arbeitseinsatzList.addItem(arbeitseinsaetze.next());
@@ -95,45 +93,6 @@ public class ArbeitseinsatzControl extends FilterControl
     {
       Logger.error("Fehler", e1);
     }
-  }
-
-  private DBIterator<Arbeitseinsatz> getArbeitseinsaetzeIt()
-      throws RemoteException, ApplicationException
-  {
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Arbeitseinsatz> arbeitseinsaetze = service
-        .createList(Arbeitseinsatz.class);
-    arbeitseinsaetze.join("mitglied");
-    arbeitseinsaetze.addFilter("mitglied.id = arbeitseinsatz.mitglied");
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case NAME:
-          String suchName = "%" + value.toString().toLowerCase() + "%";
-          arbeitseinsaetze.addFilter(
-              "(lower(name) like ? " + "or lower(vorname) like ?)", suchName,
-              suchName);
-          break;
-        case DATUM_VON:
-          arbeitseinsaetze.addFilter("datum >= ?", value);
-          break;
-        case DATUM_BIS:
-          arbeitseinsaetze.addFilter("datum <= ?", value);
-          break;
-        case BEMERKUNG:
-          arbeitseinsaetze.addFilter("(lower(bemerkung) like ?)",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    arbeitseinsaetze.setOrder("ORDER by datum desc");
-    return arbeitseinsaetze;
   }
 
   @Override

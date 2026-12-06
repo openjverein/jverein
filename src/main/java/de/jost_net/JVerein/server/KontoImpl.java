@@ -19,12 +19,16 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.keys.AfaMode;
 import de.jost_net.JVerein.keys.Anlagenzweck;
 import de.jost_net.JVerein.keys.BelegArt;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Kontoart;
 import de.jost_net.JVerein.rmi.AbstractBelegReferenz;
 import de.jost_net.JVerein.rmi.Anfangsbestand;
@@ -761,6 +765,57 @@ public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
   public String getObjektNameMehrzahl()
   {
     return "Konten";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.BEZEICHNUNG, Filter.NUMMER, Filter.KONTOART,
+        Filter.NUR_AKTIVE_KONTEN);
+  }
+
+  @Override
+  public DBIterator<Konto> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    DBIterator<Konto> konten = Einstellungen.getDBService()
+        .createList(Konto.class);
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case KONTOART:
+          konten.addFilter("kontoart = ?", ((Kontoart) value).getKey());
+          break;
+        case NUR_AKTIVE_KONTEN:
+          if ((boolean) value)
+          {
+            konten.addFilter("(aufloesung IS NULL OR aufloesung > ?)",
+                new Date());
+          }
+          break;
+        case BEZEICHNUNG:
+          konten.addFilter("(lower(bezeichnung) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        case NUMMER:
+          konten.addFilter("(lower(nummer) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        default:
+          throw new ApplicationException("Filter nicht implementiert: "
+              + entry.getKey().getAnzeigeText());
+      }
+    }
+    konten.setOrder("ORDER BY nummer");
+    return konten;
+  }
+
+  @Override
+  public Class<Konto> getType()
+  {
+    return Konto.class;
   }
 
   @Override

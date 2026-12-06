@@ -20,8 +20,14 @@ package de.jost_net.JVerein.server;
 import java.rmi.RemoteException;
 import java.sql.Clob;
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.Set;
+
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.willuhn.datasource.db.AbstractDBObject;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.messaging.QueryMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
@@ -185,5 +191,41 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
   {
     this.forcedUpdate = true;
     super.store();
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of();
+  }
+
+  @Override
+  public DBIterator<? extends JVereinDBObject> getList(
+      Map<Filter, Object> filter) throws RemoteException, ApplicationException
+  {
+    if (!filter.isEmpty())
+    {
+      throw new ApplicationException(
+          "Filter nicht implementiert: " + filter.keySet().iterator().next()
+              .getAnzeigeText());
+    }
+    return Einstellungen.getDBService().createList(getType());
+  }
+
+  @Override
+  public Class<? extends JVereinDBObject> getType()
+  {
+    for (Class<?> type = getClass(); type != null; type = type.getSuperclass())
+    {
+      for (Class<?> implementedInterface : type.getInterfaces())
+      {
+        if (JVereinDBObject.class.isAssignableFrom(implementedInterface))
+        {
+          return implementedInterface.asSubclass(JVereinDBObject.class);
+        }
+      }
+    }
+    throw new IllegalStateException(
+        "Keine JVereinDBObject-Schnittstelle für " + getClass().getName());
   }
 }

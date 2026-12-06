@@ -19,12 +19,17 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.keys.ArbeitsstundenModel;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Arbeitseinsatz;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
@@ -178,5 +183,57 @@ public class ArbeitseinsatzImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Arbeitseinsätze";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.NAME, Filter.BEMERKUNG, Filter.DATUM_VON,
+        Filter.DATUM_BIS);
+  }
+
+  @Override
+  public DBIterator<Arbeitseinsatz> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    DBIterator<Arbeitseinsatz> arbeitseinsaetze = Einstellungen.getDBService()
+        .createList(Arbeitseinsatz.class);
+    arbeitseinsaetze.join("mitglied");
+    arbeitseinsaetze.addFilter("mitglied.id = arbeitseinsatz.mitglied");
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case NAME:
+          String suchName = "%" + value.toString().toLowerCase() + "%";
+          arbeitseinsaetze.addFilter(
+              "(lower(name) like ? or lower(vorname) like ?)", suchName,
+              suchName);
+          break;
+        case DATUM_VON:
+          arbeitseinsaetze.addFilter("datum >= ?", value);
+          break;
+        case DATUM_BIS:
+          arbeitseinsaetze.addFilter("datum <= ?", value);
+          break;
+        case BEMERKUNG:
+          arbeitseinsaetze.addFilter("(lower(bemerkung) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        default:
+          throw new ApplicationException("Filter nicht implementiert: "
+              + entry.getKey().getAnzeigeText());
+      }
+    }
+    arbeitseinsaetze.setOrder("ORDER by datum desc");
+    return arbeitseinsaetze;
+  }
+
+  @Override
+  public Class<Arbeitseinsatz> getType()
+  {
+    return Arbeitseinsatz.class;
   }
 }

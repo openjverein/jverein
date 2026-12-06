@@ -17,8 +17,6 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -29,17 +27,11 @@ import de.jost_net.JVerein.gui.menu.LastschriftMenu;
 import de.jost_net.JVerein.gui.parts.BetragSummaryTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.LastschriftDetailView;
-import de.jost_net.JVerein.keys.Filter;
-import de.jost_net.JVerein.keys.MitgliedsArt;
-import de.jost_net.JVerein.keys.SuchVersand;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Lastschrift;
-import de.jost_net.JVerein.rmi.Mitglied;
-import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -65,7 +57,8 @@ public class LastschriftControl extends FilterControl
     {
       return lastschriftList;
     }
-    lastschriftList = new BetragSummaryTablePart(getLastschriften(), null);
+    lastschriftList = new BetragSummaryTablePart(
+        Einstellungen.getList(Lastschrift.class, getFilter()), null);
     lastschriftList.addColumn("Nr", "id-int");
     lastschriftList.addColumn(getAbgeschlossenColumn(), false);
     lastschriftList.addColumn("Versanddatum", "versanddatum",
@@ -125,7 +118,8 @@ public class LastschriftControl extends FilterControl
     try
     {
       lastschriftList.removeAll();
-      DBIterator<Lastschrift> lastschriften = getLastschriften();
+      DBIterator<Lastschrift> lastschriften = Einstellungen
+          .getList(Lastschrift.class, getFilter());
       while (lastschriften.hasNext())
       {
         lastschriftList.addItem(lastschriften.next());
@@ -136,73 +130,6 @@ public class LastschriftControl extends FilterControl
     {
       Logger.error("Fehler", e1);
     }
-  }
-
-  private DBIterator<Lastschrift> getLastschriften()
-      throws RemoteException, ApplicationException
-  {
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Lastschrift> lastschriften = service
-        .createList(Lastschrift.class);
-    lastschriften.join("abrechnungslauf");
-    lastschriften.addFilter("abrechnungslauf.id = lastschrift.abrechnungslauf");
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case MITGLIEDART:
-          lastschriften.join("mitglied");
-          lastschriften.addFilter("mitglied.id = lastschrift.mitglied");
-          if (((MitgliedsArt) value).equals(MitgliedsArt.MITGLIED))
-          {
-            lastschriften.addFilter(
-                Mitglied.MITGLIEDSTYP + " = " + Mitgliedstyp.MITGLIED);
-          }
-          else if (((MitgliedsArt) value).equals(MitgliedsArt.NICHT_MITGLIED))
-          {
-            lastschriften.addFilter(
-                Mitglied.MITGLIEDSTYP + " > " + Mitgliedstyp.MITGLIED);
-          }
-          break;
-        case NAME:
-          lastschriften.addFilter("(lower(lastschrift.name) like ?)",
-              value.toString() + "%");
-          break;
-        case ZWECK:
-          lastschriften.addFilter("(lower(verwendungszweck) like ?)",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case DATUM_FAELLIGKEI_VON:
-          lastschriften.addFilter("faelligkeit >= ?", value);
-          break;
-        case DATUM_FAELLIGKEI_BIS:
-          lastschriften.addFilter("faelligkeit <= ?", value);
-          break;
-        case ABRECHNUNGSLAUF_AB:
-          lastschriften.addFilter("abrechnungslauf >= ?", value);
-          break;
-        case VERSAND:
-          switch ((SuchVersand) value)
-          {
-            case VERSAND:
-              lastschriften.addFilter("versanddatum IS NOT NULL");
-              break;
-            case NICHT_VERSAND:
-              lastschriften.addFilter("versanddatum IS NULL");
-              break;
-          }
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-
-    lastschriften.setOrder("ORDER BY name");
-
-    return lastschriften;
   }
 
   @Override

@@ -21,9 +21,13 @@ import java.rmi.RemoteException;
 import java.text.ParseException;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Anfangsbestand;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
 import de.jost_net.JVerein.rmi.Konto;
@@ -266,6 +270,56 @@ public class AnfangsbestandImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Anfangsbestände";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.BEZEICHNUNG, Filter.NUMMER, Filter.DATUM_VON,
+        Filter.DATUM_BIS);
+  }
+
+  @Override
+  public DBIterator<Anfangsbestand> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    DBIterator<Anfangsbestand> anfangsbestaende = Einstellungen.getDBService()
+        .createList(Anfangsbestand.class);
+    anfangsbestaende.join("konto");
+    anfangsbestaende.addFilter("konto.id = anfangsbestand.konto");
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case BEZEICHNUNG:
+          anfangsbestaende.addFilter("(lower(bezeichnung) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case NUMMER:
+          anfangsbestaende.addFilter("(lower(nummer) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case DATUM_VON:
+          anfangsbestaende.addFilter("datum >= ?", value);
+          break;
+        case DATUM_BIS:
+          anfangsbestaende.addFilter("datum <= ?", value);
+          break;
+        default:
+          throw new ApplicationException("Filter nicht implementiert: "
+              + entry.getKey().getAnzeigeText());
+      }
+    }
+    anfangsbestaende.setOrder("ORDER BY konto, datum desc");
+    return anfangsbestaende;
+  }
+
+  @Override
+  public Class<Anfangsbestand> getType()
+  {
+    return Anfangsbestand.class;
   }
 
 }

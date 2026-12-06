@@ -21,8 +21,10 @@ import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -426,6 +428,14 @@ public class SollbuchungImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Sollbuchungen";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.MITGLIED, Filter.ZAHLER, Filter.MAIL,
+        Filter.DIFFERENZ, Filter.DIFFERENZ_LIMIT, Filter.OHNE_ABBUCHER,
+        Filter.DATUM_VON, Filter.DATUM_BIS);
   }
 
   @Override

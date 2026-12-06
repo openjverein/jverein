@@ -19,9 +19,15 @@ package de.jost_net.JVerein.server;
 import java.rmi.RemoteException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
 import de.jost_net.JVerein.rmi.Mail;
 import de.jost_net.JVerein.rmi.MailAnhang;
@@ -318,5 +324,72 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
   public String getObjektNameMehrzahl()
   {
     return "Mails";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.MAIL_EMPFAENGER, Filter.BETREFF,
+        Filter.DATUM_BEARBEITUNG_BIS, Filter.DATUM_BEARBEITUNG_VON,
+        Filter.DATUM_VERSAND_VON, Filter.DATUM_VERSAND_BIS);
+  }
+
+  @Override
+  public DBIterator<Mail> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    DBIterator<Mail> mails = Einstellungen.getDBService()
+        .createList(Mail.class);
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case MAIL_EMPFAENGER:
+          mails.join("mailempfaenger");
+          mails.addFilter("mailempfaenger.mail = mail.id");
+          mails.join("mitglied");
+          mails.addFilter("mitglied.id = mailempfaenger.mitglied");
+          mails.addFilter("(lower(name) like ? or lower(vorname) like ?) ",
+              "%" + value.toString().toLowerCase() + "%",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case BETREFF:
+          mails.addFilter("(lower(betreff) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case DATUM_BEARBEITUNG_VON:
+          mails.addFilter("bearbeitung >= ?", value);
+          break;
+        case DATUM_BEARBEITUNG_BIS:
+          Calendar cal = Calendar.getInstance();
+          cal.setTime((Date) value);
+          cal.add(Calendar.DAY_OF_MONTH, 1);
+          mails.addFilter("bearbeitung <= ?",
+              new java.sql.Date(cal.getTimeInMillis()));
+          break;
+        case DATUM_VERSAND_VON:
+          mails.addFilter("mail.versand >= ?", value);
+          break;
+        case DATUM_VERSAND_BIS:
+          Calendar calendar = Calendar.getInstance();
+          calendar.setTime((Date) value);
+          calendar.add(Calendar.DAY_OF_MONTH, 1);
+          mails.addFilter("mail.versand <= ?", calendar.getTime());
+          break;
+        default:
+          throw new ApplicationException("Filter nicht implementiert: "
+              + entry.getKey().getAnzeigeText());
+      }
+    }
+    mails.setOrder("ORDER BY betreff");
+    return mails;
+  }
+
+  @Override
+  public Class<Mail> getType()
+  {
+    return Mail.class;
   }
 }

@@ -17,14 +17,11 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.menu.ProjektMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.ProjektDetailView;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -53,7 +50,8 @@ public class ProjektControl extends FilterControl
     {
       return projektList;
     }
-    projektList = new JVereinTablePart(getProjekte(), null);
+    projektList = new JVereinTablePart(
+        Einstellungen.getList(Projekt.class, getFilter()), null);
     projektList.addColumn(getIdColumn(), false);
     projektList.addColumn(getGesperrtColumn(), false);
     projektList.addColumn("Bezeichnung", "bezeichnung");
@@ -78,7 +76,8 @@ public class ProjektControl extends FilterControl
     projektList.removeAll();
     try
     {
-      DBIterator<Projekt> projekte = getProjekte();
+      DBIterator<Projekt> projekte = Einstellungen
+          .getList(Projekt.class, getFilter());
       while (projekte.hasNext())
       {
         projektList.addItem(projekte.next());
@@ -89,42 +88,6 @@ public class ProjektControl extends FilterControl
     {
       Logger.error("Fehler beim Refresh der Tabelle", e1);
     }
-  }
-
-  private DBIterator<Projekt> getProjekte()
-      throws RemoteException, ApplicationException
-  {
-    DBIterator<Projekt> projekte = Einstellungen.getDBService()
-        .createList(Projekt.class);
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case BEZEICHNUNG:
-          projekte.addFilter("(lower(bezeichnung) like ?)",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case DATUM_START_VON:
-          projekte.addFilter("startdatum >= ?", value);
-          break;
-        case DATUM_START_BIS:
-          projekte.addFilter("startdatum <= ?", value);
-          break;
-        case DATUM_ENDE_VON:
-          projekte.addFilter("endedatum >= ?", value);
-          break;
-        case DATUM_ENDE_BIS:
-          projekte.addFilter("endedatum <= ?", value);
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    projekte.setOrder("ORDER BY bezeichnung");
-    return projekte;
   }
 
   @Override

@@ -28,6 +28,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.JVereinPlugin;
@@ -37,6 +39,7 @@ import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.BelegMap;
 import de.jost_net.JVerein.io.VelocityTool;
 import de.jost_net.JVerein.keys.BelegArt;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.AbstractBelegReferenz;
 import de.jost_net.JVerein.rmi.Beleg;
@@ -728,6 +731,90 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   public String getObjektNameMehrzahl()
   {
     return "Belege";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.NUMMER, Filter.BEZEICHNUNG, Filter.NICHT_ZUGEORDNET,
+        Filter.BELEG_ART);
+  }
+
+  @Override
+  public DBIterator<Beleg> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    boolean nichtzugeordnet = filter.get(Filter.NICHT_ZUGEORDNET) != null
+        && (Boolean) filter.get(Filter.NICHT_ZUGEORDNET);
+    DBIterator<Beleg> docs = Einstellungen.getDBService()
+        .createList(Beleg.class);
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case DATUM_VON:
+          docs.addFilter("datum >= ?", value);
+          break;
+        case DATUM_BIS:
+          docs.addFilter("datum <= ?", value);
+          break;
+        case BELEGNUMMER:
+          docs.addFilter("(lower(belegnummer) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        case BEMERKUNG:
+          docs.addFilter("(lower(bemerkung) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        case NICHT_ZUGEORDNET:
+          if ((boolean) value)
+          {
+            docs.addFilter("NOT EXISTS (SELECT * FROM belegbuchung "
+                + "WHERE belegbuchung.beleg = beleg.id)");
+            docs.addFilter("NOT EXISTS (SELECT * FROM belegmitglied "
+                + "WHERE belegmitglied.beleg = beleg.id)");
+            docs.addFilter("NOT EXISTS (SELECT * FROM belegkonto "
+                + "WHERE belegkonto.beleg = beleg.id)");
+          }
+          break;
+        case BELEG_ART:
+          docs.addFilter("belegart = ?", ((BelegArt) value).getKey());
+          break;
+        case BELEG_GRUPPE:
+          docs.addFilter("beleggruppe = ?", ((Beleggruppe) value).getID());
+          break;
+        case KONTO:
+          if (!nichtzugeordnet)
+          {
+            docs.join("belegkonto");
+            docs.addFilter("beleg.id = belegkonto.beleg");
+            docs.addFilter("belegkonto.referenz = ?",
+                ((Konto) value).getID());
+          }
+          break;
+        case MITGLIED_SELECT:
+          if (!nichtzugeordnet)
+          {
+            docs.join("belegmitglied");
+            docs.addFilter("beleg.id = belegmitglied.beleg");
+            docs.addFilter("belegmitglied.referenz = ?",
+                ((Mitglied) value).getID());
+          }
+          break;
+        default:
+          throw new ApplicationException("Filter nicht implementiert: "
+              + entry.getKey().getAnzeigeText());
+      }
+    }
+    docs.setOrder("ORDER BY datum desc");
+    return docs;
+  }
+
+  @Override
+  public Class<Beleg> getType()
+  {
+    return Beleg.class;
   }
 
   @Override

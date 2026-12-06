@@ -25,6 +25,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.mail.internet.AddressException;
 
@@ -35,6 +36,7 @@ import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.ArtBeitragsart;
 import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.BelegArt;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Datentyp;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
 import de.jost_net.JVerein.keys.Staat;
@@ -1686,6 +1688,12 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
     {
       return "Nicht-Mitglieder";
     }
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.MITGLIEDSCHAFT_STATUS);
   }
 
   @Override

@@ -17,17 +17,13 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.menu.LehrgangMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.LehrgangDetailView;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Lehrgang;
-import de.jost_net.JVerein.rmi.Lehrgangsart;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -46,51 +42,6 @@ public class LehrgangControl extends FilterControl
     super(view);
   }
 
-  private DBIterator<Lehrgang> getIterator()
-      throws RemoteException, ApplicationException
-  {
-    DBIterator<Lehrgang> lehrgaenge = Einstellungen.getDBService()
-        .createList(Lehrgang.class);
-    lehrgaenge.join("mitglied");
-    lehrgaenge.addFilter("mitglied.id = lehrgang.mitglied");
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case NAME:
-          String suchName = "%" + value.toString().toLowerCase() + "%";
-          lehrgaenge.addFilter(
-              "(lower(name) like ? " + "or lower(vorname) like ?)", suchName,
-              suchName);
-          break;
-        case VERANSTALTER:
-          lehrgaenge.addFilter("lower(veranstalter) like ? ",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case BEZEICHNUNG:
-          lehrgaenge.addFilter("lower(bezeichnung) like ? ",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case LEHRGANGSART:
-          lehrgaenge.addFilter("lehrgangsart = ?",
-              ((Lehrgangsart) value).getID());
-          break;
-        case DATUM_VON:
-          lehrgaenge.addFilter("von >= ?", value);
-          break;
-        case DATUM_BIS:
-          lehrgaenge.addFilter("bis <= ?", value);
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    return lehrgaenge;
-  }
-
   @Override
   public JVereinTablePart getTablePart()
       throws RemoteException, ApplicationException
@@ -99,7 +50,8 @@ public class LehrgangControl extends FilterControl
     {
       return lehrgaengeList;
     }
-    DBIterator<Lehrgang> lehrgaenge = getIterator();
+    DBIterator<Lehrgang> lehrgaenge = Einstellungen
+        .getList(Lehrgang.class, getFilter());
     lehrgaengeList = new JVereinTablePart(lehrgaenge, null);
     lehrgaengeList.addColumn("Nr", "id-int");
     lehrgaengeList.addColumn("Name", "mitglied");
@@ -130,7 +82,8 @@ public class LehrgangControl extends FilterControl
         return;
       }
       lehrgaengeList.removeAll();
-      DBIterator<Lehrgang> lehrgaenge = getIterator();
+      DBIterator<Lehrgang> lehrgaenge = Einstellungen
+          .getList(Lehrgang.class, getFilter());
       while (lehrgaenge.hasNext())
       {
         lehrgaengeList.addItem(lehrgaenge.next());

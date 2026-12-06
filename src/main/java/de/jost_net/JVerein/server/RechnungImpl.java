@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -31,6 +32,7 @@ import de.jost_net.JVerein.Variable.RechnungMap;
 import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.io.IAdresse;
 import de.jost_net.JVerein.io.VelocityTool;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Staat;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -566,6 +568,14 @@ public class RechnungImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Rechnungen";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.VERSAND, Filter.DATUM_VON, Filter.DATUM_BIS,
+        Filter.NAME, Filter.MAIL, Filter.OHNE_ABBUCHER, Filter.DIFFERENZ,
+        Filter.DIFFERENZ_LIMIT);
   }
 
   @Override
