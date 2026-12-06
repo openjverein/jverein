@@ -18,7 +18,7 @@ package de.jost_net.JVerein.rmi;
 
 import java.rmi.RemoteException;
 
-public interface Buchungsart extends JVereinDBObject<Buchungsart>
+public interface Buchungsart extends JVereinDBObject
 {
   public String getNummer() throws RemoteException;
 

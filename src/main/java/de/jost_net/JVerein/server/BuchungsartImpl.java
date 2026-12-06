@@ -44,7 +44,7 @@ import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class BuchungsartImpl extends AbstractJVereinDBObject<Buchungsart>
+public class BuchungsartImpl extends AbstractJVereinDBObject
     implements Buchungsart
 {
 
@@ -608,9 +608,8 @@ public class BuchungsartImpl extends AbstractJVereinDBObject<Buchungsart>
   public DBIterator<Buchungsart> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Buchungsart> buchungsarten = service
-        .createList(Buchungsart.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Buchungsart> buchungsarten = getList();
 
     for (Entry<Filter, Object> entry : filter.entrySet())
     {

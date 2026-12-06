@@ -29,7 +29,7 @@ import de.willuhn.util.ApplicationException;
 /**
  * Basis-Interface fuer alle DB-Klassen in JVerein.
  */
-public interface JVereinDBObject<T extends JVereinDBObject<T>> extends DBObject
+public interface JVereinDBObject extends DBObject
 {
   /**
    * Prueft, ob das Objekt seit dem Laden geaendert wurde. Da hasChanged
@@ -58,8 +58,8 @@ public interface JVereinDBObject<T extends JVereinDBObject<T>> extends DBObject
 
   public Set<Filter> getSupportedFilters();
 
-  public DBIterator<T> getList(Map<Filter, Object> filter)
-      throws RemoteException, ApplicationException;
+  public DBIterator<? extends JVereinDBObject> getList(
+      Map<Filter, Object> filter) throws RemoteException, ApplicationException;
 
-  public Class<T> getType();
+  public Class<? extends JVereinDBObject> getType();
 }

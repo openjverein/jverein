@@ -118,7 +118,8 @@ public class Einstellungen
    */
   private static long TIMEOUT = 60;
 
-  private static final Map<Class<? extends DBObject>, JVereinDBObject<? extends DBObject>> FILTER_OBJECTS = new HashMap<>();
+  // private static final Map<Class<? extends DBObject>, ? extends
+  // JVereinDBObject> FILTER_OBJECTS = new HashMap<>();
 
   static
   {
@@ -800,21 +801,20 @@ public class Einstellungen
     }
   }
 
-  private static final Map<Class<? extends DBObject>, JVereinDBObject<? extends DBObject>> FILTER_OBJECTS = new HashMap<>();
+  private static final Map<Class<? extends JVereinDBObject>, JVereinDBObject> FILTER_OBJECTS = new HashMap<>();
 
+  @SuppressWarnings("unchecked")
   public static void registerFilterObjects()
   {
     try
     {
       ClassFinder finder = Application.getClassLoader().getClassFinder();
-      @SuppressWarnings("unchecked")
-      Class<? extends DBObject>[] classes = finder
+      Class<? extends JVereinDBObject>[] classes = finder
           .findImplementors(JVereinDBObject.class);
 
-      for (Class<? extends DBObject> clazz : classes)
+      for (Class<? extends JVereinDBObject> clazz : classes)
       {
-        JVereinDBObject<?> obj = (JVereinDBObject<?>) getDBService()
-            .createObject(clazz, null);
+        JVereinDBObject obj = getDBService().createObject(clazz, null);
 
         FILTER_OBJECTS.put(obj.getType(), obj);
       }
@@ -826,26 +826,23 @@ public class Einstellungen
   }
 
   @SuppressWarnings("unchecked")
-  public static <T extends JVereinDBObject<T>> DBIterator<T> getList(
-      Class<T> type, Map<Filter, Object> filter)
-      throws RemoteException, ApplicationException
+  public static <T extends JVereinDBObject> DBIterator<T> getList(Class<T> type,
+      Map<Filter, Object> filter) throws RemoteException, ApplicationException
   {
-    JVereinDBObject<T> obj = (JVereinDBObject<T>) FILTER_OBJECTS.get(type);
+    JVereinDBObject obj = FILTER_OBJECTS.get(type);
 
     if (obj == null)
     {
       throw new ApplicationException(
           "Keine Filterimplementierung für " + type.getName());
     }
-
-    return obj.getList(filter);
+    return (DBIterator<T>) obj.getList(filter);
   }
 
-  @SuppressWarnings("unchecked")
-  public static <T extends JVereinDBObject<T>> Set<Filter> getSupportedFilters(
+  public static <T extends JVereinDBObject> Set<Filter> getSupportedFilters(
       Class<T> type)
   {
-    JVereinDBObject<T> obj = (JVereinDBObject<T>) FILTER_OBJECTS.get(type);
+    JVereinDBObject obj = FILTER_OBJECTS.get(type);
 
     if (obj == null)
     {
