@@ -34,7 +34,7 @@ import de.jost_net.JVerein.gui.action.LesefelddefinitionenAction;
 import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
 import de.jost_net.JVerein.gui.action.NewAction;
 import de.jost_net.JVerein.gui.action.SollbuchungNeuAction;
-import de.jost_net.JVerein.gui.dialogs.AbweichenderZahlerNeuDialog;
+import de.jost_net.JVerein.gui.dialogs.NichtMitgliedNeuDialog;
 import de.jost_net.JVerein.gui.dialogs.PersonenartDialog;
 import de.jost_net.JVerein.gui.dialogs.TabelleSpaltenAuswahlDialog;
 import de.jost_net.JVerein.gui.formatter.BuchungsartFormatter;
@@ -1856,8 +1856,8 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
                 }
               }
 
-              AbweichenderZahlerNeuDialog dialog = new AbweichenderZahlerNeuDialog(
-                  AbweichenderZahlerNeuDialog.POSITION_CENTER, nm);
+              NichtMitgliedNeuDialog dialog = new NichtMitgliedNeuDialog(
+                  NichtMitgliedNeuDialog.POSITION_CENTER, nm);
               if (!dialog.open())
               {
                 if (dialog.getStatus() != null)

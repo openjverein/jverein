@@ -23,6 +23,7 @@ import de.jost_net.JVerein.rmi.Beleggruppe;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.rmi.Kurs;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
@@ -137,6 +138,7 @@ public enum Filter
       Kontoart.getList()),
   LEHRGANGSART("filter_lehrgangsart", "Lehrgangsart", "Grundkurs",
       FilterArt.SELECT, Lehrgangsart.class),
+  KURS("filter_kurs", "Kurs", "KS-2026-1", FilterArt.KURS, Kurs.class),
   MAIL("filter_mail", "Mail", FilterControl.ALLE, FilterArt.SELECT,
       MailAuswahl.values()),
   MAIL_EMPFAENGER("filter_mail_empfaenger", "Mail Empfänger", "Text",
@@ -226,7 +228,8 @@ public enum Filter
     KONTO,
     MITGLIED,
     BUCHUNGSART,
-    BETRAG
+    BETRAG,
+    KURS
   }
 
   Filter(String setting, String anzeigeText, String defalutValue, FilterArt art)

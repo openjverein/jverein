@@ -29,6 +29,7 @@ import de.jost_net.JVerein.Variable.BelegMap;
 import de.jost_net.JVerein.Variable.BuchungMap;
 import de.jost_net.JVerein.Variable.FilterMap;
 import de.jost_net.JVerein.Variable.JahresabschlussListeFilterMap;
+import de.jost_net.JVerein.Variable.KursMap;
 import de.jost_net.JVerein.Variable.LastschriftMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
@@ -45,6 +46,7 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.Vorlageart;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.rmi.Kurs;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Rechnung;
@@ -101,6 +103,9 @@ public class VorlageUtil
         case LEHRGAENGE_DATEINAME:
         case LEHRGAENGE_SUBTITEL:
         case LEHRGAENGE_TITEL:
+        case KURSE_TITEL:
+        case KURSE_SUBTITEL:
+        case KURSE_DATEINAME:
         case ZUSATZBETRAEGE_DATEINAME:
         case ZUSATZBETRAEGE_TITEL:
         case ZUSATZBETRAEGE_SUBTITEL:
@@ -389,6 +394,11 @@ public class VorlageUtil
         case BELEG_KONTEN_TITEL:
           map = new BelegMap().getMap((Beleg) obj, map);
           break;
+        case KURS_TEILNEHMER_DATEINAME:
+        case KURS_TEILNEHMER_TITEL:
+        case KURS_TEILNEHMER_SUBTITEL:
+          map = new KursMap().getMap((Kurs) obj, map);
+          break;
       }
     }
     catch (RemoteException | ApplicationException e)
@@ -474,6 +484,16 @@ public class VorlageUtil
           set.add(Filter.LEHRGANGSART);
           set.add(Filter.DATUM_VON);
           set.add(Filter.DATUM_BIS);
+          map = new FilterMap().getDummyMap(set, map);
+          break;
+        case KURSE_TITEL:
+        case KURSE_SUBTITEL:
+        case KURSE_DATEINAME:
+          set.add(Filter.VERANSTALTER);
+          set.add(Filter.BEZEICHNUNG);
+          set.add(Filter.DATUM_VON);
+          set.add(Filter.DATUM_BIS);
+          set.add(Filter.BETRAG);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case MAILS_DATEINAME:
@@ -909,6 +929,11 @@ public class VorlageUtil
         case BELEG_KONTEN_SUBTITEL:
         case BELEG_KONTEN_TITEL:
           map = new BelegMap().getMap(null, map);
+          break;
+        case KURS_TEILNEHMER_DATEINAME:
+        case KURS_TEILNEHMER_TITEL:
+        case KURS_TEILNEHMER_SUBTITEL:
+          map = KursMap.getDummyMap(map);
           break;
       }
     }

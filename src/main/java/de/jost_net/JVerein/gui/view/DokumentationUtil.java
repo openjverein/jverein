@@ -54,6 +54,8 @@ public class DokumentationUtil
 
   public static final String LEHRGANG = MITGLIEDER + "lehrgange";
 
+  public static final String KURS = MITGLIEDER + "kurse";
+
   public static final String MITGLIEDSUCHE = MITGLIEDER + "content/mitglieder";
 
   public static final String MITGLIED = MITGLIEDER + "content/grunddaten";

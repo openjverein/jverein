@@ -59,6 +59,7 @@ import de.jost_net.JVerein.gui.view.JahresabschlussListeView;
 import de.jost_net.JVerein.gui.view.KontoListeView;
 import de.jost_net.JVerein.gui.view.KontoSaldoView;
 import de.jost_net.JVerein.gui.view.KontoauszugMailView;
+import de.jost_net.JVerein.gui.view.KursListeView;
 import de.jost_net.JVerein.gui.view.LastschriftListeView;
 import de.jost_net.JVerein.gui.view.LehrgangListeView;
 import de.jost_net.JVerein.gui.view.LehrgangsartListeView;
@@ -155,6 +156,12 @@ public class JVereinNavigation implements Extension
         mitglieder.addChild(new JVereinNavigationItem(mitglieder,
             "Wiedervorlagen", new StartViewAction(WiedervorlageListeView.class),
             "office-calendar.png"));
+      }
+      if ((Boolean) Einstellungen.getEinstellung(Property.KURSE))
+      {
+        mitglieder.addChild(new JVereinNavigationItem(mitglieder, "Kurse",
+            new StartViewAction(KursListeView.class),
+            "chalkboard-teacher.png"));
       }
       if ((Boolean) Einstellungen.getEinstellung(Property.LEHRGAENGE))
       {

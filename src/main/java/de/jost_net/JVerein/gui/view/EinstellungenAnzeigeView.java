@@ -47,6 +47,7 @@ public class EinstellungenAnzeigeView extends AbstractView
     cont1.addLabelPair("Abweichende Zahler", control.getAbweichendeZahler());
     cont1.addLabelPair("Arbeitseinsatz", control.getArbeitseinsatz());
     cont1.addLabelPair("Familienverband", control.getFamilienbeitrag());
+    cont1.addLabelPair("Kurse", control.getKurse());
     cont1.addLabelPair("Lehrgänge", control.getLehrgaenge());
     cont1.addLabelPair("Lesefelder", control.getUseLesefelder());
     cont1.addLabelPair("Nicht-Mitglieder", control.getZusatzadressen());
@@ -105,6 +106,7 @@ public class EinstellungenAnzeigeView extends AbstractView
         control.getSummenAnlagenkonto());
     cont4.addLabelPair("Leere letzte Spalte in Tabellen",
         control.getLeereSpalte());
+    cont4.addLabelPair("Id bei Kursen anzeigen", control.getKursIdAnzeigen());
 
     cont.addSeparator();
     ColumnLayout cols2 = new ColumnLayout(cont.getComposite(), 2);
@@ -115,6 +117,7 @@ public class EinstellungenAnzeigeView extends AbstractView
         control.getAltersModel());
     links.addLabelPair("Ort der Abschreibung", control.getAfaOrt());
     links.addLabelPair("Mitglied Auswahl", control.getMitgliedAuswahl());
+    links.addLabelPair("Kurs Auswahl", control.getKursAuswahl());
 
     SimpleContainer rechts = new SimpleContainer(cols2.getComposite());
     rechts.addLabelPair("Ungenutzte Auto Buchungsarten unterdrücken (Monate)",
