@@ -29,7 +29,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class MailControl extends FilterControl
@@ -39,7 +38,7 @@ public class MailControl extends FilterControl
 
   public MailControl(AbstractView view)
   {
-    super(view);
+    super(view, Mail.class);
   }
 
   @Override
@@ -68,28 +67,6 @@ public class MailControl extends FilterControl
     mailsList.setAction(new EditAction(MailDetailView.class, mailsList));
     VorZurueckControl.setObjektListe(null, null);
     return mailsList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (mailsList == null)
-      {
-        return;
-      }
-      mailsList.removeAll();
-      for (Mail mail : Einstellungen.getList(Mail.class, getFilter()))
-      {
-        mailsList.addItem(mail);
-      }
-      mailsList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

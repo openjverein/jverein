@@ -37,7 +37,6 @@ import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class KontoControl extends FilterControl
@@ -47,7 +46,7 @@ public class KontoControl extends FilterControl
 
   public KontoControl(AbstractView view)
   {
-    super(view);
+    super(view, Konto.class);
   }
 
   @Override
@@ -157,28 +156,6 @@ public class KontoControl extends FilterControl
   public void refreshTable() throws ApplicationException
   {
     TabRefresh();
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (kontenList == null)
-    {
-      return;
-    }
-    try
-    {
-      kontenList.removeAll();
-      for (Konto konto : Einstellungen.getList(Konto.class, getFilter()))
-      {
-        kontenList.addItem(konto);
-      }
-      kontenList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

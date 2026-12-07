@@ -30,7 +30,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class AbrechnungslaufControl extends FilterControl
@@ -40,7 +39,7 @@ public class AbrechnungslaufControl extends FilterControl
 
   public AbrechnungslaufControl(AbstractView view)
   {
-    super(view);
+    super(view, Abrechnungslauf.class);
   }
 
   @Override
@@ -87,29 +86,6 @@ public class AbrechnungslaufControl extends FilterControl
     VorZurueckControl.setObjektListe(null, null);
 
     return abrechnungslaufList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (abrechnungslaufList == null)
-    {
-      return;
-    }
-    try
-    {
-      abrechnungslaufList.removeAll();
-      for (Abrechnungslauf abrechnungslauf : Einstellungen
-          .getList(Abrechnungslauf.class, getFilter()))
-      {
-        abrechnungslaufList.addItem(abrechnungslauf);
-      }
-      abrechnungslaufList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

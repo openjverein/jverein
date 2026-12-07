@@ -29,7 +29,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class ArbeitseinsatzControl extends FilterControl
@@ -39,7 +38,7 @@ public class ArbeitseinsatzControl extends FilterControl
 
   public ArbeitseinsatzControl(AbstractView view)
   {
-    super(view);
+    super(view, Arbeitseinsatz.class);
   }
 
   @Override
@@ -67,29 +66,6 @@ public class ArbeitseinsatzControl extends FilterControl
         new EditAction(ArbeitseinsatzDetailView.class, arbeitseinsatzList));
     VorZurueckControl.setObjektListe(null, null);
     return arbeitseinsatzList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (arbeitseinsatzList == null)
-      {
-        return;
-      }
-      arbeitseinsatzList.removeAll();
-      for (Arbeitseinsatz arbeitseinsatz : Einstellungen
-          .getList(Arbeitseinsatz.class, getFilter()))
-      {
-        arbeitseinsatzList.addItem(arbeitseinsatz);
-      }
-      arbeitseinsatzList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

@@ -35,7 +35,6 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class SpendenbescheinigungControl extends FilterControl
@@ -45,7 +44,7 @@ public class SpendenbescheinigungControl extends FilterControl
 
   public SpendenbescheinigungControl(AbstractView view)
   {
-    super(view);
+    super(view, Spendenbescheinigung.class);
   }
 
   @Override
@@ -94,29 +93,6 @@ public class SpendenbescheinigungControl extends FilterControl
         new EditAction(SpendenbescheinigungDetailView.class, spbList));
     VorZurueckControl.setObjektListe(null, null);
     return spbList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (spbList != null)
-    {
-      try
-      {
-        List<Spendenbescheinigung> spbs = Einstellungen
-            .getList(Spendenbescheinigung.class, getFilter());
-        spbList.removeAll();
-        for (Spendenbescheinigung spb : spbs)
-        {
-          spbList.addItem(spb);
-        }
-        spbList.sort();
-      }
-      catch (RemoteException e1)
-      {
-        Logger.error("Fehler beim Refresh der Tabelle", e1);
-      }
-    }
   }
 
   @Override

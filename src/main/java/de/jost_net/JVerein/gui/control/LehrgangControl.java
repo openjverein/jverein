@@ -28,7 +28,6 @@ import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class LehrgangControl extends FilterControl
@@ -38,7 +37,7 @@ public class LehrgangControl extends FilterControl
 
   public LehrgangControl(AbstractView view)
   {
-    super(view);
+    super(view, Lehrgang.class);
   }
 
   @Override
@@ -68,29 +67,6 @@ public class LehrgangControl extends FilterControl
     VorZurueckControl.setObjektListe(null, null);
 
     return lehrgaengeList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (lehrgaengeList == null)
-      {
-        return;
-      }
-      lehrgaengeList.removeAll();
-      for (Lehrgang lehrgang : Einstellungen
-          .getList(Lehrgang.class, getFilter()))
-      {
-        lehrgaengeList.addItem(lehrgang);
-      }
-      lehrgaengeList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

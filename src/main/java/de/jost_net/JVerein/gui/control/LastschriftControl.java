@@ -35,7 +35,6 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class LastschriftControl extends FilterControl
@@ -45,7 +44,7 @@ public class LastschriftControl extends FilterControl
 
   public LastschriftControl(AbstractView view)
   {
-    super(view);
+    super(view, Lastschrift.class);
   }
 
   @Override
@@ -105,29 +104,6 @@ public class LastschriftControl extends FilterControl
         new EditAction(LastschriftDetailView.class, lastschriftList));
     VorZurueckControl.setObjektListe(null, null);
     return lastschriftList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (lastschriftList == null)
-    {
-      return;
-    }
-    try
-    {
-      lastschriftList.removeAll();
-      for (Lastschrift lastschrift : Einstellungen
-          .getList(Lastschrift.class, getFilter()))
-      {
-        lastschriftList.addItem(lastschrift);
-      }
-      lastschriftList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

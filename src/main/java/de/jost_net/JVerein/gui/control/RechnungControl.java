@@ -27,6 +27,7 @@ import de.jost_net.JVerein.gui.formatter.StaatFormatter;
 import de.jost_net.JVerein.gui.formatter.ZahlungswegFormatter;
 import de.jost_net.JVerein.gui.menu.RechnungMenu;
 import de.jost_net.JVerein.gui.parts.BetragSummaryTablePart;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.RechnungDetailView;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Rechnung;
@@ -36,7 +37,6 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class RechnungControl extends FilterControl
@@ -46,7 +46,7 @@ public class RechnungControl extends FilterControl
 
   public RechnungControl(AbstractView view)
   {
-    super(view);
+    super(view, Rechnung.class);
   }
 
   @Override
@@ -125,29 +125,6 @@ public class RechnungControl extends FilterControl
         .setAction(new EditAction(RechnungDetailView.class, rechnungList));
     VorZurueckControl.setObjektListe(null, null);
     return rechnungList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (rechnungList != null)
-      {
-        rechnungList.removeAll();
-        List<Rechnung> rechnungen = Einstellungen
-            .getList(Rechnung.class, getFilter());
-        for (Rechnung rechnung : rechnungen)
-        {
-          rechnungList.addItem(rechnung);
-        }
-        rechnungList.sort();
-      }
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

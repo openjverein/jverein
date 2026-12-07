@@ -48,7 +48,7 @@ public class ZusatzbetragControl extends FilterControl
 
   public ZusatzbetragControl(AbstractView view)
   {
-    super(view);
+    super(view, Zusatzbetrag.class);
   }
 
   @Override
@@ -121,26 +121,6 @@ public class ZusatzbetragControl extends FilterControl
     return zusatzbetraegeList;
   }
 
-  public void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (zusatzbetraegeList != null)
-      {
-        zusatzbetraegeList.removeAll();
-        for (Zusatzbetrag zusatzbetrag : Einstellungen
-            .getList(Zusatzbetrag.class, getFilter()))
-        {
-          zusatzbetraegeList.addItem(zusatzbetrag);
-        }
-        zusatzbetraegeList.sort();
-      }
-    }
-    catch (RemoteException e)
-    {
-      Logger.error("Fehler beim Refresh der Tabelle", e);
-    }
-  }
 
   @Override
   protected String getTableTitle() throws RemoteException

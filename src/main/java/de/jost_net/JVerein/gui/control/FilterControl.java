@@ -30,12 +30,15 @@ import de.jost_net.JVerein.gui.input.IntegerNullInput;
 import de.jost_net.JVerein.gui.input.KontoauswahlInput;
 import de.jost_net.JVerein.gui.input.MitgliedInput;
 import de.jost_net.JVerein.gui.input.BuchungsartInput.buchungsarttyp;
+import de.jost_net.JVerein.gui.parts.IJVereinPart;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.AbstractInputAuswahl;
 import de.jost_net.JVerein.keys.Differenz;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Filter.FilterArt;
 import de.jost_net.JVerein.rmi.Buchungsart;
+import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Projekt;
@@ -97,6 +100,8 @@ public abstract class FilterControl extends AbstractListeControl
 
   protected Kontenfilter kontenfilter = Kontenfilter.ALLE;
 
+  private final Class<? extends JVereinDBObject> objectClass;
+
   /**
    * Map mit allen angewendeten Filtern und dem zugehörigen Input
    */
@@ -104,7 +109,14 @@ public abstract class FilterControl extends AbstractListeControl
 
   public FilterControl(AbstractView view)
   {
+    this(view, null);
+  }
+
+  protected FilterControl(AbstractView view,
+      Class<? extends JVereinDBObject> objectClass)
+  {
     super(view);
+    this.objectClass = objectClass;
     settings = new Settings(this.getClass());
     settings.setStoreWhenRead(true);
   }
@@ -665,7 +677,40 @@ public abstract class FilterControl extends AbstractListeControl
     }
   }
 
-  abstract protected void TabRefresh() throws ApplicationException;
+  protected void TabRefresh() throws ApplicationException
+  {
+    if (objectClass == null)
+    {
+      return;
+    }
+
+    try
+    {
+      IJVereinPart part = getTablePart();
+      if (part == null)
+      {
+        return;
+      }
+      if (!(part instanceof JVereinTablePart table))
+      {
+        throw new ApplicationException(
+            "Der Tabellenpart unterstützt keinen Listen-Refresh");
+      }
+
+      Iterable<?> items = Einstellungen.getList(objectClass,
+          getFilter());
+      table.removeAll();
+      for (Object item : items)
+      {
+        table.addItem(item);
+      }
+      table.sort();
+    }
+    catch (RemoteException e)
+    {
+      throw new ApplicationException("Fehler beim Refresh der Tabelle", e);
+    }
+  }
 
   public class FilterListener implements Listener
   {

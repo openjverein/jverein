@@ -28,7 +28,6 @@ import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class ProjektControl extends FilterControl
@@ -38,7 +37,7 @@ public class ProjektControl extends FilterControl
 
   public ProjektControl(AbstractView view)
   {
-    super(view);
+    super(view, Projekt.class);
   }
 
   @Override
@@ -63,28 +62,6 @@ public class ProjektControl extends FilterControl
     projektList.setAction(new EditAction(ProjektDetailView.class, projektList));
     VorZurueckControl.setObjektListe(null, null);
     return projektList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (projektList == null)
-    {
-      return;
-    }
-    projektList.removeAll();
-    try
-    {
-      for (Projekt projekt : Einstellungen.getList(Projekt.class, getFilter()))
-      {
-        projektList.addItem(projekt);
-      }
-      projektList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler beim Refresh der Tabelle", e1);
-    }
   }
 
   @Override

@@ -241,12 +241,6 @@ public class RechnungMailControl extends DruckMailControl
   }
 
   @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
-  }
-
-  @Override
   public IJVereinPart getTablePart()
       throws RemoteException, ApplicationException
   {

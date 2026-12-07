@@ -27,12 +27,6 @@ public class AuswertungControl extends FilterControl
   }
 
   @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Hat keine Tabelle
-  }
-
-  @Override
   public IJVereinPart getTablePart()
       throws RemoteException, ApplicationException
   {

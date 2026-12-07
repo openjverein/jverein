@@ -31,7 +31,6 @@ import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
-import de.willuhn.util.ApplicationException;
 
 public class WirtschaftsplanControl extends FilterControl
 {
@@ -90,12 +89,6 @@ public class WirtschaftsplanControl extends FilterControl
     VorZurueckControl.setObjektListe(null, null);
     wirtschaftsplaene.setMulti(true);
     return wirtschaftsplaene;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

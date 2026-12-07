@@ -276,12 +276,6 @@ public class PreNotificationControl extends DruckMailControl
     }
   }
 
-  @Override
-  protected void TabRefresh()
-  {
-    // Nichts tun, hier ist keine Tabelle implementiert
-  }
-
   private ArrayList<Lastschrift> getLastschriften(Object currentObject)
       throws RemoteException, ApplicationException
   {

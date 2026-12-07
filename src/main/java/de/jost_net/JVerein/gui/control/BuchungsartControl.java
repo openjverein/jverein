@@ -44,7 +44,7 @@ public class BuchungsartControl extends FilterControl
 
   public BuchungsartControl(AbstractView view)
   {
-    super(view);
+    super(view, Buchungsart.class);
   }
 
   @Override
@@ -127,28 +127,6 @@ public class BuchungsartControl extends FilterControl
         new EditAction(BuchungsartDetailView.class, buchungsartList));
     VorZurueckControl.setObjektListe(null, null);
     return buchungsartList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (buchungsartList != null)
-      {
-        buchungsartList.removeAll();
-        for (Buchungsart buchungsart : Einstellungen
-            .getList(Buchungsart.class, getFilter()))
-        {
-          buchungsartList.addItem(buchungsart);
-        }
-        buchungsartList.sort();
-      }
-    }
-    catch (RemoteException e)
-    {
-      Logger.error("Fehler beim Refresh der Tabelle", e);
-    }
   }
 
   @Override

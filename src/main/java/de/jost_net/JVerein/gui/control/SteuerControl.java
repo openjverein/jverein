@@ -32,7 +32,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.util.ApplicationException;
 
 public class SteuerControl extends FilterControl
 {
@@ -75,13 +74,6 @@ public class SteuerControl extends FilterControl
     steuerList.setCheckable(false);
     steuerList.setAction(new EditAction(SteuerDetailView.class, steuerList));
     return steuerList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
-
   }
 
   @Override

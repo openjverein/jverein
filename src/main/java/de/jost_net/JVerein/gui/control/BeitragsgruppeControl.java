@@ -40,7 +40,6 @@ import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.logging.Logger;
-import de.willuhn.util.ApplicationException;
 
 public class BeitragsgruppeControl extends FilterControl
 {
@@ -156,12 +155,6 @@ public class BeitragsgruppeControl extends FilterControl
         new EditAction(BeitragsgruppeDetailView.class, beitragsgruppeList));
     VorZurueckControl.setObjektListe(null, null);
     return beitragsgruppeList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

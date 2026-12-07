@@ -33,7 +33,6 @@ import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.util.ApplicationException;
 
 public class JahresabschlussControl extends FilterControl
 {
@@ -81,12 +80,6 @@ public class JahresabschlussControl extends FilterControl
         new EditAction(JahresabschlussDetailView.class, jahresabschlussList));
     VorZurueckControl.setObjektListe(null, null);
     return jahresabschlussList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

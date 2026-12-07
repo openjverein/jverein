@@ -30,7 +30,6 @@ import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.util.ApplicationException;
 
 public class FelddefinitionControl extends FilterControl
 {
@@ -66,12 +65,6 @@ public class FelddefinitionControl extends FilterControl
     felddefinitionList.setMulti(true);
     VorZurueckControl.setObjektListe(null, null);
     return felddefinitionList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

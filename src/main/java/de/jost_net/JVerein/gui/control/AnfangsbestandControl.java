@@ -29,7 +29,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class AnfangsbestandControl extends FilterControl
@@ -39,7 +38,7 @@ public class AnfangsbestandControl extends FilterControl
 
   public AnfangsbestandControl(AbstractView view)
   {
-    super(view);
+    super(view, Anfangsbestand.class);
   }
 
   @Override
@@ -67,29 +66,6 @@ public class AnfangsbestandControl extends FilterControl
         new EditAction(AnfangsbestandDetailView.class, anfangsbestandList));
     VorZurueckControl.setObjektListe(null, null);
     return anfangsbestandList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (anfangsbestandList == null)
-    {
-      return;
-    }
-    anfangsbestandList.removeAll();
-    try
-    {
-      for (Anfangsbestand anfangsbestand : Einstellungen
-          .getList(Anfangsbestand.class, getFilter()))
-      {
-        anfangsbestandList.addItem(anfangsbestand);
-      }
-      anfangsbestandList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override
