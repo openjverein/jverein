@@ -25,7 +25,6 @@ import java.rmi.RemoteException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
@@ -72,6 +71,7 @@ import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.ZusatzbetragAbrechnungslauf;
 import de.jost_net.JVerein.server.MitgliedUtils;
+import de.jost_net.JVerein.util.AbrechnungslaufUtil;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
 import de.jost_net.JVerein.util.SplitbuchungUtil;
@@ -87,11 +87,12 @@ import de.jost_net.OBanToo.StringLatin.Zeichen;
 import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.hbci.HBCIProperties;
-import de.willuhn.jameica.hbci.io.SepaLastschriftMerger;
+import de.willuhn.jameica.hbci.messaging.ImportMessage;
 import de.willuhn.jameica.hbci.rmi.SepaLastSequenceType;
 import de.willuhn.jameica.hbci.rmi.SepaLastType;
-import de.willuhn.jameica.hbci.rmi.SepaLastschrift;
+import de.willuhn.jameica.hbci.rmi.SepaSammelLastBuchung;
 import de.willuhn.jameica.hbci.rmi.SepaSammelLastschrift;
+import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -107,8 +108,8 @@ public class AbrechnungSEPA extends SEPASupport
 
   private File pdfDatei = null;
 
-  // Die in Hibiscus angelegten Aufträge
-  private List<SepaSammelLastschrift> hibiscusAuftraege = new ArrayList<>();
+  // Die in Hibiscus angelegte Sammellastschrift
+  private SepaSammelLastschrift hibiscusAuftrag = null;
 
   /**
    * Führt die Abrechnung in einer Datenbank-Transaktion aus. Läuft bereits
@@ -141,13 +142,13 @@ public class AbrechnungSEPA extends SEPASupport
     catch (ApplicationException ae)
     {
       DBTransaction.rollback();
-      loescheHibiscusAuftraege(monitor);
+      loescheHibiscusAuftrag(monitor);
       throw ae;
     }
     catch (Exception e)
     {
       DBTransaction.rollback();
-      loescheHibiscusAuftraege(monitor);
+      loescheHibiscusAuftrag(monitor);
       Logger.error("Fehler beim Abrechnungslauf", e);
       throw new ApplicationException(
           "Fehler beim Abrechnungslauf: " + e.getMessage(), e);
@@ -164,26 +165,27 @@ public class AbrechnungSEPA extends SEPASupport
   }
 
   /**
-   * Löscht die für diese Abrechnung in Hibiscus angelegten Aufträge wieder.
-   * Hibiscus hat sie schon festgeschrieben, sie blieben sonst ohne
+   * Löscht die für diese Abrechnung in Hibiscus angelegte Sammellastschrift
+   * wieder. Hibiscus hat sie schon festgeschrieben, sie bliebe sonst ohne
    * Abrechnungslauf stehen.
    */
-  private void loescheHibiscusAuftraege(ProgressMonitor monitor)
+  private void loescheHibiscusAuftrag(ProgressMonitor monitor)
   {
-    for (SepaSammelLastschrift auftrag : hibiscusAuftraege)
+    if (hibiscusAuftrag == null)
     {
-      try
-      {
-        AbrechnungslaufAuftragUtil.loeschen(auftrag);
-      }
-      catch (Exception e)
-      {
-        Logger.error("Hibiscus-Auftrag kann nicht gelöscht werden", e);
-        monitor.log("Der in Hibiscus angelegte Auftrag konnte nicht gelöscht "
-            + "werden. Bitte löschen Sie ihn dort von Hand.");
-      }
+      return;
     }
-    hibiscusAuftraege.clear();
+    try
+    {
+      AbrechnungslaufUtil.loescheAuftrag(hibiscusAuftrag);
+    }
+    catch (Exception e)
+    {
+      Logger.error("Hibiscus-Auftrag kann nicht gelöscht werden", e);
+      monitor.log("Der in Hibiscus angelegte Auftrag konnte nicht gelöscht "
+          + "werden. Bitte löschen Sie ihn dort von Hand.");
+    }
+    hibiscusAuftrag = null;
   }
 
   private boolean isInterrupted()
@@ -787,46 +789,57 @@ public class AbrechnungSEPA extends SEPASupport
   {
     try
     {
-      SepaLastschrift[] lastschriften = new SepaLastschrift[zahlerarray.size()];
-      int sli = 0;
-      Date d = new Date();
-      for (Zahler za : zahlerarray)
+      // Alle Zahler werden als Folgelastschrift zur selben Fälligkeit
+      // eingezogen, es entsteht deshalb genau eine Sammellastschrift
+      SepaSammelLastschrift sammler = (SepaSammelLastschrift) param.service
+          .createObject(SepaSammelLastschrift.class, null);
+      sammler.setKonto(param.konto);
+      sammler.setSequenceType(SepaLastSequenceType.RCUR);
+      sammler.setType(SepaLastType.CORE);
+      sammler.setTargetDate(param.faelligkeit);
+      sammler.setBezeichnung(getVerwendungszweck(param) + " "
+          + SepaLastSequenceType.RCUR.getDescription() + " vom "
+          + new JVDateFormatDATETIME().format(new Date()));
+
+      sammler.transactionBegin();
+      try
       {
-        SepaLastschrift sl = (SepaLastschrift) param.service
-            .createObject(SepaLastschrift.class, null);
-        sl.setBetrag(za.getBetrag().doubleValue());
-        sl.setCreditorId(
-            (String) Einstellungen.getEinstellung(Property.GLAEUBIGERID));
-        sl.setGegenkontoName(za.getName());
-        sl.setGegenkontoBLZ(za.getBic());
-        sl.setGegenkontoNummer(za.getIban());
-        sl.setKonto(param.konto);
-        sl.setMandateId(za.getMandatid());
-        sl.setSequenceType(
-            SepaLastSequenceType.valueOf(za.getMandatsequence().getTxt()));
-        sl.setSignatureDate(za.getMandatdatum());
-        sl.setTargetDate(za.getFaelligkeit());
-        sl.setTermin(d);
-        sl.setType(SepaLastType.CORE);
-        sl.setZweck(za.getVerwendungszweck());
-        lastschriften[sli] = sl;
-        sli++;
+        sammler.store();
+        for (Zahler za : zahlerarray)
+        {
+          SepaSammelLastBuchung sl = sammler.createBuchung();
+          sl.setBetrag(za.getBetrag().doubleValue());
+          sl.setCreditorId(
+              (String) Einstellungen.getEinstellung(Property.GLAEUBIGERID));
+          sl.setGegenkontoName(za.getName());
+          sl.setGegenkontoBLZ(za.getBic());
+          sl.setGegenkontoNummer(za.getIban());
+          sl.setMandateId(za.getMandatid());
+          sl.setSignatureDate(za.getMandatdatum());
+          sl.setZweck(za.getVerwendungszweck());
+          sl.store();
+        }
+        sammler.transactionCommit();
       }
-      SepaLastschriftMerger merger = new SepaLastschriftMerger();
-      List<SepaSammelLastschrift> sammler = merger
-          .merge(Arrays.asList(lastschriften));
-      // Hibiscus hat die Aufträge schon gespeichert
-      hibiscusAuftraege.addAll(sammler);
-      for (SepaSammelLastschrift s : sammler)
+      catch (Exception e)
       {
-        // Hier noch die eigene Bezeichnung einfuegen
-        String vzweck = getVerwendungszweck(param) + " "
-            + s.getBezeichnung().substring(0, s.getBezeichnung().indexOf(" "))
-            + " vom " + new JVDateFormatDATETIME().format(new Date());
-        s.setBezeichnung(vzweck);
-        s.store();
-        AbrechnungslaufAuftragUtil.verknuepfen(abrl, s);
+        try
+        {
+          sammler.transactionRollback();
+        }
+        catch (RemoteException e2)
+        {
+          Logger.error("Fehler beim Rollback der Hibiscus Lastschrift", e2);
+        }
+        throw e;
       }
+      // Hibiscus hat den Auftrag jetzt gespeichert
+      hibiscusAuftrag = sammler;
+      // Damit Hibiscus seine Listen aktualisiert
+      Application.getMessagingFactory().sendMessage(new ImportMessage(sammler));
+
+      abrl.setHibiscusAuftragId(Long.valueOf(sammler.getID()));
+      abrl.store();
     }
     catch (RemoteException e)
     {

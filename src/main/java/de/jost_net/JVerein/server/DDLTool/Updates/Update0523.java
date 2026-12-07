@@ -17,8 +17,6 @@ import java.sql.Connection;
 
 import de.jost_net.JVerein.server.DDLTool.AbstractDDLUpdate;
 import de.jost_net.JVerein.server.DDLTool.Column;
-import de.jost_net.JVerein.server.DDLTool.Index;
-import de.jost_net.JVerein.server.DDLTool.Table;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 
@@ -32,26 +30,11 @@ public class Update0523 extends AbstractDDLUpdate
   @Override
   public void run() throws ApplicationException
   {
-    // Verknüpft einen Abrechnungslauf mit den Sammellastschriften, die für ihn
-    // in Hibiscus angelegt wurden. Die Hibiscus-Datenbank ist eine andere,
-    // deshalb gibt es für hibiscusid keinen Fremdschlüssel.
-    Table table = new Table("abrechnungslaufauftrag");
-
-    Column id = new Column("id", COLTYPE.BIGINT, 4, null, false, true);
-    table.add(id);
-    table.setPrimaryKey(id);
-    // INTEGER wie in den anderen Tabellen, die auf abrechnungslauf verweisen
-    Column abrechnungslauf = new Column("abrechnungslauf", COLTYPE.INTEGER, 4,
-        null, true, false);
-    table.add(abrechnungslauf);
-    table.add(new Column("hibiscusid", COLTYPE.BIGINT, 4, null, true, false));
-    execute(createTable(table));
-
-    Index idx = new Index("ixAbrechnungslaufAuftrag1", false);
-    idx.add(abrechnungslauf);
-    execute(idx.getCreateIndex("abrechnungslaufauftrag"));
-    execute(createForeignKey("fkAbrechnungslaufAuftrag1",
-        "abrechnungslaufauftrag", "abrechnungslauf", "abrechnungslauf", "id",
-        "CASCADE", "CASCADE"));
+    // ID des Auftrags, der für den Abrechnungslauf in Hibiscus angelegt wurde:
+    // bei Gutschriften eine Sammelüberweisung, sonst eine Sammellastschrift.
+    // Die Hibiscus-Datenbank ist eine andere, deshalb gibt es keinen
+    // Fremdschlüssel.
+    execute(addColumn("abrechnungslauf", new Column("hibiscusauftrag",
+        COLTYPE.BIGINT, 4, null, false, false)));
   }
 }

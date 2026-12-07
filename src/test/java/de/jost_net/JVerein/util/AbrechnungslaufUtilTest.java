@@ -11,7 +11,7 @@
  * see <http://www.gnu.org/licenses/>.
  * 
  **********************************************************************/
-package de.jost_net.JVerein.io;
+package de.jost_net.JVerein.util;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,11 +28,12 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import de.willuhn.jameica.hbci.rmi.SepaSammelLastschrift;
+import de.willuhn.jameica.hbci.rmi.SepaSammelUeberweisung;
 import de.willuhn.jameica.messaging.MessagingFactory;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.util.ApplicationException;
 
-public class AbrechnungslaufAuftragUtilTest
+public class AbrechnungslaufUtilTest
 {
   @Test
   @DisplayName("Eigene Löschung nur während des Löschens durch JVerein")
@@ -40,33 +41,37 @@ public class AbrechnungslaufAuftragUtilTest
   {
     SepaSammelLastschrift auftrag = mock(SepaSammelLastschrift.class);
     when(auftrag.getID()).thenReturn("7");
+    // Die Sammelüberweisung mit derselben Nummer ist ein anderer Auftrag
+    SepaSammelUeberweisung anderer = mock(SepaSammelUeberweisung.class);
+    when(anderer.getID()).thenReturn("7");
     doAnswer(invocation -> {
-      assertTrue(AbrechnungslaufAuftragUtil.isEigeneLoeschung(auftrag));
+      assertTrue(AbrechnungslaufUtil.isEigeneLoeschung(auftrag));
+      assertFalse(AbrechnungslaufUtil.isEigeneLoeschung(anderer));
       return null;
     }).when(auftrag).delete();
 
-    assertFalse(AbrechnungslaufAuftragUtil.isEigeneLoeschung(auftrag));
+    assertFalse(AbrechnungslaufUtil.isEigeneLoeschung(auftrag));
     try (MockedStatic<Application> application = Mockito
         .mockStatic(Application.class))
     {
       application.when(Application::getMessagingFactory)
           .thenReturn(mock(MessagingFactory.class));
-      AbrechnungslaufAuftragUtil.loeschen(auftrag);
+      AbrechnungslaufUtil.loescheAuftrag(auftrag);
     }
     verify(auftrag).delete();
-    assertFalse(AbrechnungslaufAuftragUtil.isEigeneLoeschung(auftrag));
+    assertFalse(AbrechnungslaufUtil.isEigeneLoeschung(auftrag));
   }
 
   @Test
   @DisplayName("Keine eigene Löschung mehr nach gescheitertem Löschen")
   void loeschenGescheitert() throws Exception
   {
-    SepaSammelLastschrift auftrag = mock(SepaSammelLastschrift.class);
+    SepaSammelUeberweisung auftrag = mock(SepaSammelUeberweisung.class);
     when(auftrag.getID()).thenReturn("7");
     doThrow(new ApplicationException("Fehler")).when(auftrag).delete();
 
     assertThrows(ApplicationException.class,
-        () -> AbrechnungslaufAuftragUtil.loeschen(auftrag));
-    assertFalse(AbrechnungslaufAuftragUtil.isEigeneLoeschung(auftrag));
+        () -> AbrechnungslaufUtil.loescheAuftrag(auftrag));
+    assertFalse(AbrechnungslaufUtil.isEigeneLoeschung(auftrag));
   }
 }

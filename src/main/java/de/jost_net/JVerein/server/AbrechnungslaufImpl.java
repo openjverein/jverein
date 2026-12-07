@@ -339,6 +339,20 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   }
 
   @Override
+  public Long getHibiscusAuftragId() throws RemoteException
+  {
+    Number id = (Number) getAttribute("hibiscusauftrag");
+    return id == null ? null : Long.valueOf(id.longValue());
+  }
+
+  @Override
+  public void setHibiscusAuftragId(Long hibiscusAuftragId)
+      throws RemoteException
+  {
+    setAttribute("hibiscusauftrag", hibiscusAuftragId);
+  }
+
+  @Override
   public Object getAttributeDefault(String fieldName)
   {
     switch (fieldName)
