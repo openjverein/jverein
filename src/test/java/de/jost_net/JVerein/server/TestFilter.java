@@ -20,11 +20,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import java.io.File;
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
@@ -32,15 +29,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.JVereinPlugin;
 import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
@@ -50,92 +44,10 @@ import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.ResultSetExtractor;
-import de.willuhn.jameica.messaging.MessagingFactory;
-import de.willuhn.jameica.messaging.MessagingQueue;
-import de.willuhn.jameica.plugin.Manifest;
-import de.willuhn.jameica.plugin.Plugin;
-import de.willuhn.jameica.plugin.PluginLoader;
-import de.willuhn.jameica.services.ClassService;
-import de.willuhn.jameica.system.Application;
-import de.willuhn.jameica.system.ApplicationCallback;
-import de.willuhn.jameica.system.Config;
 import de.willuhn.util.ApplicationException;
-import de.willuhn.util.ClassFinder;
-import de.willuhn.util.MultipleClassLoader;
-import de.willuhn.util.ProgressMonitor;
-import de.willuhn.util.Settings;
 
-public class TestFilter
+public class TestFilter extends AbstractJVereinTest
 {
-
-  private static MockedStatic<Application> application;
-
-  private static MockedConstruction<Settings> settings;
-
-  @BeforeAll
-  static synchronized void init() throws Exception
-  {
-    System.setProperty(TestJVereinDBService.class.getName() + ".uppercase",
-        "true");
-
-    settings = Mockito.mockConstruction(Settings.class);
-
-    File pluginXml = new File("plugin.xml").getAbsoluteFile();
-
-    if (!pluginXml.isFile())
-      throw new IllegalStateException(
-          "plugin.xml nicht gefunden: " + pluginXml);
-
-    Manifest manifest = new Manifest(pluginXml);
-
-    application = Mockito.mockStatic(Application.class);
-
-    PluginLoader pluginLoader = mock(PluginLoader.class);
-    Plugin plugin = mock(Plugin.class);
-    when(pluginLoader.getPlugin(JVereinPlugin.class)).thenReturn(plugin);
-    when(plugin.getManifest()).thenReturn(manifest);
-    application.when(Application::getPluginLoader).thenReturn(pluginLoader);
-
-    MessagingFactory messagingFactory = mock(MessagingFactory.class);
-    MessagingQueue messagingQueue = mock(MessagingQueue.class);
-    when(messagingFactory.getMessagingQueue(anyString()))
-        .thenReturn(messagingQueue);
-    application.when(Application::getMessagingFactory)
-        .thenReturn(messagingFactory);
-
-    ApplicationCallback callback = mock(ApplicationCallback.class);
-    ProgressMonitor monitor = mock(ProgressMonitor.class);
-    when(callback.getStartupMonitor()).thenReturn(monitor);
-    application.when(Application::getCallback).thenReturn(callback);
-
-    MultipleClassLoader loader = new MultipleClassLoader();
-    loader.addClassloader(AbstractH2Test.class.getClassLoader());
-    application.when(Application::getClassLoader).thenReturn(loader);
-
-    Config config = mock(Config.class);
-    application.when(Application::getConfig).thenReturn(config);
-
-    new ClassService().prepareClasses(manifest);
-  }
-
-  @AfterAll
-  static void cleanUp()
-  {
-    try
-    {
-      if (application != null)
-      {
-        application.close();
-      }
-    }
-    finally
-    {
-      if (settings != null)
-      {
-        settings.close();
-      }
-    }
-  }
 
   @Test
   void testSupportedFiltersMatchGetList() throws Exception
@@ -156,12 +68,10 @@ public class TestFilter
           .createList(Sollbuchung.class);
       when(dbService.execute(anyString(), any(Object[].class),
           any(ResultSetExtractor.class))).thenReturn(new ArrayList<Long>());
-      einstellungen.when(Einstellungen::getDBService).thenReturn(dbService);
+      einstellungen.when(Einstellungen::getDBService)
+          .thenReturn(dbService);
 
-      ClassFinder finder = Application.getClassLoader().getClassFinder();
-
-      Class<? extends JVereinDBObject>[] classes = finder
-          .findImplementors(JVereinDBObject.class);
+      Class<? extends JVereinDBObject>[] classes = getJVereinDBObjectClasses();
 
       Map<Class<? extends JVereinDBObject>, JVereinDBObject> filterObjects = new HashMap<>();
 
@@ -171,12 +81,6 @@ public class TestFilter
 
         filterObjects.put(obj.getType(), obj);
       }
-      Field field = Einstellungen.class.getDeclaredField("FILTER_OBJECTS");
-      field.setAccessible(true);
-
-      // Map<Class<? extends JVereinDBObject>, JVereinDBObject> filterObjects =
-      // (Map<Class<? extends JVereinDBObject>, JVereinDBObject>) field
-      // .get(null);
 
       for (Map.Entry<Class<? extends JVereinDBObject>, JVereinDBObject> entry : filterObjects
           .entrySet())

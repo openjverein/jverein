@@ -17,9 +17,12 @@
 package de.jost_net.JVerein.util;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import java.rmi.RemoteException;
-import java.util.EnumSet;
+import static org.mockito.Mockito.when;
+
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
@@ -30,39 +33,44 @@ import org.mockito.Mockito;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
+import de.jost_net.JVerein.rmi.JVereinDBObject;
+import de.jost_net.JVerein.server.AbstractJVereinTest;
 
-public class VorlageUtilTest
+public class VorlageUtilTest extends AbstractJVereinTest
 {
 
   @Test
   @DisplayName("VorlegenTyp default prüfen")
-  void vorlagenDefaultTextTest() throws RemoteException
+  void vorlagenDefaultTextTest() throws Exception
   {
-    Set<Filter> allFilters = EnumSet.allOf(Filter.class);
+    Map<Class<? extends JVereinDBObject>, Set<Filter>> supportedFilters = new HashMap<>();
+    for (Class<? extends JVereinDBObject> clazz : getJVereinDBObjectClasses())
+    {
+      JVereinDBObject object = clazz.getDeclaredConstructor().newInstance();
+      supportedFilters.put(object.getType(), object.getSupportedFilters());
+    }
 
     try (MockedStatic<Einstellungen> einstellungen = Mockito
         .mockStatic(Einstellungen.class))
     {
       einstellungen.when(() -> Einstellungen.isTest()).thenReturn(true);
       einstellungen
-          .when(() -> Einstellungen
-              .getEinstellung(argThat(p -> p.getType().equals(String.class))))
+          .when(() -> Einstellungen.getEinstellung(
+              argThat(p -> p.getType().equals(String.class))))
           .thenReturn("DE");
       einstellungen
-          .when(() -> Einstellungen
-              .getEinstellung(argThat(p -> p.getType().equals(Boolean.class))))
+          .when(() -> Einstellungen.getEinstellung(
+              argThat(p -> p.getType().equals(Boolean.class))))
           .thenReturn(true);
       einstellungen
-          .when(() -> Einstellungen
-              .getEinstellung(argThat(p -> p.getType().equals(Integer.class))))
+          .when(() -> Einstellungen.getEinstellung(
+              argThat(p -> p.getType().equals(Integer.class))))
           .thenReturn(1);
-      einstellungen
-          .when(() -> Einstellungen.getSupportedFilters(Mockito.any()))
-          .thenReturn(allFilters);
+      einstellungen.when(() -> Einstellungen.getSupportedFilters(any()))
+          .thenAnswer(invocation -> supportedFilters.get(invocation.getArgument(0)));
 
       for (VorlageTyp vorlage : VorlageTyp.values())
       {
-
         String text = VorlageUtil.translate(VorlageUtil.getDummyMap(vorlage),
             vorlage.getDefault(), false);
 
