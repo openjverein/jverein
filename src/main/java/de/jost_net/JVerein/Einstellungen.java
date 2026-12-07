@@ -119,8 +119,7 @@ public class Einstellungen
    */
   private static long TIMEOUT = 60;
 
-  // private static final Map<Class<? extends DBObject>, ? extends
-  // JVereinDBObject> FILTER_OBJECTS = new HashMap<>();
+  private static final Map<Class<? extends JVereinDBObject>, JVereinDBObject> FILTER_OBJECTS = new HashMap<>();
 
   static
   {
@@ -801,8 +800,6 @@ public class Einstellungen
       throw new RemoteException("error while getting database service", e);
     }
   }
-
-  private static final Map<Class<? extends JVereinDBObject>, JVereinDBObject> FILTER_OBJECTS = new HashMap<>();
 
   @SuppressWarnings("unchecked")
   public static void registerFilterObjects()
