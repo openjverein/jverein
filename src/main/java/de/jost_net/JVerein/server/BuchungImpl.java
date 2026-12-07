@@ -21,11 +21,16 @@ import java.math.RoundingMode;
 import java.rmi.RemoteException;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.Queries.BuchungQuery;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
 import de.jost_net.JVerein.keys.BelegArt;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.Kontoart;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
@@ -71,6 +76,19 @@ public class BuchungImpl extends AbstractBelegDBObjectImpl
   public String getPrimaryAttribute()
   {
     return PRIMARY_ATTRIBUTE;
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return BuchungQuery.getSupportedFilters();
+  }
+
+  @Override
+  public List<Buchung> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    return new BuchungQuery(filter, true).get();
   }
 
   @Override

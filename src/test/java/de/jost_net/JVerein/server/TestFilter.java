@@ -36,6 +36,7 @@ import org.mockito.Mockito;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
+import de.jost_net.JVerein.gui.dialogs.EigenschaftenAuswahlParameter;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Kontoart;
@@ -151,12 +152,16 @@ public class TestFilter extends AbstractJVereinTest
       case DATE:
         return new Date();
 
+      case EIGENSCHAFTEN:
+        return new EigenschaftenAuswahlParameter();
+
       case TEXT:
         return filter.getDefault();
 
       case INTEGER:
         return Integer.valueOf(1);
       case BETRAG:
+        return "1";
       case BIGDECIMAL:
         return BigDecimal.valueOf(1);
 

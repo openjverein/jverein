@@ -435,9 +435,7 @@ public class SollbuchungImpl extends AbstractJVereinDBObject
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    return Set.of(Filter.MITGLIED, Filter.ZAHLER, Filter.MAIL, Filter.DIFFERENZ,
-        Filter.DIFFERENZ_LIMIT, Filter.OHNE_ABBUCHER, Filter.DATUM_VON,
-        Filter.DATUM_BIS);
+    return SollbuchungQuery.getSupportedFilters();
   }
 
   @Override

@@ -31,6 +31,7 @@ import jakarta.mail.internet.AddressException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.Queries.MitgliedQuery;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.ArtBeitragsart;
@@ -1693,7 +1694,15 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    return Set.of();
+    return MitgliedQuery.getSupportedFilters();
+  }
+
+  @Override
+  public List<Mitglied> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    return new MitgliedQuery(filter)
+        .get(MitgliedQuery.MitgliedAuswahl.ALLE, null);
   }
 
   @Override

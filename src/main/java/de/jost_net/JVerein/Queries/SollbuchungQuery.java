@@ -48,6 +48,11 @@ public class SollbuchungQuery
       Filter.ZAHLER, Filter.MAIL, Filter.DIFFERENZ, Filter.DIFFERENZ_LIMIT,
       Filter.OHNE_ABBUCHER, Filter.DATUM_VON, Filter.DATUM_BIS);
 
+  public static Set<Filter> getSupportedFilters()
+  {
+    return SUPPORTED_FILTERS;
+  }
+
   protected boolean umwandeln = false;
 
   protected Mitglied mitglied = null;
