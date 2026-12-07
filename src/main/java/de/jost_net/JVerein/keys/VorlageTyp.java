@@ -325,12 +325,12 @@ public enum VorlageTyp
       Vorlageart.DATEINAME.getKey()),
   AUSWERTUNG_ALTERSJUBILARE_DATEINAME("auswertung-altersjubilare-dateiname",
       "Auswertung Altersjubiläen Dateiname",
-      "Altersjubilare-$filter_jahr-$aktuellesdatum-$aktuellezeit",
+      "Altersjubilare-$filter_jjahr-$aktuellesdatum-$aktuellezeit",
       Vorlageart.DATEINAME.getKey()),
   AUSWERTUNG_MITGLIEDSCHAFTSJUBILARE_DATEINAME(
       "auswertung-mitgliedsschaftsjubilare-dateiname",
       "Auswertung Mitgliedschaftsjubiläen Dateiname",
-      "Mitgliedschaftsjubilare-$filter_jahr-$aktuellesdatum-$aktuellezeit",
+      "Mitgliedschaftsjubilare-$filter_jjahr-$aktuellesdatum-$aktuellezeit",
       Vorlageart.DATEINAME.getKey()),
   AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME(
       "auswertung-mitgliederstatistik-dateiname",
@@ -340,7 +340,7 @@ public enum VorlageTyp
   AUSWERTUNG_JAHRGANGS_STATISTIK_DATEINAME(
       "auswertung-jahrgangsstatistik-dateiname",
       "Auswertung Jahrgangsstatistik Dateiname",
-      "Jahrgangsstatistik-$filter_jahr-$aktuellesdatum-$aktuellezeit",
+      "Jahrgangsstatistik-$filter_jjahr-$aktuellesdatum-$aktuellezeit",
       Vorlageart.DATEINAME.getKey()),
   AUSWERTUNG_ARBEITSEINSAETZE_DATEINAME("auswertung-arbeitseinsaetze-dateiname",
       "Auswertung Arbeitseinsätze Dateiname",
@@ -727,14 +727,14 @@ public enum VorlageTyp
   AUSWERTUNG_NICHT_MITGLIED_SUBTITEL("auswertung-nichtmitglied-subtitel",
       "Auswertung Nicht-Mitglied Subtitel", "", Vorlageart.TITEL.getKey()),
   AUSWERTUNG_ALTERSJUBILARE_TITEL("auswertung-altersjubilare-titel",
-      "Auswertung Altersjubiläen Titel", "Altersjubilare $filter_jahr",
+      "Auswertung Altersjubiläen Titel", "Altersjubilare $filter_jjahr",
       Vorlageart.TITEL.getKey()),
   AUSWERTUNG_ALTERSJUBILARE_SUBTITEL("auswertung-altersjubilare-subtitel",
       "Auswertung Altersjubiläen Subtitel", "", Vorlageart.TITEL.getKey()),
   AUSWERTUNG_MITGLIEDSCHAFTSJUBILARE_TITEL(
       "auswertung-mitgliedsschaftsjubilare-titel",
       "Auswertung Mitgliedschaftsjubiläen Titel",
-      "Mitgliedschaftsjubilare $filter_jahr", Vorlageart.TITEL.getKey()),
+      "Mitgliedschaftsjubilare $filter_jjahr", Vorlageart.TITEL.getKey()),
   AUSWERTUNG_MITGLIEDSCHAFTSJUBILARE_SUBTITEL(
       "auswertung-mitgliedsschaftsjubilare-subtitel",
       "Auswertung Mitgliedschaftsjubiläen Subtitel", "",
@@ -752,7 +752,7 @@ public enum VorlageTyp
       Vorlageart.TITEL.getKey()),
   AUSWERTUNG_JAHRGANGS_STATISTIK_SUBTITEL(
       "auswertung-jahrgangsstatistik-subtitel",
-      "Auswertung Jahrgangsstatistik Subtitel", "Jahr: $filter_jahr",
+      "Auswertung Jahrgangsstatistik Subtitel", "Jahr: $filter_jjahr",
       Vorlageart.TITEL.getKey()),
   AUSWERTUNG_ARBEITSEINSAETZE_TITEL("auswertung-arbeitseinsaetze-titel",
       "Auswertung Arbeitseinsätze Titel", "Arbeitseinsätze $filter_jahr",

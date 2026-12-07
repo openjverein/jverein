@@ -89,9 +89,7 @@ public class MitgliedControl extends FilterControl
 
   public Button getExportButton()
   {
-    return new ExportButton(mitgliedAuswahl == MitgliedAuswahl.MITGLIEDER
-        ? DokumentationUtil.MITGLIEDSUCHE
-        : DokumentationUtil.ADRESSEN, this);
+    return new ExportButton(DokumentationUtil.MITGLIEDEXPORT, this);
   }
 
   @Override
