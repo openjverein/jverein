@@ -21,7 +21,11 @@ import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.Spendenart;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -577,12 +581,27 @@ public class SpendenbescheinigungImpl extends AbstractJVereinDBObject
   {
     return "Spendenbescheinigungen";
   }
-  // TODO
-  // @Override
-  // public Set<Filter> getSupportedFilters()
-  // {
-  // return Set.of(Filter.DATUM_SPENDE_VON, Filter.DATUM_SPENDE_BIS,
-  // Filter.DATUM_BESCHEINIGUNG_VON, Filter.DATUM_BESCHEINIGUNG_BIS,
-  // Filter.ZEILE2, Filter.MAIL, Filter.SPENDENART, Filter.VERSAND);
-  // }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.DATUM_SPENDE_VON, Filter.DATUM_SPENDE_BIS,
+        Filter.DATUM_BESCHEINIGUNG_VON, Filter.DATUM_BESCHEINIGUNG_BIS,
+        Filter.ZEILE2, Filter.MAIL, Filter.SPENDENART, Filter.VERSAND);
+  }
+
+  @Override
+  public DBIterator<Spendenbescheinigung> getList(
+      Map<Filter, Object> filter) throws RemoteException, ApplicationException
+  {
+    for (Filter key : filter.keySet())
+    {
+      if (!getSupportedFilters().contains(key))
+      {
+        throw new ApplicationException(
+            "Filter nicht implementiert: " + key.getAnzeigeText());
+      }
+    }
+    return new SpendenbescheinigungQuery(filter).getIterator();
+  }
 }

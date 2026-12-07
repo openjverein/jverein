@@ -35,8 +35,7 @@ public class SpendenbescheinigungQuery
     this.filter = filter;
   }
 
-  @SuppressWarnings("unchecked")
-  public ArrayList<Spendenbescheinigung> get()
+  public DBIterator<Spendenbescheinigung> getIterator()
       throws RemoteException, ApplicationException
   {
     SuchSpendenart suchSpendenart = (SuchSpendenart) filter
@@ -65,19 +64,28 @@ public class SpendenbescheinigungQuery
       ids = queryIds;
     }
 
-    if (ids.size() == 0)
-      return new ArrayList<Spendenbescheinigung>();
-
     DBIterator<Spendenbescheinigung> list = Einstellungen.getDBService()
         .createList(Spendenbescheinigung.class);
-    list.addFilter("id in ("
-        + ids.stream().map(String::valueOf).collect(Collectors.joining(","))
-        + ")");
+    if (ids.isEmpty())
+    {
+      list.addFilter("1 = 0");
+    }
+    else
+    {
+      list.addFilter("id in ("
+          + ids.stream().map(String::valueOf).collect(Collectors.joining(","))
+          + ")");
+    }
     list.setOrder(" ORDER BY bescheinigungsdatum desc, spendedatum desc ");
-    ArrayList<Spendenbescheinigung> spendenbescheinigungen = list != null
-        ? (ArrayList<Spendenbescheinigung>) PseudoIterator.asList(list)
-        : null;
-    return spendenbescheinigungen;
+    return list;
+  }
+
+  @SuppressWarnings("unchecked")
+  public ArrayList<Spendenbescheinigung> get()
+      throws RemoteException, ApplicationException
+  {
+    return (ArrayList<Spendenbescheinigung>) PseudoIterator
+        .asList(getIterator());
   }
 
   @SuppressWarnings("unchecked")

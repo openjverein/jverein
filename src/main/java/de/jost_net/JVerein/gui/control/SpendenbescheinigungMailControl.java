@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
 import de.jost_net.JVerein.gui.parts.IJVereinPart;
 import de.jost_net.JVerein.io.SpendenbescheinigungAusgabe;
 import de.jost_net.JVerein.keys.Adressblatt;
@@ -32,6 +31,7 @@ import de.jost_net.JVerein.keys.Ausgabeart;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.util.Datum;
+import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
@@ -141,8 +141,9 @@ public class SpendenbescheinigungMailControl extends DruckMailControl
           Arrays.asList((Spendenbescheinigung[]) object));
     }
 
-    ArrayList<Spendenbescheinigung> spblist = new SpendenbescheinigungQuery(
-        getFilter()).get();
+    ArrayList<Spendenbescheinigung> spblist = new ArrayList<>(
+        PseudoIterator.asList(Einstellungen.getList(Spendenbescheinigung.class,
+            getFilter())));
 
     if (spblist == null || spblist.size() == 0)
     {

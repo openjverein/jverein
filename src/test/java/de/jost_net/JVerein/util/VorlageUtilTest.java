@@ -19,24 +19,27 @@ package de.jost_net.JVerein.util;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.argThat;
 import java.rmi.RemoteException;
+import java.util.EnumSet;
+import java.util.Set;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 
 public class VorlageUtilTest
 {
 
-  @Disabled
   @Test
   @DisplayName("VorlegenTyp default prüfen")
   void vorlagenDefaultTextTest() throws RemoteException
   {
+    Set<Filter> allFilters = EnumSet.allOf(Filter.class);
+
     try (MockedStatic<Einstellungen> einstellungen = Mockito
         .mockStatic(Einstellungen.class))
     {
@@ -53,6 +56,9 @@ public class VorlageUtilTest
           .when(() -> Einstellungen
               .getEinstellung(argThat(p -> p.getType().equals(Integer.class))))
           .thenReturn(1);
+      einstellungen
+          .when(() -> Einstellungen.getSupportedFilters(Mockito.any()))
+          .thenReturn(allFilters);
 
       for (VorlageTyp vorlage : VorlageTyp.values())
       {

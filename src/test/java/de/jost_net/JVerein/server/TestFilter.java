@@ -39,7 +39,10 @@ import org.mockito.Mockito;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.JVereinPlugin;
+import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
+import de.jost_net.JVerein.keys.Kontoart;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.messaging.MessagingFactory;
@@ -113,11 +116,15 @@ public class TestFilter
   @Test
   void testSupportedFiltersMatchGetList() throws Exception
   {
-    try (MockedStatic<Einstellungen> einstellungen = Mockito
-        .mockStatic(Einstellungen.class))
+    try (MockedConstruction<SpendenbescheinigungQuery> queryConstruction = Mockito
+        .mockConstruction(SpendenbescheinigungQuery.class, (mock, context) -> {
+          when(mock.getIterator()).thenReturn(mock(DBIterator.class));
+        }); MockedStatic<Einstellungen> einstellungen = Mockito
+            .mockStatic(Einstellungen.class))
     {
       einstellungen.when(() -> Einstellungen.getEinstellung(any()))
-          .thenReturn(true);
+          .thenAnswer(invocation -> invocation.getArgument(0)
+              == Einstellungen.Property.BEITRAGSMODEL ? 1 : true);
 
       ClassFinder finder = Application.getClassLoader().getClassFinder();
 
@@ -193,6 +200,16 @@ public class TestFilter
 
     switch (filter.getArt())
     {
+      case SELECT:
+        if (filter == Filter.ABRECHNUNGSLAUF_MODUS)
+        {
+          return new Abrechnungsmodi(Abrechnungsmodi.KEINBEITRAG);
+        }
+        if (filter == Filter.KONTOART)
+        {
+          return Kontoart.GELD;
+        }
+        return filter.getDefault();
       case CHECKBOX:
         return Boolean.TRUE;
       case DATE:

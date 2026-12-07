@@ -17,9 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.ArrayList;
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.formatter.JaNeinFormatter;
 import de.jost_net.JVerein.gui.menu.SpendenbescheinigungMenu;
@@ -32,6 +30,7 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -58,7 +57,7 @@ public class SpendenbescheinigungControl extends FilterControl
       return spbList;
     }
     spbList = new BetragSummaryTablePart(
-        new SpendenbescheinigungQuery(getFilter()).get(), null);
+        Einstellungen.getList(Spendenbescheinigung.class, getFilter()), null);
     spbList.addColumn("Nr", "id-int");
     spbList.addColumn(getGesperrtColumn(), false);
     spbList.addColumn("Versanddatum", "versanddatum",
@@ -104,12 +103,12 @@ public class SpendenbescheinigungControl extends FilterControl
     {
       try
       {
-        ArrayList<Spendenbescheinigung> spbs = new SpendenbescheinigungQuery(
-            getFilter()).get();
+        DBIterator<Spendenbescheinigung> spbs = Einstellungen
+            .getList(Spendenbescheinigung.class, getFilter());
         spbList.removeAll();
-        for (Spendenbescheinigung spb : spbs)
+        while (spbs.hasNext())
         {
-          spbList.addItem(spb);
+          spbList.addItem(spbs.next());
         }
         spbList.sort();
       }
