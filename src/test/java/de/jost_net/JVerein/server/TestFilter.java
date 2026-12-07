@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
@@ -115,6 +116,25 @@ public class TestFilter
     application.when(Application::getConfig).thenReturn(config);
 
     new ClassService().prepareClasses(manifest);
+  }
+
+  @AfterAll
+  static void cleanUp()
+  {
+    try
+    {
+      if (application != null)
+      {
+        application.close();
+      }
+    }
+    finally
+    {
+      if (settings != null)
+      {
+        settings.close();
+      }
+    }
   }
 
   @Test
