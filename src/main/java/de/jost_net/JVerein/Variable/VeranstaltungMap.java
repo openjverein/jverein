@@ -65,7 +65,14 @@ public class VeranstaltungMap extends AbstractMap
           value = veranstaltung.getKommentar();
           break;
         case ART:
-          value = veranstaltung.getArt().getBezeichnung();
+          if (veranstaltung.getArt() != null)
+          {
+            value = veranstaltung.getArt().getBezeichnung();
+          }
+          else
+          {
+            value = "";
+          }
           break;
       }
       map.put(var.getName(), value);
