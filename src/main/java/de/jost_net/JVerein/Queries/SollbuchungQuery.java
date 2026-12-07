@@ -1,16 +1,16 @@
 /**********************************************************************
  * Copyright (c) by Heiner Jostkleigrewe
- * This program is free software: you can redistribute it and/or modify it under the terms of the
- * GNU General Public License as published by the Free Software Foundation, either version 3 of the
+ * This program is free software: you can redistribute it and/or modify it under the terms of the 
+ * GNU General Public License as published by the Free Software Foundation, either version 3 of the 
  * License, or (at your option) any later version.
  *
- *  This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
- * even the implied warranty of  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See
- * the GNU General Public License for more details.
+ *  This program is distributed in the hope that it will be useful,  but WITHOUT ANY WARRANTY; without 
+ *  even the implied warranty of  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See 
+ *  the GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along with this program.  If not,
+ * You should have received a copy of the GNU General Public License along with this program.  If not, 
  * see <http://www.gnu.org/licenses/>.
- *
+ * 
  * heiner@jverein.de
  * www.jverein.de
  **********************************************************************/
@@ -48,11 +48,11 @@ public class SollbuchungQuery
       Filter.ZAHLER, Filter.MAIL, Filter.DIFFERENZ, Filter.DIFFERENZ_LIMIT,
       Filter.OHNE_ABBUCHER, Filter.DATUM_VON, Filter.DATUM_BIS);
 
-  private final boolean umwandeln;
+  protected boolean umwandeln = false;
 
-  private final Mitglied mitglied;
+  protected Mitglied mitglied = null;
 
-  private final Map<Filter, Object> filter;
+  protected Map<Filter, Object> filter = null;
 
   public SollbuchungQuery(Map<Filter, Object> filter, boolean umwandeln,
       Mitglied mitglied)
@@ -62,6 +62,7 @@ public class SollbuchungQuery
     this.mitglied = mitglied;
   }
 
+  @SuppressWarnings("unchecked")
   public List<Sollbuchung> get()
       throws RemoteException, ApplicationException
   {
@@ -74,145 +75,175 @@ public class SollbuchungQuery
       }
     }
 
-    Date von = (Date) filter.get(Filter.DATUM_VON);
-    Date bis = (Date) filter.get(Filter.DATUM_BIS);
-    Differenz differenz = (Differenz) filter.get(Filter.DIFFERENZ);
+    Date vd = (Date) filter.get(Filter.DATUM_VON);
+    Date bd = (Date) filter.get(Filter.DATUM_BIS);
 
-    boolean keinName = filter.get(Filter.MITGLIED) == null
-        && filter.get(Filter.ZAHLER) == null;
-    boolean mitgliedName = filter.get(Filter.MITGLIED) != null;
-    boolean zahlerName = filter.get(Filter.ZAHLER) != null;
-    boolean mailFilter = filter.get(Filter.MAIL) != null;
-
-    if (keinName && !mailFilter && differenz == null)
+    Differenz diff = null;
+    if (filter.get(Filter.DIFFERENZ) != null)
     {
-      DBIterator<Sollbuchung> iterator = Einstellungen.getDBService()
-          .createList(Sollbuchung.class);
-      if (mitglied != null)
-      {
-        iterator.addFilter(Sollbuchung.T_MITGLIED + " = ?",
-            Long.valueOf(mitglied.getID()));
-      }
-      if (von != null)
-      {
-        iterator.addFilter(Sollbuchung.T_DATUM + " >= ?", von);
-      }
-      if (bis != null)
-      {
-        iterator.addFilter(Sollbuchung.T_DATUM + " <= ?", bis);
-      }
-      if (Boolean.TRUE.equals(filter.get(Filter.OHNE_ABBUCHER)))
-      {
-        iterator.addFilter(Sollbuchung.T_ZAHLUNGSWEG + " <> ?",
-            Zahlungsweg.BASISLASTSCHRIFT);
-      }
-      iterator.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
-      return materialize(iterator);
+      diff = (Differenz) filter.get(Filter.DIFFERENZ);
     }
 
-    if (!keinName && !mailFilter && differenz == null)
+    boolean kein_name = filter.get(Filter.MITGLIED) == null
+        && filter.get(Filter.ZAHLER) == null;
+
+    // Zahler ist gesetzt in Sollbuchungen Liste View oder bei Sollbuchungen
+    // Zuweisung Dialog
+    boolean ein_zahler_name = filter.get(Filter.ZAHLER) != null;
+
+    // Mitglied ist gesetzt in Sollbuchungen Liste View
+    boolean ein_mitglied_name = filter.get(Filter.MITGLIED) != null;
+
+    boolean keine_email = filter.get(Filter.MAIL) == null;
+    boolean filter_email = filter.get(Filter.MAIL) != null;
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Falls kein Name, kein Mailfilter und keine Differenz dann alles lesen
+    if (kein_name && keine_email && diff == null)
     {
-      DBIterator<Sollbuchung> iterator = Einstellungen.getDBService()
+      DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
           .createList(Sollbuchung.class);
       if (mitglied != null)
       {
-        iterator.addFilter(Sollbuchung.T_MITGLIED + " = ?",
-            Long.valueOf(mitglied.getID()));
+        sollbIt.addFilter(Sollbuchung.T_MITGLIED + " = ?",
+            new Object[] { Long.valueOf(mitglied.getID()) });
       }
-      if (mitgliedName)
+      if (vd != null)
       {
-        iterator.join("mitglied dasMitglied");
-        iterator.addFilter("dasMitglied.id = " + Sollbuchung.T_MITGLIED);
+        sollbIt.addFilter(Sollbuchung.T_DATUM + " >= ? ", new Object[] { vd });
       }
-      if ((zahlerName && mitgliedName) || (zahlerName && !umwandeln))
+      if (bd != null)
       {
-        iterator.join("mitglied derZahler");
-        iterator.addFilter("derZahler.id = " + Sollbuchung.T_ZAHLER);
+        sollbIt.addFilter(Sollbuchung.T_DATUM + " <= ? ", new Object[] { bd });
+      }
+      if (filter.get(Filter.OHNE_ABBUCHER) != null
+          && (boolean) filter.get(Filter.OHNE_ABBUCHER))
+      {
+        sollbIt.addFilter(Sollbuchung.T_ZAHLUNGSWEG + " <> ?",
+            Zahlungsweg.BASISLASTSCHRIFT);
+      }
+      sollbIt.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
+      return materialize(sollbIt);
+    }
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    // Falls ein Name aber keine Differenz und kein Mailfilter dann alles des
+    // Mitglieds lesen
+    if (!kein_name && !filter_email && diff == null)
+    {
+      DBIterator<Sollbuchung> sollbuchungen = Einstellungen.getDBService()
+          .createList(Sollbuchung.class);
+      if (mitglied != null)
+      {
+        sollbuchungen.addFilter(Sollbuchung.T_MITGLIED + " = ?",
+            new Object[] { Long.valueOf(mitglied.getID()) });
       }
 
-      if (mitgliedName && zahlerName)
+      // Schauen welche joins gebraucht werden
+      if (ein_mitglied_name)
       {
-        String mitgliedSuchname = ((String) filter.get(Filter.MITGLIED))
-            .toLowerCase() + "%";
-        String zahlerSuchname = ((String) filter.get(Filter.ZAHLER))
-            .toLowerCase() + "%";
-        iterator.addFilter(
-            "((lower(dasMitglied.name) like ?) "
-                + "OR (lower(dasMitglied.vorname) like ?)) AND "
-                + "((lower(derZahler.name) like ?) "
-                + "OR (lower(derZahler.vorname) like ?))",
-            mitgliedSuchname, mitgliedSuchname, zahlerSuchname,
-            zahlerSuchname);
+        sollbuchungen.join("mitglied dasMitglied");
+        sollbuchungen.addFilter("dasMitglied.id = " + Sollbuchung.T_MITGLIED);
       }
-      else if (mitgliedName)
+      if ((ein_zahler_name && ein_mitglied_name)
+          || (ein_zahler_name && !umwandeln))
       {
-        String suchname = ((String) filter.get(Filter.MITGLIED))
-            .toLowerCase() + "%";
-        iterator.addFilter(
-            "((lower(dasMitglied.name) like ?) "
-                + "OR (lower(dasMitglied.vorname) like ?))",
-            suchname, suchname);
+        sollbuchungen.join("mitglied derZahler");
+        sollbuchungen.addFilter("derZahler.id = " + Sollbuchung.T_ZAHLER);
       }
-      else if (zahlerName && !umwandeln)
+
+      // Nach Namen filtern
+      if (ein_mitglied_name && ein_zahler_name)
       {
-        String suchname = ((String) filter.get(Filter.ZAHLER))
-            .toLowerCase() + "%";
-        iterator.addFilter(
-            "((lower(derZahler.name) like ?) "
-                + "OR (lower(derZahler.vorname) like ?))",
-            suchname, suchname);
+        // Beide Namen kommen nur im Sollbuchungen Liste View vor
+        // Es wird nicht umgewandelt
+        String mitgliedName = ((String) (filter.get(Filter.MITGLIED) == null
+            ? ""
+            : filter.get(Filter.MITGLIED))).toLowerCase().toLowerCase() + "%";
+        String zahlerName = ((String) (filter.get(Filter.ZAHLER) == null ? ""
+            : filter.get(Filter.ZAHLER))).toLowerCase() + "%";
+        sollbuchungen.addFilter(
+            "((lower(dasMitglied.name) like ?)"
+                + " OR (lower(dasMitglied.vorname) like ?)) AND "
+                + "((lower(derZahler.name) like ?)"
+                + " OR (lower(derZahler.vorname) like ?))",
+            new Object[] { mitgliedName, mitgliedName, zahlerName,
+                zahlerName });
       }
-      else if (zahlerName)
+      else if (ein_mitglied_name)
       {
-        List<Long> namenIds = getNamenIds((String) filter.get(Filter.ZAHLER));
-        if (namenIds.isEmpty())
+        // Mitglied Name kommt nur im Sollbuchungen Liste View vor
+        // Es wird nicht umgewandelt
+        String mitgliedName = ((String) (filter.get(Filter.MITGLIED) == null
+            ? ""
+            : filter.get(Filter.MITGLIED))).toLowerCase().toLowerCase() + "%";
+        sollbuchungen.addFilter(
+            "((lower(dasMitglied.name) like ?)"
+                + " OR (lower(dasMitglied.vorname) like ?))",
+            new Object[] { mitgliedName, mitgliedName });
+      }
+      else if (ein_zahler_name && !umwandeln)
+      {
+        // Der Name kann so verwendet werden ohne Umwandeln der Umlaute
+        String zahlerName = ((String) (filter.get(Filter.ZAHLER) == null ? ""
+            : filter.get(Filter.ZAHLER))).toLowerCase() + "%";
+        sollbuchungen.addFilter(
+            "((lower(derZahler.name) like ?)"
+                + " OR (lower(derZahler.vorname) like ?))",
+            new Object[] { zahlerName, zahlerName });
+      }
+      else if (ein_zahler_name && umwandeln)
+      {
+        // Der Name muss umgewandelt werden, es kann mehrere Matches geben
+        String zahlerName = ((String) (filter.get(Filter.ZAHLER) == null ? ""
+            : filter.get(Filter.ZAHLER))).toLowerCase();
+        ArrayList<Long> namenids = getNamenIds(zahlerName);
+        if (namenids == null || namenids.isEmpty())
         {
           return new ArrayList<>();
         }
-        String ids = namenIds.stream().map(String::valueOf)
+        String namenidsJoined = namenids.stream().map(String::valueOf)
             .collect(Collectors.joining(","));
-        iterator.addFilter("(" + Sollbuchung.T_ZAHLER + " in (" + ids + ") OR "
-            + Sollbuchung.T_MITGLIED + " in (" + ids + "))");
+        sollbuchungen.addFilter(
+            "(" + Sollbuchung.T_ZAHLER + " in (" + namenidsJoined + ") OR "
+                + Sollbuchung.T_MITGLIED + " in (" + namenidsJoined + "))");
       }
 
-      if (von != null)
+      if (vd != null)
       {
-        iterator.addFilter(Sollbuchung.T_DATUM + " >= ?", von);
+        sollbuchungen.addFilter(Sollbuchung.T_DATUM + " >= ? ", vd);
       }
-      if (bis != null)
+      if (bd != null)
       {
-        iterator.addFilter(Sollbuchung.T_DATUM + " <= ?", bis);
+        sollbuchungen.addFilter(Sollbuchung.T_DATUM + " <= ? ", bd);
       }
-      if (Boolean.TRUE.equals(filter.get(Filter.OHNE_ABBUCHER)))
+      if (filter.get(Filter.OHNE_ABBUCHER) != null
+          && (Boolean) filter.get(Filter.OHNE_ABBUCHER))
       {
-        iterator.addFilter(Sollbuchung.T_ZAHLUNGSWEG + " <> ?",
+        sollbuchungen.addFilter(Sollbuchung.T_ZAHLUNGSWEG + " <> ?",
             Zahlungsweg.BASISLASTSCHRIFT);
       }
-      iterator.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
-      return materialize(iterator);
+      sollbuchungen.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
+      return materialize(sollbuchungen);
     }
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    boolean umgewandelterZahler = zahlerName && umwandeln && !mitgliedName;
-    List<Long> namenIds = null;
-    if (umgewandelterZahler)
-    {
-      namenIds = getNamenIds((String) filter.get(Filter.ZAHLER));
-      if (namenIds.isEmpty())
-      {
-        return new ArrayList<>();
-      }
-    }
+    // Eine Differenz ist ausgewählt
+    final DBService service = Einstellungen.getDBService();
 
+    // Suche nach dem Zahler, der LEFT JOIN beim Mitglied behält auch
+    // Sollbuchungen bei denen kein Zahler gesetzt ist. Er könnte gelöscht
+    // worden sein, aber die Sollbuchung existiert noch und evtl.
+    // musss eine Buchung zugeordnet werden
     StringBuilder sql = new StringBuilder(
         "SELECT " + Sollbuchung.TABLE_NAME_ID + ", " + Sollbuchung.T_BETRAG
             + ", SUM(buchung.betrag) FROM " + Sollbuchung.TABLE_NAME);
-    if (mitgliedName)
+    if (ein_mitglied_name)
     {
       sql.append(" JOIN mitglied dasMitglied ON (" + Sollbuchung.T_MITGLIED
           + " = dasMitglied.id)");
     }
-    if ((zahlerName && mitgliedName) || (zahlerName && !umwandeln)
-        || mailFilter)
+    if ((ein_zahler_name && ein_mitglied_name)
+        || (ein_zahler_name && !umwandeln) || filter_email)
     {
       sql.append(" LEFT JOIN mitglied derZahler ON (" + Sollbuchung.T_ZAHLER
           + " = derZahler.id)");
@@ -221,81 +252,92 @@ public class SollbuchungQuery
         + Buchung.T_SOLLBUCHUNG);
 
     StringBuilder where = new StringBuilder();
-    List<Object> parameters = new ArrayList<>();
+    ArrayList<Object> param = new ArrayList<>();
     if (mitglied != null)
     {
-      appendCondition(where, Sollbuchung.T_MITGLIED + " = ?");
-      parameters.add(Long.valueOf(mitglied.getID()));
+      where.append(where.length() == 0 ? "" : " AND ")
+          .append(Sollbuchung.T_MITGLIED + " = ? ");
+      param.add(Long.valueOf(mitglied.getID()));
     }
-    if (mitgliedName && zahlerName)
+    if (ein_mitglied_name && ein_zahler_name)
     {
-      String mitgliedSuchname = ((String) filter.get(Filter.MITGLIED))
-          .toLowerCase() + "%";
-      String zahlerSuchname = ((String) filter.get(Filter.ZAHLER))
-          .toLowerCase() + "%";
-      appendCondition(where,
-          "((LOWER(dasMitglied.name) LIKE ?) "
-              + "OR (LOWER(dasMitglied.vorname) LIKE ?))");
-      appendCondition(where,
-          "((LOWER(derZahler.name) LIKE ?) "
-              + "OR (LOWER(derZahler.vorname) LIKE ?))");
-      parameters.add(mitgliedSuchname);
-      parameters.add(mitgliedSuchname);
-      parameters.add(zahlerSuchname);
-      parameters.add(zahlerSuchname);
+      // Der Name kann so verwendet werden ohne Umwandeln der Umlaute
+      String mitgliedName = ((String) (filter.get(Filter.MITGLIED) == null ? ""
+          : filter.get(Filter.MITGLIED))).toLowerCase() + "%";
+      String zahlerName = ((String) (filter.get(Filter.ZAHLER) == null ? ""
+          : filter.get(Filter.ZAHLER))).toLowerCase() + "%";
+      where.append(where.length() == 0 ? "" : " AND ").append(
+          "((LOWER(dasMitglied.name) LIKE ?) OR (LOWER(dasMitglied.vorname) LIKE ?))");
+      where.append(where.length() == 0 ? "" : " AND ").append(
+          "((LOWER(derZahler.name) LIKE ?) OR (LOWER(derZahler.vorname) LIKE ?))");
+      param.add(mitgliedName);
+      param.add(mitgliedName);
+      param.add(zahlerName);
+      param.add(zahlerName);
     }
-    else if (mitgliedName)
+    else if (ein_mitglied_name)
     {
-      String suchname = ((String) filter.get(Filter.MITGLIED))
-          .toLowerCase() + "%";
-      appendCondition(where,
-          "((LOWER(dasMitglied.name) LIKE ?) "
-              + "OR (LOWER(dasMitglied.vorname) LIKE ?))");
-      parameters.add(suchname);
-      parameters.add(suchname);
+      // Der Name kann so verwendet werden ohne Umwandeln der Umlaute
+      String mitgliedName = ((String) (filter.get(Filter.MITGLIED) == null ? ""
+          : filter.get(Filter.MITGLIED))).toLowerCase() + "%";
+      where.append(where.length() == 0 ? "" : " AND ").append(
+          "((LOWER(dasMitglied.name) LIKE ?) OR (LOWER(dasMitglied.vorname) LIKE ?))");
+      param.add(mitgliedName);
+      param.add(mitgliedName);
     }
-    else if (zahlerName && !umwandeln)
+    else if (ein_zahler_name && !umwandeln)
     {
-      String suchname = ((String) filter.get(Filter.ZAHLER))
-          .toLowerCase() + "%";
-      appendCondition(where,
-          "((LOWER(derZahler.name) LIKE ?) "
-              + "OR (LOWER(derZahler.vorname) LIKE ?))");
-      parameters.add(suchname);
-      parameters.add(suchname);
+      // Der Name kann so verwendet werden ohne Umwandeln der Umlaute
+      String zahlerName = ((String) (filter.get(Filter.ZAHLER) == null ? ""
+          : filter.get(Filter.ZAHLER))).toLowerCase() + "%";
+      where.append(where.length() == 0 ? "" : " AND ").append(
+          "((LOWER(derZahler.name) LIKE ?) OR (LOWER(derZahler.vorname) LIKE ?))");
+      param.add(zahlerName);
+      param.add(zahlerName);
     }
-    else if (umgewandelterZahler)
+    else if (ein_zahler_name && umwandeln)
     {
-      String ids = namenIds.stream().map(String::valueOf)
-          .collect(Collectors.joining(","));
-      appendCondition(where, "(" + Sollbuchung.T_ZAHLER + " in (" + ids
-          + ") OR " + Sollbuchung.T_MITGLIED + " in (" + ids + "))");
+      // Der Name muss umgewandelt werden, es kann mehrere Matches geben
+      ArrayList<Long> namenids = getNamenIds(
+          (String) filter.get(Filter.ZAHLER));
+      if (namenids != null)
+      {
+        String namenidsJoined = namenids.stream().map(String::valueOf)
+            .collect(Collectors.joining(","));
+        where.append(where.length() == 0 ? "" : " AND ").append(
+            "(" + Sollbuchung.T_ZAHLER + " in (" + namenidsJoined + ") OR "
+                + Sollbuchung.T_MITGLIED + " in (" + namenidsJoined + "))");
+      }
     }
-    if (von != null)
+    if (vd != null)
     {
-      appendCondition(where, Sollbuchung.T_DATUM + " >= ?");
-      parameters.add(von);
+      where.append(where.length() == 0 ? "" : " AND ")
+          .append(Sollbuchung.T_DATUM + " >= ?");
+      param.add(vd);
     }
-    if (bis != null)
+    if (bd != null)
     {
-      appendCondition(where, Sollbuchung.T_DATUM + " <= ?");
-      parameters.add(bis);
+      where.append(where.length() == 0 ? "" : " AND ")
+          .append(Sollbuchung.T_DATUM + " <= ?");
+      param.add(bd);
     }
-    if (Boolean.TRUE.equals(filter.get(Filter.OHNE_ABBUCHER)))
+    if (filter.get(Filter.OHNE_ABBUCHER) != null
+        && (Boolean) filter.get(Filter.OHNE_ABBUCHER))
     {
-      appendCondition(where, Sollbuchung.T_ZAHLUNGSWEG + " <> ?");
-      parameters.add(Zahlungsweg.BASISLASTSCHRIFT);
+      where.append(where.length() == 0 ? "" : " AND ")
+          .append(Sollbuchung.T_ZAHLUNGSWEG + " <> ?");
+      param.add(Zahlungsweg.BASISLASTSCHRIFT);
     }
-    if (mailFilter)
+    if (filter_email)
     {
       switch ((MailAuswahl) filter.get(Filter.MAIL))
       {
         case OHNE:
-          appendCondition(where,
+          where.append(where.length() == 0 ? "" : " AND ").append(
               "(derZahler.email IS NULL OR LENGTH(derZahler.email) = 0)");
           break;
         case MIT:
-          appendCondition(where,
+          where.append(where.length() == 0 ? "" : " AND ").append(
               "(derZahler.email IS NOT NULL AND LENGTH(derZahler.email) > 0)");
           break;
       }
@@ -305,68 +347,60 @@ public class SollbuchungQuery
     {
       sql.append(" WHERE ").append(where);
     }
-    sql.append(" GROUP BY " + Sollbuchung.TABLE_NAME_ID + ", "
-        + Sollbuchung.T_BETRAG);
+    sql.append(
+        " GROUP BY " + Sollbuchung.TABLE_NAME_ID + ", " + Sollbuchung.T_BETRAG);
 
     BigDecimal limit = BigDecimal.ZERO;
     if (filter.get(Filter.DIFFERENZ_LIMIT) != null)
     {
+      // Es ist egal ob der Betrag positiv oder negativ eingetragen wurde
       limit = ((BigDecimal) filter.get(Filter.DIFFERENZ_LIMIT)).abs();
     }
-    if (differenz == Differenz.FEHLBETRAG)
+    if (Differenz.FEHLBETRAG == diff)
     {
-      sql.append(" HAVING CAST(COALESCE(SUM(buchung.betrag),0) "
-          + "AS DECIMAL(10,2)) < " + Sollbuchung.T_BETRAG + " - "
-          + limit.toString());
+      sql.append(
+          " HAVING CAST(COALESCE(SUM(buchung.betrag),0) AS DECIMAL(10,2)) < "
+              + Sollbuchung.T_BETRAG + " - " + limit.toString());
     }
-    else if (differenz == Differenz.UEBERZAHLUNG)
+    if (Differenz.UEBERZAHLUNG == diff)
     {
-      sql.append(" HAVING CAST(COALESCE(SUM(buchung.betrag),0) "
-          + "AS DECIMAL(10,2)) > " + Sollbuchung.T_BETRAG + " + "
-          + limit.toString());
+      sql.append(
+          " HAVING CAST(COALESCE(SUM(buchung.betrag),0) AS DECIMAL(10,2)) > "
+              + Sollbuchung.T_BETRAG + " + " + limit.toString());
     }
 
-    DBService service = Einstellungen.getDBService();
-    @SuppressWarnings("unchecked")
     List<Long> ids = (List<Long>) service.execute(sql.toString(),
-        parameters.toArray(), new ResultSetExtractor()
+        param.toArray(), new ResultSetExtractor()
         {
           @Override
           public Object extract(ResultSet rs)
               throws RemoteException, SQLException
           {
-            List<Long> result = new ArrayList<>();
+            List<Long> list = new ArrayList<>();
             while (rs.next())
             {
-              result.add(rs.getLong(1));
+              list.add(rs.getLong(1));
             }
-            return result;
+            return list;
           }
         });
 
-    if (ids.isEmpty())
+    if (ids.size() == 0)
     {
       return new ArrayList<>();
     }
-    DBIterator<Sollbuchung> iterator = service.createList(Sollbuchung.class);
-    iterator.addFilter("id in ("
+    DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
+        .createList(Sollbuchung.class);
+    sollbIt.addFilter("id in ("
         + ids.stream().map(String::valueOf).collect(Collectors.joining(","))
         + ")");
-    iterator.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
-    return materialize(iterator);
+    sollbIt.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    return materialize(sollbIt);
   }
 
-  private static void appendCondition(StringBuilder where, String condition)
-  {
-    if (where.length() > 0)
-    {
-      where.append(" AND ");
-    }
-    where.append(condition);
-  }
-
-  private static List<Sollbuchung> materialize(
-      DBIterator<Sollbuchung> iterator) throws RemoteException
+  private List<Sollbuchung> materialize(DBIterator<Sollbuchung> iterator)
+      throws RemoteException
   {
     List<Sollbuchung> result = new ArrayList<>();
     while (iterator.hasNext())
@@ -376,82 +410,105 @@ public class SollbuchungQuery
     return result;
   }
 
-  private static List<Long> getNamenIds(String suchname)
+  private ArrayList<Long> getNamenIds(final String suchname)
       throws RemoteException
   {
     DBService service = Einstellungen.getDBService();
+    String sql = "SELECT  mitglied.id, mitglied.name, mitglied.vorname from mitglied";
+
     @SuppressWarnings("unchecked")
-    List<Long> ids = (List<Long>) service.execute(
-        "SELECT mitglied.id, mitglied.name, mitglied.vorname from mitglied",
-        new Object[0], new ResultSetExtractor()
+    ArrayList<Long> mitgliedids = (ArrayList<Long>) service.execute(sql,
+        new Object[] {}, new ResultSetExtractor()
         {
           @Override
           public Object extract(ResultSet rs)
               throws RemoteException, SQLException
           {
-            List<Long> result = new ArrayList<>();
-            int maxScore = 0;
-            String suchnameReduziert = reduceWord(suchname);
+            ArrayList<Long> ergebnis = new ArrayList<>();
+
+            // In case the text search input is used, we calculate
+            // an "equality" score for each Mitglied entry.
+            // Only the entries with
+            // score == maxScore will be shown.
+            Integer maxScore = 0;
+            String name = reduceWord(suchname);
+            Long mgid = null;
+            String nachname = null;
+            String vorname = null;
             while (rs.next())
             {
-              long id = rs.getLong(1);
-              String nachname = reduceWord(rs.getString(2));
-              String vorname = reduceWord(rs.getString(3));
-              int score = 0;
-              StringTokenizer tokens = new StringTokenizer(suchnameReduziert,
-                  " ,-");
-              while (tokens.hasMoreTokens())
+              // Nur die ids der Mitglieder speichern
+              mgid = rs.getLong(1);
+
+              StringTokenizer tok = new StringTokenizer(name, " ,-");
+              Integer score = 0;
+              nachname = reduceWord(rs.getString(2));
+              vorname = reduceWord(rs.getString(3));
+              while (tok.hasMoreElements())
               {
-                String token = tokens.nextToken();
-                if (token.length() > 2)
+                String nextToken = tok.nextToken();
+                if (nextToken.length() > 2)
                 {
-                  score += scoreWord(token, nachname);
-                  score += scoreWord(token, vorname);
+                  score += scoreWord(nextToken, nachname);
+                  score += scoreWord(nextToken, vorname);
                 }
               }
-              if (score > maxScore)
+
+              if (maxScore < score)
               {
                 maxScore = score;
-                result.clear();
+                // We found a Sollbuchung matching with a higher equality
+                // score, so we drop all previous matches, because they were
+                // less equal.
+                ergebnis.clear();
               }
-              if (score == maxScore)
+              else if (maxScore > score)
               {
-                result.add(id);
+                // This match is worse, so skip it.
+                continue;
               }
+              ergebnis.add(mgid);
             }
-            return maxScore == 0 ? new ArrayList<Long>() : result;
+            return maxScore == 0 ? new ArrayList<Long>() : ergebnis;
           }
         });
-    return ids;
+    return mitgliedids;
   }
 
-  private static int scoreWord(String word, String in)
+  private Integer scoreWord(String word, String in)
   {
-    int score = 0;
-    StringTokenizer tokens = new StringTokenizer(in, " ,-");
-    while (tokens.hasMoreTokens())
+    Integer wordScore = 0;
+    StringTokenizer tok = new StringTokenizer(in, " ,-");
+
+    while (tok.hasMoreElements())
     {
-      String token = tokens.nextToken();
-      if (token.equals(word))
+      String nextToken = tok.nextToken();
+
+      // Full match is twice worth
+      if (nextToken.equals(word))
       {
-        score += 2;
+        wordScore += 2;
       }
-      else if (token.contains(word))
+      else if (nextToken.contains(word))
       {
-        score++;
+        wordScore += 1;
       }
     }
-    return score;
+
+    return wordScore;
   }
 
-  private static String reduceWord(String word)
+  private String reduceWord(String word)
   {
     if (word == null)
     {
       return "";
     }
+    // We replace "ue" -> "u" and "ü" -> "u", because some bank institutions
+    // remove the dots "ü" -> "u". So we get "u" == "ü" == "ue".
     return word.toLowerCase().replaceAll("ä", "a").replaceAll("ae", "a")
         .replaceAll("ö", "o").replaceAll("oe", "o").replaceAll("ü", "u")
         .replaceAll("ue", "u").replaceAll("ß", "s").replaceAll("ss", "s");
   }
+
 }
