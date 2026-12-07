@@ -45,7 +45,10 @@ import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Kontoart;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
+import de.jost_net.JVerein.rmi.JVereinDBService;
+import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.willuhn.datasource.rmi.DBIterator;
+import de.willuhn.datasource.rmi.ResultSetExtractor;
 import de.willuhn.jameica.messaging.MessagingFactory;
 import de.willuhn.jameica.messaging.MessagingQueue;
 import de.willuhn.jameica.plugin.Manifest;
@@ -126,6 +129,14 @@ public class TestFilter
       einstellungen.when(() -> Einstellungen.getEinstellung(any()))
           .thenAnswer(invocation -> invocation.getArgument(0)
               == Einstellungen.Property.BEITRAGSMODEL ? 1 : true);
+
+      JVereinDBService dbService = mock(JVereinDBService.class);
+      DBIterator<Sollbuchung> sollbuchungen = mock(DBIterator.class);
+      Mockito.doReturn(sollbuchungen).when(dbService)
+          .createList(Sollbuchung.class);
+      when(dbService.execute(anyString(), any(Object[].class),
+          any(ResultSetExtractor.class))).thenReturn(new ArrayList<Long>());
+      einstellungen.when(Einstellungen::getDBService).thenReturn(dbService);
 
       ClassFinder finder = Application.getClassLoader().getClassFinder();
 

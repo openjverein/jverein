@@ -33,6 +33,7 @@ import de.jost_net.JVerein.Variable.RechnungMap;
 import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.io.IAdresse;
 import de.jost_net.JVerein.io.VelocityTool;
+import de.jost_net.JVerein.keys.Differenz;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.MailAuswahl;
 import de.jost_net.JVerein.keys.Staat;
@@ -641,49 +642,51 @@ public class RechnungImpl extends AbstractJVereinDBObject
           }
           break;
         case DIFFERENZ:
-          // TODO
-          // BigDecimal limit = (BigDecimal)
-          // filterMap.get(Filter.DIFFERENZ_LIMIT);
-          // if (limit == null)
-          // {
-          // limit = BigDecimal.ZERO;
-          // }
-          // // Es ist egal ob der Betrag positiv oder negativ eingetragen
-          // // wurde
-          // limit = limit.abs();
-          //
-          // ExtendedDBIterator<PseudoDBObject> it = new ExtendedDBIterator<>(
-          // Sollbuchung.TABLE_NAME);
-          // it.addColumn(Sollbuchung.T_RECHNUNG + " as rid");
-          // it.addColumn("sum(COALESCE(buchung.ist,0) - COALESCE("
-          // + Sollbuchung.T_BETRAG + ",0) ) as dif");
-          // it.leftJoin(
-          // "(SELECT sum(COALESCE((betrag),0)) AS ist,"
-          // + Buchung.T_SOLLBUCHUNG + " FROM buchung GROUP BY "
-          // + Buchung.T_SOLLBUCHUNG + ") AS buchung",
-          // Buchung.T_SOLLBUCHUNG + " = " + Sollbuchung.TABLE_NAME_ID);
-          //
-          // if (value == Differenz.FEHLBETRAG)
-          // {
-          // it.addHaving("dif < ?", limit.negate());
-          // }
-          // else
-          // {
-          // it.addHaving("dif > ?", limit);
-          // }
-          // it.addGroupBy(Sollbuchung.T_RECHNUNG);
-          // ArrayList<String> diffIds = new ArrayList<>();
-          // while (it.hasNext())
-          // {
-          // diffIds.add(String.valueOf(it.next().getAttribute("rid")));
-          // }
-          // if (diffIds.size() == 0)
-          // {
-          // return (DBIterator<Rechnung>) PseudoIterator
-          // .fromArray(new Rechnung[] {});
-          // }
-          // rechnungenIt
-          // .addFilter("rechnung.id in (" + String.join(",", diffIds) + ")");
+          BigDecimal limit = (BigDecimal) filterMap
+              .get(Filter.DIFFERENZ_LIMIT);
+          if (limit == null)
+          {
+            limit = BigDecimal.ZERO;
+          }
+          limit = limit.abs();
+
+          ExtendedDBIterator<PseudoDBObject> differenzIt =
+              new ExtendedDBIterator<>(Sollbuchung.TABLE_NAME);
+          differenzIt.addColumn(Sollbuchung.T_RECHNUNG + " as rid");
+          differenzIt.addColumn("sum(COALESCE(buchung.ist,0) - COALESCE("
+              + Sollbuchung.T_BETRAG + ",0)) as dif");
+          differenzIt.leftJoin(
+              "(SELECT sum(betrag) AS ist, " + Buchung.T_SOLLBUCHUNG
+                  + " FROM buchung GROUP BY " + Buchung.T_SOLLBUCHUNG
+                  + ") AS buchung",
+              Buchung.T_SOLLBUCHUNG + " = " + Sollbuchung.TABLE_NAME_ID);
+          differenzIt.addFilter(Sollbuchung.T_RECHNUNG + " IS NOT NULL");
+
+          if (value == Differenz.FEHLBETRAG)
+          {
+            differenzIt.addHaving("dif < ?", limit.negate());
+          }
+          else if (value == Differenz.UEBERZAHLUNG)
+          {
+            differenzIt.addHaving("dif > ?", limit);
+          }
+          differenzIt.addGroupBy(Sollbuchung.T_RECHNUNG);
+
+          List<String> rechnungsIds = new ArrayList<>();
+          while (differenzIt.hasNext())
+          {
+            Object id = differenzIt.next().getAttribute("rid");
+            if (id != null)
+            {
+              rechnungsIds.add(id.toString());
+            }
+          }
+          if (rechnungsIds.isEmpty())
+          {
+            return new ArrayList<>();
+          }
+          rechnungenIt.addFilter(
+              "rechnung.id in (" + String.join(",", rechnungsIds) + ")");
           break;
         case DIFFERENZ_LIMIT:
           // Wird oben getestet
