@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 12380)
-Total output lines: 909
-
 /**********************************************************************
  * Copyright (c) by Heiner Jostkleigrewe
  * This program is free software: you can redistribute it and/or modify it under the terms of the 
@@ -446,7 +443,33 @@ public enum VorlageTyp
       "Arbeitseinsätze $mitglied_vorname $mitglied_name",
       Vorlageart.TITEL.getKey()),
   MITGLIED_ARBEITSEINSAETZE_SUBTITEL("mitglied-arbeitseinsaetze-subtitel",
-      "Mitglied Arbeitseins…380 tokens truncated…titel", "", Vorlageart.TITEL.getKey()),
+      "Mitglied Arbeitseinsätze Subtitel", "", Vorlageart.TITEL.getKey()),
+  MITGLIED_DOKUMENTE_TITEL("mitglied-dokumente-titel",
+      "Mitglied Dokumente Titel", "Dokumente $mitglied_vorname $mitglied_name",
+      Vorlageart.TITEL.getKey()),
+  MITGLIED_DOKUMENTE_SUBTITEL("mitglied-dokumente-subtitel",
+      "Mitglied Dokumente Subtitel", "", Vorlageart.TITEL.getKey()),
+  KONTOAUSZUG_TITEL("kontoauszug-titel", "Kontoauszug Titel", "$verein_name",
+      Vorlageart.TITEL.getKey()),
+  KONTOAUSZUG_SUBTITEL("kontoauszug-subtitel", "Kontoauszug Subtitel",
+      "Kontoauszug $mitglied_vornamename, Stand: $udateformat.format(\"dd.MM.yyyy\",$udateformat.parse(\"yyyyMMdd\",$aktuellesdatum))",
+      Vorlageart.TITEL.getKey()),
+
+  // Reports aus Mitglieder
+  PERSONALBOGEN_TITEL("personalbogen-titel", "Personalbogen Titel",
+      "Personalbogen $mitglied_name $mitglied_vorname",
+      Vorlageart.TITEL.getKey()),
+  PERSONALBOGEN_SUBTITEL("personalbogen-subtitel", "Personalbogen Subtitel", "",
+      Vorlageart.TITEL.getKey()),
+  SPENDENBESCHEINIGUNGEN_TITEL("spendenbescheinigungen-titel",
+      "Spendenbescheinigungen Titel", "Spendenbescheinigungen",
+      Vorlageart.TITEL.getKey()),
+  SPENDENBESCHEINIGUNGEN_SUBTITEL("spendenbescheinigungen-subtitel",
+      "Spendenbescheinigungen Subtitel", "", Vorlageart.TITEL.getKey()),
+  ARBEITSEINSAETZE_TITEL("arbeitseinsaetze-titel", "Arbeitseinsätze Titel",
+      "Arbeitseinsätze", Vorlageart.TITEL.getKey()),
+  ARBEITSEINSAETZE_SUBTITEL("arbeitseinsaetze-subtitel",
+      "Arbeitseinsätze Subtitel", "", Vorlageart.TITEL.getKey()),
   ZUSATZBETRAEGE_VORLAGEN_TITEL("zusatzbetraege-vorlagen-titel",
       "Zusatzbeträge Vorlagen Titel", "Zusatzbeträge Vorlagen",
       Vorlageart.TITEL.getKey()),
