@@ -1766,7 +1766,7 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     veranstaltungList.setMulti(true);
     if (VeranstaltungsartImpl.existierenArten())
     {
-      veranstaltungList.addColumn("Art", "art");
+      veranstaltungList.addColumn("Art", "veranstaltung.art");
     }
     veranstaltungList.addColumn("Bezeichnung", "veranstaltung.bezeichnung");
     veranstaltungList.addColumn("Von", "veranstaltung.von",
@@ -1774,7 +1774,7 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     veranstaltungList.addColumn("Bis", "veranstaltung.bis",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     veranstaltungList.addColumn("Veranstalter", "veranstaltung.veranstalter");
-    veranstaltungList.addColumn("Betrag", "betrag");
+    veranstaltungList.addColumn("Betrag", "veranstaltung.betrag");
     veranstaltungList.addColumn("Kommentar", "kommentar");
     veranstaltungList.setContextMenu(new TeilnehmerMenu(null));
     return veranstaltungList;
