@@ -522,15 +522,17 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    return Set.of(Filter.AUSFUEHRUNG);
+    return Set.of(Filter.AUSFUEHRUNG, Filter.ENTHALTENER_TEXT,
+        Filter.AUSFUEHRUNG_BIS, Filter.AUSFUEHRUNG_VON, Filter.MITGLIED_SELECT,
+        Filter.BUCHUNGSART);
   }
 
   @Override
   public DBIterator<Zusatzbetrag> getList(Map<Filter, Object> filterMap)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Zusatzbetrag> zusatzbetraege = Einstellungen.getDBService()
-        .createList(Zusatzbetrag.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Zusatzbetrag> zusatzbetraege = getList();
     if (!(Boolean) Einstellungen
         .getEinstellung(Property.ZUSATZBETRAGAUSGETRETENE))
     {
@@ -580,7 +582,8 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
           break;
         case BUCHUNGSART:
           Buchungsart buchungart = (Buchungsart) value;
-          if (buchungart.getNummer().isEmpty())
+          if (buchungart == null || buchungart.getNummer() == null
+              || buchungart.getNummer().isEmpty())
           {
             zusatzbetraege.addFilter("buchungsart is null ");
           }
@@ -590,8 +593,8 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
           }
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     zusatzbetraege.setOrder("ORDER BY ausfuehrung DESC, faelligkeit DESC");

@@ -196,8 +196,8 @@ public class ArbeitseinsatzImpl extends AbstractJVereinDBObject
   public DBIterator<Arbeitseinsatz> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Arbeitseinsatz> arbeitseinsaetze = Einstellungen.getDBService()
-        .createList(Arbeitseinsatz.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Arbeitseinsatz> arbeitseinsaetze = getList();
     arbeitseinsaetze.join("mitglied");
     arbeitseinsaetze.addFilter("mitglied.id = arbeitseinsatz.mitglied");
 
@@ -223,8 +223,8 @@ public class ArbeitseinsatzImpl extends AbstractJVereinDBObject
               "%" + value.toString().toLowerCase() + "%");
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     arbeitseinsaetze.setOrder("ORDER by datum desc");

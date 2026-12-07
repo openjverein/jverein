@@ -22,8 +22,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.Queries.RechnungQuery;
 import de.jost_net.JVerein.gui.parts.IJVereinPart;
 import de.jost_net.JVerein.io.Rechnungsausgabe;
 import de.jost_net.JVerein.keys.Ausgabeart;
@@ -161,7 +161,7 @@ public class RechnungMailControl extends DruckMailControl
     }
 
     ArrayList<Rechnung> rechn = (ArrayList<Rechnung>) PseudoIterator
-        .asList(new RechnungQuery(getFilter()).get());
+        .asList(Einstellungen.getList(Rechnung.class, getFilter()));
 
     if (rechn == null || rechn.size() == 0)
     {

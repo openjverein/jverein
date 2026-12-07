@@ -28,7 +28,6 @@ import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
@@ -383,15 +382,16 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    return Set.of(Filter.DATUM_VON, Filter.DATUM_BIS);
+    return Set.of(Filter.DATUM_VON, Filter.DATUM_BIS,
+        Filter.ABRECHNUNGSLAUF_MODUS, Filter.ENTHALTENER_TEXT);
   }
 
   @Override
   public DBIterator<Abrechnungslauf> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Abrechnungslauf> abrechnungslaeufe = Einstellungen
-        .getDBService().createList(Abrechnungslauf.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Abrechnungslauf> abrechnungslaeufe = getList();
     for (Entry<Filter, Object> entry : filter.entrySet())
     {
       Object value = entry.getValue();
@@ -412,8 +412,8 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
               "%" + ((String) value).toLowerCase() + "%");
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     abrechnungslaeufe.setOrder("ORDER BY datum DESC");

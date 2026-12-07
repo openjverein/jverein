@@ -283,8 +283,8 @@ public class AnfangsbestandImpl extends AbstractJVereinDBObject
   public DBIterator<Anfangsbestand> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Anfangsbestand> anfangsbestaende = Einstellungen.getDBService()
-        .createList(Anfangsbestand.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Anfangsbestand> anfangsbestaende = getList();
     anfangsbestaende.join("konto");
     anfangsbestaende.addFilter("konto.id = anfangsbestand.konto");
 
@@ -308,8 +308,8 @@ public class AnfangsbestandImpl extends AbstractJVereinDBObject
           anfangsbestaende.addFilter("datum <= ?", value);
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     anfangsbestaende.setOrder("ORDER BY konto, datum desc");

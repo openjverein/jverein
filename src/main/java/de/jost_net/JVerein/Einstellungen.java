@@ -825,6 +825,13 @@ public class Einstellungen
     }
   }
 
+  static void setFilterObjects(
+      Map<Class<? extends JVereinDBObject>, JVereinDBObject> objects)
+  {
+    FILTER_OBJECTS.clear();
+    FILTER_OBJECTS.putAll(objects);
+  }
+
   @SuppressWarnings("unchecked")
   public static <T extends JVereinDBObject> DBIterator<T> getList(Class<T> type,
       Map<Filter, Object> filter) throws RemoteException, ApplicationException
@@ -840,7 +847,7 @@ public class Einstellungen
   }
 
   public static <T extends JVereinDBObject> Set<Filter> getSupportedFilters(
-      Class<T> type)
+      Class<T> type) throws RemoteException
   {
     JVereinDBObject obj = FILTER_OBJECTS.get(type);
 

@@ -338,8 +338,8 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
   public DBIterator<Mail> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Mail> mails = Einstellungen.getDBService()
-        .createList(Mail.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Mail> mails = getList();
 
     for (Entry<Filter, Object> entry : filter.entrySet())
     {
@@ -379,8 +379,8 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
           mails.addFilter("mail.versand <= ?", calendar.getTime());
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     mails.setOrder("ORDER BY betreff");

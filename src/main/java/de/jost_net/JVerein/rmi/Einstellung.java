@@ -17,9 +17,8 @@
 package de.jost_net.JVerein.rmi;
 
 import java.rmi.RemoteException;
-import de.willuhn.datasource.rmi.DBObject;
 
-public interface Einstellung extends DBObject
+public interface Einstellung extends JVereinDBObject
 {
   public static final String COL_SEPA_MANDANTID_SOURCE = "mandatid_source";
 

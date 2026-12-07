@@ -56,10 +56,10 @@ public interface JVereinDBObject extends DBObject
   // Löschen ohne Delete Check oder eingeschränktem Check
   public void deleteForced() throws RemoteException, ApplicationException;
 
-  public Set<Filter> getSupportedFilters();
+  public Set<Filter> getSupportedFilters() throws RemoteException;
 
   public DBIterator<? extends JVereinDBObject> getList(
       Map<Filter, Object> filter) throws RemoteException, ApplicationException;
 
-  public Class<? extends JVereinDBObject> getType();
+  public Class<? extends JVereinDBObject> getType() throws RemoteException;
 }

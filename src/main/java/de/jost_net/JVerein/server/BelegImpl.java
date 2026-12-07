@@ -46,6 +46,8 @@ import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.BelegKonto;
 import de.jost_net.JVerein.rmi.BelegMitglied;
 import de.jost_net.JVerein.rmi.Beleggruppe;
+import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.messaging.QueryMessage;
@@ -736,8 +738,9 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    return Set.of(Filter.NUMMER, Filter.BEZEICHNUNG, Filter.NICHT_ZUGEORDNET,
-        Filter.BELEG_ART);
+    return Set.of(Filter.BEMERKUNG, Filter.NICHT_ZUGEORDNET, Filter.BELEG_ART,
+        Filter.BELEG_GRUPPE, Filter.BELEGNUMMER, Filter.KONTO,
+        Filter.MITGLIED_SELECT, Filter.DATUM_VON, Filter.DATUM_BIS);
   }
 
   @Override
@@ -746,8 +749,9 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   {
     boolean nichtzugeordnet = filter.get(Filter.NICHT_ZUGEORDNET) != null
         && (Boolean) filter.get(Filter.NICHT_ZUGEORDNET);
-    DBIterator<Beleg> docs = Einstellungen.getDBService()
-        .createList(Beleg.class);
+
+    @SuppressWarnings("unchecked")
+    DBIterator<Beleg> docs = getList();
     for (Entry<Filter, Object> entry : filter.entrySet())
     {
       Object value = entry.getValue();
@@ -789,8 +793,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
           {
             docs.join("belegkonto");
             docs.addFilter("beleg.id = belegkonto.beleg");
-            docs.addFilter("belegkonto.referenz = ?",
-                ((Konto) value).getID());
+            docs.addFilter("belegkonto.referenz = ?", ((Konto) value).getID());
           }
           break;
         case MITGLIED_SELECT:
@@ -803,8 +806,8 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
           }
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     docs.setOrder("ORDER BY datum desc");

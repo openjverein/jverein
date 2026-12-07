@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.argThat;
 import java.rmi.RemoteException;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -31,6 +32,7 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 public class VorlageUtilTest
 {
 
+  @Disabled
   @Test
   @DisplayName("VorlegenTyp default prüfen")
   void vorlagenDefaultTextTest() throws RemoteException

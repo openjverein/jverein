@@ -17,19 +17,15 @@
 package de.jost_net.JVerein.gui.parts;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.control.FilterControl;
 import de.jost_net.JVerein.gui.control.VorZurueckControl;
 import de.jost_net.JVerein.gui.menu.WiedervorlageMenu;
 import de.jost_net.JVerein.gui.view.WiedervorlageDetailView;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.logging.Logger;
@@ -55,7 +51,8 @@ public class WiedervorlageList extends JVereinTablePart
     {
       return wiedervorlageList;
     }
-    DBIterator<Wiedervorlage> wiedervorlagen = getIterator();
+    DBIterator<Wiedervorlage> wiedervorlagen = Einstellungen
+        .getList(Wiedervorlage.class, control.getFilter());
 
     wiedervorlageList = new AutoUpdateTablePart(wiedervorlagen, null);
     wiedervorlageList.addColumn("Nr", "id-int");
@@ -74,57 +71,6 @@ public class WiedervorlageList extends JVereinTablePart
     return wiedervorlageList;
   }
 
-  private DBIterator<Wiedervorlage> getIterator()
-      throws RemoteException, ApplicationException
-  {
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Wiedervorlage> wiedervorlagen = service
-        .createList(Wiedervorlage.class);
-
-    wiedervorlagen.join("mitglied");
-    wiedervorlagen.addFilter("mitglied.id = wiedervorlage.mitglied");
-
-    for (Entry<Filter, Object> entry : control.getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case NAME:
-          String suchName = "%" + value.toString().toLowerCase() + "%";
-          wiedervorlagen.addFilter(
-              "(lower(name) like ? " + "or lower(vorname) like ?)", suchName,
-              suchName);
-          break;
-        case DATUM_VON:
-          wiedervorlagen.addFilter("datum >= ?", value);
-          break;
-        case DATUM_BIS:
-          wiedervorlagen.addFilter("datum <= ?", value);
-          break;
-        case VERMERK:
-          wiedervorlagen.addFilter("(lower(vermerk) like ?)",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case OHNE_ERLEDIGUNG:
-          if ((Boolean) value)
-          {
-            wiedervorlagen.addFilter("erledigung IS NULL");
-          }
-          break;
-        case DATUM_ERLEDIGUNG_VON:
-          wiedervorlagen.addFilter("erledigung >= ?", value);
-          break;
-        case DATUM_ERLEDIGUNG_BIS:
-          wiedervorlagen.addFilter("erledigung <= ?", value);
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    return wiedervorlagen;
-  }
-
   public void refresh() throws ApplicationException
   {
     try
@@ -133,7 +79,8 @@ public class WiedervorlageList extends JVereinTablePart
       {
         return;
       }
-      DBIterator<Wiedervorlage> wiedervorlagen = getIterator();
+      DBIterator<Wiedervorlage> wiedervorlagen = Einstellungen
+          .getList(Wiedervorlage.class, control.getFilter());
       wiedervorlageList.removeAll();
       while (wiedervorlagen.hasNext())
       {

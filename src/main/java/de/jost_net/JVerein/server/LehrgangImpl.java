@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 
-import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Lehrgang;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
@@ -228,8 +227,8 @@ public class LehrgangImpl extends AbstractJVereinDBObject
   public DBIterator<Lehrgang> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Lehrgang> lehrgaenge = Einstellungen.getDBService()
-        .createList(Lehrgang.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Lehrgang> lehrgaenge = getList();
     lehrgaenge.join("mitglied");
     lehrgaenge.addFilter("mitglied.id = lehrgang.mitglied");
 
@@ -262,8 +261,8 @@ public class LehrgangImpl extends AbstractJVereinDBObject
           lehrgaenge.addFilter("bis <= ?", value);
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     return lehrgaenge;

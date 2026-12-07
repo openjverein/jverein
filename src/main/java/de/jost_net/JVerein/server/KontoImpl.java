@@ -778,8 +778,8 @@ public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
   public DBIterator<Konto> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Konto> konten = Einstellungen.getDBService()
-        .createList(Konto.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Konto> konten = getList();
     for (Entry<Filter, Object> entry : filter.entrySet())
     {
       Object value = entry.getValue();
@@ -804,8 +804,8 @@ public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
               "%" + ((String) value).toLowerCase() + "%");
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     konten.setOrder("ORDER BY nummer");

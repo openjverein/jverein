@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 
-import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.io.IAdresse;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.MitgliedsArt;
@@ -471,8 +470,8 @@ public class LastschriftImpl extends AbstractJVereinDBObject
   public DBIterator<Lastschrift> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Lastschrift> lastschriften = Einstellungen.getDBService()
-        .createList(Lastschrift.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Lastschrift> lastschriften = getList();
     lastschriften.join("abrechnungslauf");
     lastschriften.addFilter("abrechnungslauf.id = lastschrift.abrechnungslauf");
 
@@ -524,8 +523,8 @@ public class LastschriftImpl extends AbstractJVereinDBObject
           }
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
 

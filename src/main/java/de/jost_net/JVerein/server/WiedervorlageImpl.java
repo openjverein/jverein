@@ -18,11 +18,14 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.Map;
 import java.util.Set;
+import java.util.Map.Entry;
 
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Wiedervorlage;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
@@ -161,8 +164,59 @@ public class WiedervorlageImpl extends AbstractJVereinDBObject
   public Set<Filter> getSupportedFilters()
   {
     return Set.of(Filter.NAME, Filter.VERMERK, Filter.DATUM_VON,
-        Filter.DATUM_BIS, Filter.OHNE_ERLEDIGUNG,
-        Filter.DATUM_ERLEDIGUNG_VON, Filter.DATUM_ERLEDIGUNG_BIS);
+        Filter.DATUM_BIS, Filter.OHNE_ERLEDIGUNG, Filter.DATUM_ERLEDIGUNG_VON,
+        Filter.DATUM_ERLEDIGUNG_BIS);
+  }
+
+  @Override
+  public DBIterator<Wiedervorlage> getList(Map<Filter, Object> filterMap)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Wiedervorlage> wiedervorlagen = getList();
+
+    wiedervorlagen.join("mitglied");
+    wiedervorlagen.addFilter("mitglied.id = wiedervorlage.mitglied");
+
+    for (Entry<Filter, Object> entry : filterMap.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case NAME:
+          String suchName = "%" + value.toString().toLowerCase() + "%";
+          wiedervorlagen.addFilter(
+              "(lower(name) like ? " + "or lower(vorname) like ?)", suchName,
+              suchName);
+          break;
+        case DATUM_VON:
+          wiedervorlagen.addFilter("datum >= ?", value);
+          break;
+        case DATUM_BIS:
+          wiedervorlagen.addFilter("datum <= ?", value);
+          break;
+        case VERMERK:
+          wiedervorlagen.addFilter("(lower(vermerk) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case OHNE_ERLEDIGUNG:
+          if ((Boolean) value)
+          {
+            wiedervorlagen.addFilter("erledigung IS NULL");
+          }
+          break;
+        case DATUM_ERLEDIGUNG_VON:
+          wiedervorlagen.addFilter("erledigung >= ?", value);
+          break;
+        case DATUM_ERLEDIGUNG_BIS:
+          wiedervorlagen.addFilter("erledigung <= ?", value);
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    return wiedervorlagen;
   }
 
   @Override

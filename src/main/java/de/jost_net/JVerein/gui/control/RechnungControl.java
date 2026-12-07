@@ -19,7 +19,6 @@ package de.jost_net.JVerein.gui.control;
 import java.rmi.RemoteException;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.RechnungQuery;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.formatter.IBANFormatter;
 import de.jost_net.JVerein.gui.formatter.PersonenartFormatter;
@@ -58,7 +57,8 @@ public class RechnungControl extends FilterControl
     {
       return rechnungList;
     }
-    GenericIterator<Rechnung> rechnungen = new RechnungQuery(getFilter()).get();
+    GenericIterator<Rechnung> rechnungen = Einstellungen.getList(Rechnung.class,
+        getFilter());
     rechnungList = new BetragSummaryTablePart(rechnungen, null);
     rechnungList.addColumn(getIdColumn(), false);
     rechnungList.addColumn(getGesperrtColumn(), false);
@@ -135,8 +135,8 @@ public class RechnungControl extends FilterControl
       if (rechnungList != null)
       {
         rechnungList.removeAll();
-        GenericIterator<Rechnung> rechnungen = new RechnungQuery(getFilter())
-            .get();
+        GenericIterator<Rechnung> rechnungen = Einstellungen
+            .getList(Rechnung.class, getFilter());
         while (rechnungen.hasNext())
         {
           rechnungList.addItem(rechnungen.next());

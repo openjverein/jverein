@@ -194,7 +194,7 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
   }
 
   @Override
-  public Set<Filter> getSupportedFilters()
+  public Set<Filter> getSupportedFilters() throws RemoteException
   {
     return Set.of();
   }
@@ -205,15 +205,14 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
   {
     if (!filter.isEmpty())
     {
-      throw new ApplicationException(
-          "Filter nicht implementiert: " + filter.keySet().iterator().next()
-              .getAnzeigeText());
+      throw new ApplicationException("Filter nicht implementiert: "
+          + filter.keySet().iterator().next().getAnzeigeText());
     }
     return Einstellungen.getDBService().createList(getType());
   }
 
   @Override
-  public Class<? extends JVereinDBObject> getType()
+  public Class<? extends JVereinDBObject> getType() throws RemoteException
   {
     for (Class<?> type = getClass(); type != null; type = type.getSuperclass())
     {

@@ -235,16 +235,15 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   public Set<Filter> getSupportedFilters()
   {
     return Set.of(Filter.BEZEICHNUNG, Filter.DATUM_ENDE_VON,
-        Filter.DATUM_ENDE_BIS, Filter.DATUM_START_VON,
-        Filter.DATUM_START_BIS);
+        Filter.DATUM_ENDE_BIS, Filter.DATUM_START_VON, Filter.DATUM_START_BIS);
   }
 
   @Override
   public DBIterator<Projekt> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    DBIterator<Projekt> projekte = Einstellungen.getDBService()
-        .createList(Projekt.class);
+    @SuppressWarnings("unchecked")
+    DBIterator<Projekt> projekte = getList();
     for (Entry<Filter, Object> entry : filter.entrySet())
     {
       Object value = entry.getValue();
@@ -267,8 +266,8 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
           projekte.addFilter("endedatum <= ?", value);
           break;
         default:
-          throw new ApplicationException("Filter nicht implementiert: "
-              + entry.getKey().getAnzeigeText());
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
     projekte.setOrder("ORDER BY bezeichnung");

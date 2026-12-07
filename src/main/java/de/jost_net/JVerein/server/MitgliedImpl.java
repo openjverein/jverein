@@ -1693,7 +1693,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    return Set.of(Filter.MITGLIEDSCHAFT_STATUS);
+    return Set.of();
   }
 
   @Override
