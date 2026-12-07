@@ -25,12 +25,19 @@ public class Bankarbeitstage
 {
   public Calendar getCalendar(Calendar from, int anzahl)
   {
+
+    // Erster Bankarbeitstag ist der Bearbeitungstag
+    while (istKeinBankarbeitstag(from))
+    {
+      from.add(Calendar.DAY_OF_YEAR, 1);
+    }
+
+    // Jetzt die anzahl Tage zum Bearbeitungstag addieren und den
+    // Ausführungstag bestimmen
     for (int i = 0; i < anzahl; i++)
     {
       from.add(Calendar.DAY_OF_YEAR, 1);
-      while (from.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY
-          || from.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY
-          || Holidays.isHoliday(toLocalDate(from)))
+      while (istKeinBankarbeitstag(from))
       {
         from.add(Calendar.DAY_OF_YEAR, 1);
       }
@@ -38,9 +45,16 @@ public class Bankarbeitstage
     return from;
   }
 
-  private static LocalDate toLocalDate(Calendar cal)
+  protected static LocalDate toLocalDate(Calendar cal)
   {
     return LocalDate.of(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
         cal.get(Calendar.DAY_OF_MONTH));
+  }
+
+  private boolean istKeinBankarbeitstag(Calendar from)
+  {
+    return from.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY
+        || from.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY
+        || Holidays.isHoliday(toLocalDate(from));
   }
 }

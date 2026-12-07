@@ -141,7 +141,7 @@ class AuswertungGeburtstagslistePDFTest
           exporter.getDateiname(filter, members, null));
 
       Vorlage customSubtitle = mock(Vorlage.class);
-      when(customSubtitle.getMuster()).thenReturn("Auswertung $filter_jahr");
+      when(customSubtitle.getMuster()).thenReturn("Auswertung $filter_jjahr");
       when(vorlagen.hasNext()).thenReturn(true);
       when(vorlagen.next()).thenReturn(customSubtitle);
       assertEquals("Auswertung 2032", exporter.getSubtitle(filter, members, null));
@@ -150,7 +150,7 @@ class AuswertungGeburtstagslistePDFTest
     String text = export(List.of(), selectedYear, title);
     assertTrue(text.indexOf(title) >= 0);
     assertTrue(text.indexOf(title, text.indexOf(title) + title.length()) >= 0);
-    assertFalse(text.contains("$filter_jahr"));
+    assertFalse(text.contains("$filter_jjahr"));
   }
 
   @Test
