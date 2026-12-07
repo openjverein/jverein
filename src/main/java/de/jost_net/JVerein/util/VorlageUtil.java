@@ -54,6 +54,7 @@ import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.rmi.Vorlage;
 import de.jost_net.JVerein.rmi.Wirtschaftsplan;
 import de.jost_net.JVerein.server.IMitglied;
+import de.jost_net.JVerein.server.VeranstaltungsartImpl;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -495,11 +496,15 @@ public class VorlageUtil
         case VERANSTALTUNGEN_TITEL:
         case VERANSTALTUNGEN_SUBTITEL:
         case VERANSTALTUNGEN_DATEINAME:
+          if (VeranstaltungsartImpl.existierenArten())
+          {
+            set.add(Filter.VERANSTALTUNG_ART);
+          }
           set.add(Filter.VERANSTALTER);
           set.add(Filter.BEZEICHNUNG);
+          set.add(Filter.KOMMENTAR);
           set.add(Filter.DATUM_VON);
           set.add(Filter.DATUM_BIS);
-          set.add(Filter.BETRAG);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case MAILS_DATEINAME:
