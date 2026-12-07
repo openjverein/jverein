@@ -283,6 +283,9 @@ public abstract class AbstractMitgliedDetailView extends AbstractDetailView
       case LEHRGAENGE:
         control.setTabSelection(TabSelection.TAB_LEHRGAENGE);
         break;
+      case VERANSTALTUNGEN:
+        control.setTabSelection(TabSelection.TAB_VERANSTALTUNGEN);
+        break;
       case LESEFELDER:
         control.setTabSelection(TabSelection.TAB_LESEFELDER);
         break;

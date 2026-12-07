@@ -101,6 +101,7 @@ import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.Zusatzfelder;
 import de.jost_net.JVerein.server.EigenschaftenNode;
+import de.jost_net.JVerein.server.VeranstaltungsartImpl;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTIMESTAMP;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -278,6 +279,7 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     TAB_WIEDERVORLAGEN,
     TAB_MAILS,
     TAB_LEHRGAENGE,
+    TAB_VERANSTALTUNGEN,
     TAB_LESEFELDER,
     TAB_ARBEITSEINSAETZE,
     TAB_DOKUMENTE,
@@ -1762,12 +1764,17 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
         new EditAction(TeilnehmerDetailView.class));
     veranstaltungList.setTableName("Veranstaltungen");
     veranstaltungList.setMulti(true);
+    if (VeranstaltungsartImpl.existierenArten())
+    {
+      veranstaltungList.addColumn("Art", "art");
+    }
     veranstaltungList.addColumn("Bezeichnung", "veranstaltung.bezeichnung");
     veranstaltungList.addColumn("Von", "veranstaltung.von",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     veranstaltungList.addColumn("Bis", "veranstaltung.bis",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     veranstaltungList.addColumn("Veranstalter", "veranstaltung.veranstalter");
+    veranstaltungList.addColumn("Betrag", "betrag");
     veranstaltungList.addColumn("Kommentar", "kommentar");
     veranstaltungList.setContextMenu(new TeilnehmerMenu(null));
     return veranstaltungList;
@@ -2448,8 +2455,8 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       try
       {
         new TabelleSpaltenAuswahlDialog(zusatzbetraegeList, wiedervorlageList,
-            mailList, lehrgaengeList, lesefeldControl.getLesefeldMitgliedList(),
-            arbeitseinsatzList,
+            mailList, lehrgaengeList, veranstaltungList,
+            lesefeldControl.getLesefeldMitgliedList(), arbeitseinsatzList,
             belegPart == null ? null : belegPart.getTablePart()).open();
       }
       catch (OperationCanceledException | ApplicationException e)
@@ -2482,6 +2489,8 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
         return getMailTable();
       case TAB_LEHRGAENGE:
         return getLehrgaengeTable();
+      case TAB_VERANSTALTUNGEN:
+        return getVeranstaltungTable();
       case TAB_LESEFELDER:
         try
         {
@@ -2535,6 +2544,9 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       case TAB_LEHRGAENGE:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LEHRGAENGE_TITEL,
             getMitglied());
+      case TAB_VERANSTALTUNGEN:
+        return VorlageUtil.getName(VorlageTyp.MITGLIED_VERANSTALTUNGEN_TITEL,
+            getMitglied());
       case TAB_LESEFELDER:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LESEFELDER_TITEL,
             getMitglied());
@@ -2566,6 +2578,9 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
             getMitglied());
       case TAB_LEHRGAENGE:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LEHRGAENGE_SUBTITEL,
+            getMitglied());
+      case TAB_VERANSTALTUNGEN:
+        return VorlageUtil.getName(VorlageTyp.MITGLIED_VERANSTALTUNGEN_SUBTITEL,
             getMitglied());
       case TAB_LESEFELDER:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LESEFELDER_SUBTITEL,
@@ -2599,6 +2614,9 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       case TAB_LEHRGAENGE:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LEHRGAENGE_DATEINAME,
             getMitglied());
+      case TAB_VERANSTALTUNGEN:
+        return VorlageUtil.getName(
+            VorlageTyp.MITGLIED_VERANSTALTUNGEN_DATEINAME, getMitglied());
       case TAB_LESEFELDER:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LESEFELDER_DATEINAME,
             getMitglied());
