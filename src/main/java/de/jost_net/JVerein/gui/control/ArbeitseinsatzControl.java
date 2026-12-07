@@ -26,7 +26,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Arbeitseinsatz;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -52,9 +51,8 @@ public class ArbeitseinsatzControl extends FilterControl
       return arbeitseinsatzList;
     }
 
-    DBIterator<Arbeitseinsatz> arbeitseinsaetze = Einstellungen
-        .getList(Arbeitseinsatz.class, getFilter());
-    arbeitseinsatzList = new JVereinTablePart(arbeitseinsaetze, null);
+    arbeitseinsatzList = new JVereinTablePart(
+        Einstellungen.getList(Arbeitseinsatz.class, getFilter()), null);
     arbeitseinsatzList.setMulti(true);
     arbeitseinsatzList
         .setContextMenu(new ArbeitseinsatzMenu(arbeitseinsatzList));
@@ -81,11 +79,10 @@ public class ArbeitseinsatzControl extends FilterControl
         return;
       }
       arbeitseinsatzList.removeAll();
-      DBIterator<Arbeitseinsatz> arbeitseinsaetze = Einstellungen
-          .getList(Arbeitseinsatz.class, getFilter());
-      while (arbeitseinsaetze.hasNext())
+      for (Arbeitseinsatz arbeitseinsatz : Einstellungen
+          .getList(Arbeitseinsatz.class, getFilter()))
       {
-        arbeitseinsatzList.addItem(arbeitseinsaetze.next());
+        arbeitseinsatzList.addItem(arbeitseinsatz);
       }
       arbeitseinsatzList.sort();
     }

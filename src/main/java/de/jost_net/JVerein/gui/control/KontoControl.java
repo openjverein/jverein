@@ -32,7 +32,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -170,11 +169,9 @@ public class KontoControl extends FilterControl
     try
     {
       kontenList.removeAll();
-      DBIterator<Konto> konten = Einstellungen.getList(Konto.class,
-          getFilter());
-      while (konten.hasNext())
+      for (Konto konto : Einstellungen.getList(Konto.class, getFilter()))
       {
-        kontenList.addItem(konten.next());
+        kontenList.addItem(konto);
       }
       kontenList.sort();
     }

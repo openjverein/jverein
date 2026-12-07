@@ -17,6 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.List;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -31,7 +32,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.GenericIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -57,7 +57,7 @@ public class RechnungControl extends FilterControl
     {
       return rechnungList;
     }
-    GenericIterator<Rechnung> rechnungen = Einstellungen.getList(Rechnung.class,
+    List<Rechnung> rechnungen = Einstellungen.getList(Rechnung.class,
         getFilter());
     rechnungList = new BetragSummaryTablePart(rechnungen, null);
     rechnungList.addColumn(getIdColumn(), false);
@@ -135,11 +135,11 @@ public class RechnungControl extends FilterControl
       if (rechnungList != null)
       {
         rechnungList.removeAll();
-        GenericIterator<Rechnung> rechnungen = Einstellungen
+        List<Rechnung> rechnungen = Einstellungen
             .getList(Rechnung.class, getFilter());
-        while (rechnungen.hasNext())
+        for (Rechnung rechnung : rechnungen)
         {
-          rechnungList.addItem(rechnungen.next());
+          rechnungList.addItem(rechnung);
         }
         rechnungList.sort();
       }

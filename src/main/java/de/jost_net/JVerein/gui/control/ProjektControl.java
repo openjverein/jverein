@@ -26,7 +26,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.logging.Logger;
@@ -76,11 +75,9 @@ public class ProjektControl extends FilterControl
     projektList.removeAll();
     try
     {
-      DBIterator<Projekt> projekte = Einstellungen
-          .getList(Projekt.class, getFilter());
-      while (projekte.hasNext())
+      for (Projekt projekt : Einstellungen.getList(Projekt.class, getFilter()))
       {
-        projektList.addItem(projekte.next());
+        projektList.addItem(projekt);
       }
       projektList.sort();
     }

@@ -18,6 +18,7 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
@@ -604,7 +605,7 @@ public class BuchungsartImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Buchungsart> getList(Map<Filter, Object> filter)
+  public List<Buchungsart> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -642,7 +643,7 @@ public class BuchungsartImpl extends AbstractJVereinDBObject
       }
     }
     buchungsarten.setOrder("ORDER BY nummer");
-    return buchungsarten;
+    return toList(buchungsarten);
   }
 
   @Override

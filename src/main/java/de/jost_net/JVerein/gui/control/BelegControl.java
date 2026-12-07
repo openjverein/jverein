@@ -32,7 +32,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -141,10 +140,9 @@ public class BelegControl extends FilterControl
     try
     {
       docsList.removeAll();
-      DBIterator<Beleg> it = Einstellungen.getList(Beleg.class, getFilter());
-      while (it.hasNext())
+      for (Beleg beleg : Einstellungen.getList(Beleg.class, getFilter()))
       {
-        docsList.addItem(it.next());
+        docsList.addItem(beleg);
       }
     }
     catch (RemoteException e1)

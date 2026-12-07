@@ -19,6 +19,7 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -193,7 +194,7 @@ public class ArbeitseinsatzImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Arbeitseinsatz> getList(Map<Filter, Object> filter)
+  public List<Arbeitseinsatz> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -228,7 +229,7 @@ public class ArbeitseinsatzImpl extends AbstractJVereinDBObject
       }
     }
     arbeitseinsaetze.setOrder("ORDER by datum desc");
-    return arbeitseinsaetze;
+    return toList(arbeitseinsaetze);
   }
 
   @Override

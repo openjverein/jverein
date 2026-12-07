@@ -32,7 +32,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Column;
@@ -138,11 +137,10 @@ public class BuchungsartControl extends FilterControl
       if (buchungsartList != null)
       {
         buchungsartList.removeAll();
-        DBIterator<Buchungsart> buchungsarten = Einstellungen
-            .getList(Buchungsart.class, getFilter());
-        while (buchungsarten.hasNext())
+        for (Buchungsart buchungsart : Einstellungen
+            .getList(Buchungsart.class, getFilter()))
         {
-          buchungsartList.addItem(buchungsarten.next());
+          buchungsartList.addItem(buchungsart);
         }
         buchungsartList.sort();
       }

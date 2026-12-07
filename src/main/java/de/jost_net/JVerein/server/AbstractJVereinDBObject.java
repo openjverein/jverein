@@ -20,6 +20,8 @@ package de.jost_net.JVerein.server;
 import java.rmi.RemoteException;
 import java.sql.Clob;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -200,7 +202,7 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
   }
 
   @Override
-  public DBIterator<? extends JVereinDBObject> getList(
+  public List<? extends JVereinDBObject> getList(
       Map<Filter, Object> filter) throws RemoteException, ApplicationException
   {
     if (!filter.isEmpty())
@@ -208,7 +210,18 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
       throw new ApplicationException("Filter nicht implementiert: "
           + filter.keySet().iterator().next().getAnzeigeText());
     }
-    return Einstellungen.getDBService().createList(getType());
+    return toList(Einstellungen.getDBService().createList(getType()));
+  }
+
+  protected <T extends JVereinDBObject> List<T> toList(DBIterator<T> iterator)
+      throws RemoteException
+  {
+    List<T> result = new ArrayList<>();
+    while (iterator.hasNext())
+    {
+      result.add(iterator.next());
+    }
+    return result;
   }
 
   @Override

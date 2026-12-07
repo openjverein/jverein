@@ -21,6 +21,7 @@ import java.rmi.RemoteException;
 import java.text.ParseException;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -280,7 +281,7 @@ public class AnfangsbestandImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Anfangsbestand> getList(Map<Filter, Object> filter)
+  public List<Anfangsbestand> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -313,7 +314,7 @@ public class AnfangsbestandImpl extends AbstractJVereinDBObject
       }
     }
     anfangsbestaende.setOrder("ORDER BY konto, datum desc");
-    return anfangsbestaende;
+    return toList(anfangsbestaende);
   }
 
   @Override

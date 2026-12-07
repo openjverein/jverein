@@ -19,6 +19,7 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -528,7 +529,7 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Zusatzbetrag> getList(Map<Filter, Object> filterMap)
+  public List<Zusatzbetrag> getList(Map<Filter, Object> filterMap)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -598,7 +599,7 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
       }
     }
     zusatzbetraege.setOrder("ORDER BY ausfuehrung DESC, faelligkeit DESC");
-    return zusatzbetraege;
+    return toList(zusatzbetraege);
   }
 
   @Override

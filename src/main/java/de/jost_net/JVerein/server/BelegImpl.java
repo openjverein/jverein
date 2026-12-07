@@ -744,7 +744,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   }
 
   @Override
-  public DBIterator<Beleg> getList(Map<Filter, Object> filter)
+  public List<Beleg> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     boolean nichtzugeordnet = filter.get(Filter.NICHT_ZUGEORDNET) != null
@@ -811,7 +811,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
       }
     }
     docs.setOrder("ORDER BY datum desc");
-    return docs;
+    return toList(docs);
   }
 
   @Override

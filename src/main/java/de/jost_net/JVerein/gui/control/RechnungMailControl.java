@@ -31,7 +31,6 @@ import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.util.Datum;
-import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
@@ -160,8 +159,8 @@ public class RechnungMailControl extends DruckMailControl
       return new ArrayList<Rechnung>(Arrays.asList((Rechnung[]) currentObject));
     }
 
-    ArrayList<Rechnung> rechn = (ArrayList<Rechnung>) PseudoIterator
-        .asList(Einstellungen.getList(Rechnung.class, getFilter()));
+    ArrayList<Rechnung> rechn = new ArrayList<>(
+        Einstellungen.getList(Rechnung.class, getFilter()));
 
     if (rechn == null || rechn.size() == 0)
     {

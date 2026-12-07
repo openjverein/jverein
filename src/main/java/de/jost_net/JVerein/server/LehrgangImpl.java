@@ -18,6 +18,7 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -224,7 +225,7 @@ public class LehrgangImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Lehrgang> getList(Map<Filter, Object> filter)
+  public List<Lehrgang> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -265,7 +266,7 @@ public class LehrgangImpl extends AbstractJVereinDBObject
               "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
-    return lehrgaenge;
+    return toList(lehrgaenge);
   }
 
   @Override

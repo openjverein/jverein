@@ -26,6 +26,7 @@ import java.text.ParseException;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -833,7 +834,7 @@ public class Einstellungen
   }
 
   @SuppressWarnings("unchecked")
-  public static <T extends JVereinDBObject> DBIterator<T> getList(Class<T> type,
+  public static <T extends JVereinDBObject> List<T> getList(Class<T> type,
       Map<Filter, Object> filter) throws RemoteException, ApplicationException
   {
     JVereinDBObject obj = FILTER_OBJECTS.get(type);
@@ -843,7 +844,7 @@ public class Einstellungen
       throw new ApplicationException(
           "Keine Filterimplementierung für " + type.getName());
     }
-    return (DBIterator<T>) obj.getList(filter);
+    return (List<T>) obj.getList(filter);
   }
 
   public static <T extends JVereinDBObject> Set<Filter> getSupportedFilters(

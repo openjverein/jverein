@@ -26,7 +26,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Anfangsbestand;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -80,11 +79,10 @@ public class AnfangsbestandControl extends FilterControl
     anfangsbestandList.removeAll();
     try
     {
-      DBIterator<Anfangsbestand> anfangsbestaende = Einstellungen
-          .getList(Anfangsbestand.class, getFilter());
-      while (anfangsbestaende.hasNext())
+      for (Anfangsbestand anfangsbestand : Einstellungen
+          .getList(Anfangsbestand.class, getFilter()))
       {
-        anfangsbestandList.addItem(anfangsbestaende.next());
+        anfangsbestandList.addItem(anfangsbestand);
       }
       anfangsbestandList.sort();
     }

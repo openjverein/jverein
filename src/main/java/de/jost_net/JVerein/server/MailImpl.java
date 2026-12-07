@@ -335,7 +335,7 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
   }
 
   @Override
-  public DBIterator<Mail> getList(Map<Filter, Object> filter)
+  public List<Mail> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -384,7 +384,7 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
       }
     }
     mails.setOrder("ORDER BY betreff");
-    return mails;
+    return toList(mails);
   }
 
   @Override

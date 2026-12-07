@@ -31,7 +31,6 @@ import de.jost_net.JVerein.keys.Ausgabeart;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.util.Datum;
-import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
@@ -142,8 +141,7 @@ public class SpendenbescheinigungMailControl extends DruckMailControl
     }
 
     ArrayList<Spendenbescheinigung> spblist = new ArrayList<>(
-        PseudoIterator.asList(Einstellungen.getList(Spendenbescheinigung.class,
-            getFilter())));
+        Einstellungen.getList(Spendenbescheinigung.class, getFilter()));
 
     if (spblist == null || spblist.size() == 0)
     {

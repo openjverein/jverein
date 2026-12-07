@@ -591,7 +591,7 @@ public class SpendenbescheinigungImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Spendenbescheinigung> getList(
+  public List<Spendenbescheinigung> getList(
       Map<Filter, Object> filter) throws RemoteException, ApplicationException
   {
     for (Filter key : filter.keySet())
@@ -602,6 +602,6 @@ public class SpendenbescheinigungImpl extends AbstractJVereinDBObject
             "Filter nicht implementiert: " + key.getAnzeigeText());
       }
     }
-    return new SpendenbescheinigungQuery(filter).getIterator();
+    return new SpendenbescheinigungQuery(filter).get();
   }
 }

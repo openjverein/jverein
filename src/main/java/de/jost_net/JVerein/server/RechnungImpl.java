@@ -582,7 +582,7 @@ public class RechnungImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Rechnung> getList(Map<Filter, Object> filterMap)
+  public List<Rechnung> getList(Map<Filter, Object> filterMap)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -699,7 +699,7 @@ public class RechnungImpl extends AbstractJVereinDBObject
       rechnungenIt.addFilter("mitglied.id = rechnung.mitglied");
     }
 
-    return rechnungenIt;
+    return toList(rechnungenIt);
   }
 
   @Override

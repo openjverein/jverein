@@ -17,6 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.List;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.formatter.JaNeinFormatter;
@@ -30,7 +31,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -103,12 +103,12 @@ public class SpendenbescheinigungControl extends FilterControl
     {
       try
       {
-        DBIterator<Spendenbescheinigung> spbs = Einstellungen
+        List<Spendenbescheinigung> spbs = Einstellungen
             .getList(Spendenbescheinigung.class, getFilter());
         spbList.removeAll();
-        while (spbs.hasNext())
+        for (Spendenbescheinigung spb : spbs)
         {
-          spbList.addItem(spbs.next());
+          spbList.addItem(spb);
         }
         spbList.sort();
       }

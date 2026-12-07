@@ -33,7 +33,6 @@ import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -61,10 +60,8 @@ public class ZusatzbetragControl extends FilterControl
       return zusatzbetraegeList;
     }
 
-    DBIterator<Zusatzbetrag> zusatzbetraege = Einstellungen
-        .getList(Zusatzbetrag.class, getFilter());
-
-    zusatzbetraegeList = new BetragSummaryTablePart(zusatzbetraege, null);
+    zusatzbetraegeList = new BetragSummaryTablePart(
+        Einstellungen.getList(Zusatzbetrag.class, getFilter()), null);
     zusatzbetraegeList.addColumn("Nr", "id-int");
     zusatzbetraegeList.addColumn("Mitglied", "mitglied");
     zusatzbetraegeList.addColumn("Erste Fälligkeit", "startdatum",
@@ -130,12 +127,11 @@ public class ZusatzbetragControl extends FilterControl
     {
       if (zusatzbetraegeList != null)
       {
-        DBIterator<Zusatzbetrag> zusatzbetraege = Einstellungen
-            .getList(Zusatzbetrag.class, getFilter());
         zusatzbetraegeList.removeAll();
-        while (zusatzbetraege.hasNext())
+        for (Zusatzbetrag zusatzbetrag : Einstellungen
+            .getList(Zusatzbetrag.class, getFilter()))
         {
-          zusatzbetraegeList.addItem(zusatzbetraege.next());
+          zusatzbetraegeList.addItem(zusatzbetrag);
         }
         zusatzbetraegeList.sort();
       }

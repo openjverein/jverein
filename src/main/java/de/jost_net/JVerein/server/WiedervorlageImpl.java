@@ -18,6 +18,7 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
@@ -169,7 +170,7 @@ public class WiedervorlageImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Wiedervorlage> getList(Map<Filter, Object> filterMap)
+  public List<Wiedervorlage> getList(Map<Filter, Object> filterMap)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -216,7 +217,7 @@ public class WiedervorlageImpl extends AbstractJVereinDBObject
               "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
-    return wiedervorlagen;
+    return toList(wiedervorlagen);
   }
 
   @Override

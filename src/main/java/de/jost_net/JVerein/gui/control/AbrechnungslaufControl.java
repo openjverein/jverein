@@ -27,7 +27,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
@@ -99,12 +98,11 @@ public class AbrechnungslaufControl extends FilterControl
     }
     try
     {
-      DBIterator<Abrechnungslauf> abrechnungslaeufe = Einstellungen
-          .getList(Abrechnungslauf.class, getFilter());
       abrechnungslaufList.removeAll();
-      while (abrechnungslaeufe.hasNext())
+      for (Abrechnungslauf abrechnungslauf : Einstellungen
+          .getList(Abrechnungslauf.class, getFilter()))
       {
-        abrechnungslaufList.addItem(abrechnungslaeufe.next());
+        abrechnungslaufList.addItem(abrechnungslauf);
       }
       abrechnungslaufList.sort();
     }

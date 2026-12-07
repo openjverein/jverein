@@ -31,7 +31,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -118,11 +117,10 @@ public class LastschriftControl extends FilterControl
     try
     {
       lastschriftList.removeAll();
-      DBIterator<Lastschrift> lastschriften = Einstellungen
-          .getList(Lastschrift.class, getFilter());
-      while (lastschriften.hasNext())
+      for (Lastschrift lastschrift : Einstellungen
+          .getList(Lastschrift.class, getFilter()))
       {
-        lastschriftList.addItem(lastschriften.next());
+        lastschriftList.addItem(lastschrift);
       }
       lastschriftList.sort();
     }

@@ -19,6 +19,7 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -775,7 +776,7 @@ public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
   }
 
   @Override
-  public DBIterator<Konto> getList(Map<Filter, Object> filter)
+  public List<Konto> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -809,7 +810,7 @@ public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
       }
     }
     konten.setOrder("ORDER BY nummer");
-    return konten;
+    return toList(konten);
   }
 
   @Override

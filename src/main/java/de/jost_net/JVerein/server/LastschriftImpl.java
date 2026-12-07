@@ -19,6 +19,7 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -467,7 +468,7 @@ public class LastschriftImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Lastschrift> getList(Map<Filter, Object> filter)
+  public List<Lastschrift> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -529,7 +530,7 @@ public class LastschriftImpl extends AbstractJVereinDBObject
     }
 
     lastschriften.setOrder("ORDER BY name");
-    return lastschriften;
+    return toList(lastschriften);
   }
 
   @Override

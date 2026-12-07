@@ -25,7 +25,6 @@ import de.jost_net.JVerein.gui.menu.WiedervorlageMenu;
 import de.jost_net.JVerein.gui.view.WiedervorlageDetailView;
 import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.logging.Logger;
@@ -51,10 +50,8 @@ public class WiedervorlageList extends JVereinTablePart
     {
       return wiedervorlageList;
     }
-    DBIterator<Wiedervorlage> wiedervorlagen = Einstellungen
-        .getList(Wiedervorlage.class, control.getFilter());
-
-    wiedervorlageList = new AutoUpdateTablePart(wiedervorlagen, null);
+    wiedervorlageList = new AutoUpdateTablePart(
+        Einstellungen.getList(Wiedervorlage.class, control.getFilter()), null);
     wiedervorlageList.addColumn("Nr", "id-int");
     wiedervorlageList.addColumn("Name", "mitglied");
     wiedervorlageList.addColumn("Datum", "datum",
@@ -79,12 +76,11 @@ public class WiedervorlageList extends JVereinTablePart
       {
         return;
       }
-      DBIterator<Wiedervorlage> wiedervorlagen = Einstellungen
-          .getList(Wiedervorlage.class, control.getFilter());
       wiedervorlageList.removeAll();
-      while (wiedervorlagen.hasNext())
+      for (Wiedervorlage wiedervorlage : Einstellungen
+          .getList(Wiedervorlage.class, control.getFilter()))
       {
-        wiedervorlageList.addItem(wiedervorlagen.next());
+        wiedervorlageList.addItem(wiedervorlage);
       }
       wiedervorlageList.sort();
     }

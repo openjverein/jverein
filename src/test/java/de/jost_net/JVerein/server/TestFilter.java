@@ -26,6 +26,7 @@ import static org.mockito.Mockito.when;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -118,7 +119,7 @@ public class TestFilter
   {
     try (MockedConstruction<SpendenbescheinigungQuery> queryConstruction = Mockito
         .mockConstruction(SpendenbescheinigungQuery.class, (mock, context) -> {
-          when(mock.getIterator()).thenReturn(mock(DBIterator.class));
+          when(mock.get()).thenReturn(new ArrayList<>());
         }); MockedStatic<Einstellungen> einstellungen = Mockito
             .mockStatic(Einstellungen.class))
     {

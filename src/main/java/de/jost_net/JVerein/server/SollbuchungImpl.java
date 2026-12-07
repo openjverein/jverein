@@ -443,7 +443,7 @@ public class SollbuchungImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Sollbuchung> getList(Map<Filter, Object> filterMap)
+  public List<Sollbuchung> getList(Map<Filter, Object> filterMap)
       throws RemoteException, ApplicationException
   {
     // TODO richtige Implementierung aus SollbuchungQuery
@@ -544,7 +544,7 @@ public class SollbuchungImpl extends AbstractJVereinDBObject
               "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
-    return sollbuchungIt;
+    return toList(sollbuchungIt);
   }
 
   @Override

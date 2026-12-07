@@ -26,7 +26,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Mail;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
@@ -81,10 +80,9 @@ public class MailControl extends FilterControl
         return;
       }
       mailsList.removeAll();
-      DBIterator<Mail> mails = Einstellungen.getList(Mail.class, getFilter());
-      while (mails.hasNext())
+      for (Mail mail : Einstellungen.getList(Mail.class, getFilter()))
       {
-        mailsList.addItem(mails.next());
+        mailsList.addItem(mail);
       }
       mailsList.sort();
     }

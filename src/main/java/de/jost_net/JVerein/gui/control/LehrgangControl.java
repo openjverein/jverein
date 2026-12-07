@@ -26,7 +26,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Lehrgang;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.logging.Logger;
@@ -50,9 +49,8 @@ public class LehrgangControl extends FilterControl
     {
       return lehrgaengeList;
     }
-    DBIterator<Lehrgang> lehrgaenge = Einstellungen
-        .getList(Lehrgang.class, getFilter());
-    lehrgaengeList = new JVereinTablePart(lehrgaenge, null);
+    lehrgaengeList = new JVereinTablePart(
+        Einstellungen.getList(Lehrgang.class, getFilter()), null);
     lehrgaengeList.addColumn("Nr", "id-int");
     lehrgaengeList.addColumn("Name", "mitglied");
     lehrgaengeList.addColumn("Lehrgangsart", "lehrgangsart");
@@ -82,11 +80,10 @@ public class LehrgangControl extends FilterControl
         return;
       }
       lehrgaengeList.removeAll();
-      DBIterator<Lehrgang> lehrgaenge = Einstellungen
-          .getList(Lehrgang.class, getFilter());
-      while (lehrgaenge.hasNext())
+      for (Lehrgang lehrgang : Einstellungen
+          .getList(Lehrgang.class, getFilter()))
       {
-        lehrgaengeList.addItem(lehrgaenge.next());
+        lehrgaengeList.addItem(lehrgang);
       }
       lehrgaengeList.sort();
     }

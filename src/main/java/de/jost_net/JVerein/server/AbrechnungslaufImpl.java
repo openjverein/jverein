@@ -18,6 +18,7 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -387,7 +388,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public DBIterator<Abrechnungslauf> getList(Map<Filter, Object> filter)
+  public List<Abrechnungslauf> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -417,7 +418,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
       }
     }
     abrechnungslaeufe.setOrder("ORDER BY datum DESC");
-    return abrechnungslaeufe;
+    return toList(abrechnungslaeufe);
   }
 
   @Override

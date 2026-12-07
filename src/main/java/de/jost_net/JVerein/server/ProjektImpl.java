@@ -18,6 +18,7 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -239,7 +240,7 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   }
 
   @Override
-  public DBIterator<Projekt> getList(Map<Filter, Object> filter)
+  public List<Projekt> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
@@ -271,7 +272,7 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
       }
     }
     projekte.setOrder("ORDER BY bezeichnung");
-    return projekte;
+    return toList(projekte);
   }
 
   @Override
