@@ -823,13 +823,6 @@ public class Einstellungen
     }
   }
 
-  static void setFilterObjects(
-      Map<Class<? extends JVereinDBObject>, JVereinDBObject> objects)
-  {
-    FILTER_OBJECTS.clear();
-    FILTER_OBJECTS.putAll(objects);
-  }
-
   @SuppressWarnings("unchecked")
   public static <T extends JVereinDBObject> List<T> getList(Class<T> type,
       Map<Filter, Object> filter) throws RemoteException, ApplicationException

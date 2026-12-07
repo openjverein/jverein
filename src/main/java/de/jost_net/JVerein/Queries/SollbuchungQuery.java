@@ -36,6 +36,7 @@ import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Sollbuchung;
+import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.datasource.rmi.ResultSetExtractor;
@@ -127,7 +128,7 @@ public class SollbuchungQuery
             Zahlungsweg.BASISLASTSCHRIFT);
       }
       sollbIt.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
-      return materialize(sollbIt);
+      return PseudoIterator.asList(sollbIt);
     }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -228,7 +229,7 @@ public class SollbuchungQuery
             Zahlungsweg.BASISLASTSCHRIFT);
       }
       sollbuchungen.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
-      return materialize(sollbuchungen);
+      return PseudoIterator.asList(sollbuchungen);
     }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -401,18 +402,7 @@ public class SollbuchungQuery
         + ")");
     sollbIt.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    return materialize(sollbIt);
-  }
-
-  private List<Sollbuchung> materialize(DBIterator<Sollbuchung> iterator)
-      throws RemoteException
-  {
-    List<Sollbuchung> result = new ArrayList<>();
-    while (iterator.hasNext())
-    {
-      result.add(iterator.next());
-    }
-    return result;
+    return PseudoIterator.asList(sollbIt);
   }
 
   private ArrayList<Long> getNamenIds(final String suchname)

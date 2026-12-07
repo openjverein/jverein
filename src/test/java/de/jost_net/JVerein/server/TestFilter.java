@@ -67,6 +67,8 @@ public class TestFilter extends AbstractJVereinTest
       DBIterator<Sollbuchung> sollbuchungen = mock(DBIterator.class);
       Mockito.doReturn(sollbuchungen).when(dbService)
           .createList(Sollbuchung.class);
+      Mockito.doAnswer(invocation -> mock(DBIterator.class)).when(dbService)
+          .createList(any());
       when(dbService.execute(anyString(), any(Object[].class),
           any(ResultSetExtractor.class))).thenReturn(new ArrayList<Long>());
       einstellungen.when(Einstellungen::getDBService)
