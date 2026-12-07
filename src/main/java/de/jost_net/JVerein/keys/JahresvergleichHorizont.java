@@ -16,19 +16,16 @@ package de.jost_net.JVerein.keys;
 /** Einstellbare Anzahl der Geschäftsjahre in der Jahresvergleichsauswahl. */
 public class JahresvergleichHorizont implements KeyEnum
 {
+  public static final int JAHRE_5 = 5;
+
   public static final int JAHRE_10 = 10;
 
   public static final int JAHRE_20 = 20;
 
-  public static final int JAHRE_50 = 50;
-
-  public static final int JAHRE_100 = 100;
-
   private static final JahresvergleichHorizont[] LIST = {
+      new JahresvergleichHorizont(JAHRE_5),
       new JahresvergleichHorizont(JAHRE_10),
-      new JahresvergleichHorizont(JAHRE_20),
-      new JahresvergleichHorizont(JAHRE_50),
-      new JahresvergleichHorizont(JAHRE_100) };
+      new JahresvergleichHorizont(JAHRE_20) };
 
   private final int key;
 

@@ -106,10 +106,6 @@ public class EinstellungenAnzeigeView extends AbstractView
         control.getSummenAnlagenkonto());
     cont4.addLabelPair("Leere letzte Spalte in Tabellen",
         control.getLeereSpalte());
-    cont4.addHeadline("Jahresvergleich");
-    cont4.addLabelPair("Auswahlhorizont (Geschäftsjahre)",
-        control.getJahresvergleichHorizont());
-
     cont.addSeparator();
     ColumnLayout cols2 = new ColumnLayout(cont.getComposite(), 2);
     SimpleContainer links = new SimpleContainer(cols2.getComposite());
@@ -129,6 +125,8 @@ public class EinstellungenAnzeigeView extends AbstractView
         control.getBuchungsartSort());
     rechts.addLabelPair("Buchungsart/-klasse Anzeige",
         control.getBuchungsartAnzeige());
+    rechts.addLabelPair("Auswahlhorizont (Geschäftsjahre)",
+        control.getJahresvergleichHorizont());
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.EINSTELLUNGEN_ANZEIGE));

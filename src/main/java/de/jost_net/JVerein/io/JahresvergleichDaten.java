@@ -133,7 +133,7 @@ public final class JahresvergleichDaten
         return "–";
       }
       BigDecimal prozent = getVeraenderung().multiply(BigDecimal.valueOf(100))
-          .divide(vorjahr, 2, RoundingMode.HALF_UP);
+          .divide(vorjahr.abs(), 2, RoundingMode.HALF_UP);
       return Einstellungen.BIGDECIMALFORMAT.format(prozent) + " %";
     }
   }

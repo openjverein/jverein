@@ -30,18 +30,19 @@ class JahresvergleichHorizontTest
     List<Integer> horizonten = Arrays.stream(JahresvergleichHorizont.getList())
         .map(JahresvergleichHorizont::getKey).toList();
 
-    assertEquals(List.of(10, 20, 50, 100), horizonten);
+    assertEquals(List.of(5, 10, 20), horizonten);
   }
 
   @Test
   void validiertNurUnterstuetzteHorizonte()
   {
+    assertTrue(JahresvergleichHorizont.isValid(5));
     assertTrue(JahresvergleichHorizont.isValid(10));
     assertTrue(JahresvergleichHorizont.isValid(20));
-    assertTrue(JahresvergleichHorizont.isValid(50));
-    assertTrue(JahresvergleichHorizont.isValid(100));
     assertFalse(JahresvergleichHorizont.isValid(0));
     assertFalse(JahresvergleichHorizont.isValid(11));
+    assertFalse(JahresvergleichHorizont.isValid(50));
+    assertFalse(JahresvergleichHorizont.isValid(100));
   }
 
   @Test

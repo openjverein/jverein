@@ -41,7 +41,7 @@ public class JahresvergleichPDF implements ISaldoExport
 {
   private final JahresvergleichDaten daten;
 
-  private final Set<JahresvergleichDaten.Abschnitt> abschnitte;
+  private Set<JahresvergleichDaten.Abschnitt> abschnitte;
 
   private final String aktuellerZeitraum;
 
@@ -72,6 +72,11 @@ public class JahresvergleichPDF implements ISaldoExport
   boolean istAbschnittAusgewaehlt(JahresvergleichDaten.Abschnitt abschnitt)
   {
     return abschnitte.contains(abschnitt);
+  }
+
+  public void setAbschnitte(Set<JahresvergleichDaten.Abschnitt> abschnitte)
+  {
+    this.abschnitte = Set.copyOf(abschnitte);
   }
 
   @Override
@@ -209,10 +214,10 @@ public class JahresvergleichPDF implements ISaldoExport
     String vorjahr = vergleichszeitraum == null ? "Vorjahr"
         : "Vorjahr (" + vergleichszeitraum + ")";
     reporter.addHeaderColumn(aktuell, Element.ALIGN_RIGHT, 20, color, font);
-    reporter.addHeaderColumn(vorjahr, Element.ALIGN_RIGHT, 20, color, font);
+    reporter.addHeaderColumn(vorjahr, Element.ALIGN_RIGHT, 25, color, font);
     reporter.addHeaderColumn("Veränderung", Element.ALIGN_RIGHT, 23, color,
         font);
-    reporter.addHeaderColumn("Veränderung %", Element.ALIGN_RIGHT, 22, color,
+    reporter.addHeaderColumn("Veränderung %", Element.ALIGN_RIGHT, 17, color,
         font);
   }
 }

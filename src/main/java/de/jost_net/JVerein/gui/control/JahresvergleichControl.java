@@ -28,8 +28,7 @@ import java.util.Map;
 import org.eclipse.swt.graphics.RGB;
 
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
-import de.jost_net.JVerein.gui.dialogs.SaldoPartExportDialog;
+import de.jost_net.JVerein.gui.dialogs.JahresvergleichExportDialog;
 import de.jost_net.JVerein.gui.dialogs.TabelleSpaltenAuswahlDialog;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.JahresvergleichDaten;
@@ -46,9 +45,9 @@ import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
-import de.willuhn.jameica.gui.input.CheckboxInput;
 import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
+import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.jameica.gui.parts.PanelButton;
 import de.willuhn.jameica.gui.util.Color;
@@ -59,7 +58,7 @@ import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 /** Erstellt den Vergleich des aktuellen Geschäftsjahrs mit seinem Vorgänger. */
-public class JahresvergleichControl
+public class JahresvergleichControl extends AbstractJVereinControl
 {
   private final AbstractView view;
 
@@ -82,12 +81,9 @@ public class JahresvergleichControl
 
   private List<Integer> geschaeftsjahre;
 
-  private CheckboxInput gesamtUebersichtInput;
-  private CheckboxInput buchungsartenvergleichInput;
-  private CheckboxInput projektvergleichInput;
-
   public JahresvergleichControl(AbstractView view)
   {
+    super(view);
     this.view = view;
     settings = new Settings(getClass());
     settings.setStoreWhenRead(true);
@@ -109,9 +105,10 @@ public class JahresvergleichControl
             .getEndeGeschaeftsjahr());
   }
 
-  public PanelButton getPDFPanelButton()
+  public Button getStartAuswertungPDFButton()
   {
-    return new PanelButton("file-pdf.png", context -> exportPDF(), "PDF");
+    return new Button("PDF", context -> exportPDF(), null, false,
+        "file-pdf.png");
   }
 
   public SelectInput getAktuellesJahrInput() throws Exception
@@ -158,38 +155,6 @@ public class JahresvergleichControl
     return zeitraumVorjahrInput;
   }
 
-  public CheckboxInput getGesamtUebersichtInput() throws Exception
-  {
-    if (gesamtUebersichtInput == null)
-    {
-      gesamtUebersichtInput = erstellePDFAuswahl();
-    }
-    return gesamtUebersichtInput;
-  }
-
-  public CheckboxInput getBuchungsartenvergleichInput() throws Exception
-  {
-    if (buchungsartenvergleichInput == null)
-    {
-      buchungsartenvergleichInput = erstellePDFAuswahl();
-    }
-    return buchungsartenvergleichInput;
-  }
-
-  public CheckboxInput getProjektvergleichInput() throws Exception
-  {
-    if (projektvergleichInput == null && projekteAktiviert())
-    {
-      projektvergleichInput = erstellePDFAuswahl();
-    }
-    return projektvergleichInput;
-  }
-
-  private CheckboxInput erstellePDFAuswahl()
-  {
-    return new CheckboxInput(true);
-  }
-
   private boolean projekteAktiviert() throws RemoteException
   {
     return Boolean.TRUE.equals(Einstellungen.getEinstellung(
@@ -209,6 +174,36 @@ public class JahresvergleichControl
   public JVereinTablePart getProjektTablePart() throws Exception
   {
     return projekteAktiviert() ? getTablePart(Abschnitt.PROJEKT) : null;
+  }
+
+  @Override
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
+  {
+    JVereinTablePart tablePart = tableParts.get(aktiverAbschnitt);
+    if (tablePart == null)
+    {
+      throw new ApplicationException("Keine Tabelle vorhanden!");
+    }
+    return tablePart;
+  }
+
+  @Override
+  protected String getTableTitle()
+  {
+    return VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL);
+  }
+
+  @Override
+  protected String getTableSubtitle()
+  {
+    return VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL);
+  }
+
+  @Override
+  protected String getTableDateiname()
+  {
+    return VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME);
   }
 
   private JVereinTablePart getTablePart(Abschnitt abschnitt) throws Exception
@@ -241,7 +236,7 @@ public class JahresvergleichControl
       tablePart.addColumn("Veränderung", "veraenderung",
           new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT), false,
           Column.ALIGN_RIGHT);
-      tablePart.addColumn("Veränderung %", "veraenderungProzent");
+      tablePart.addColumn("Veränderung %", "veraenderungprozent");
       tablePart.setFormatter(item -> {
         try
         {
@@ -275,35 +270,7 @@ public class JahresvergleichControl
     this.aktiverAbschnitt = abschnitt;
   }
 
-  public PanelButton getCSVPanelButton()
-  {
-    return new PanelButton("xsd.png", context -> {
-      try
-      {
-        JVereinTablePart tablePart = tableParts.get(aktiverAbschnitt);
-        if (tablePart == null)
-        {
-          throw new ApplicationException("Keine Tabelle vorhanden!");
-        }
-        tablePart.export(VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL),
-            VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL),
-            VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME),
-            ExportArt.CSV, null);
-      }
-      catch (OperationCanceledException | ApplicationException e)
-      {
-        throw e;
-      }
-      catch (Exception e)
-      {
-        Logger.error("Fehler beim CSV-Export des Jahresvergleichs.", e);
-        throw new ApplicationException(
-            "Fehler beim CSV-Export des Jahresvergleichs.", e);
-      }
-    }, "CSV");
-  }
-
-  public PanelButton getSpaltenPanelButton()
+  public PanelButton getDetailSpaltenPanelButton()
   {
     return new PanelButton("document-properties.png", context -> {
       try
@@ -478,7 +445,7 @@ public class JahresvergleichControl
     }
   }
 
-  private PseudoDBObject erstelleVorschauZeile(Abschnitt abschnitt,
+  static PseudoDBObject erstelleVorschauZeile(Abschnitt abschnitt,
       JahresvergleichDaten.Vergleichszeile zeile) throws RemoteException
   {
     PseudoDBObject item = new PseudoDBObject();
@@ -498,7 +465,7 @@ public class JahresvergleichControl
     item.setAttribute("aktuell", zeile.getAktuell());
     item.setAttribute("vorjahr", zeile.getVorjahr());
     item.setAttribute("veraenderung", zeile.getVeraenderung());
-    item.setAttribute("veraenderungProzent", zeile.getVeraenderungProzent());
+    item.setAttribute("veraenderungprozent", zeile.getVeraenderungProzent());
     return item;
   }
 
@@ -525,11 +492,11 @@ public class JahresvergleichControl
     switch (abschnitt)
     {
       case GESAMT:
-        return "1. Gesamtübersicht";
+        return "Gesamtübersicht";
       case BUCHUNGSART:
-        return "2. Buchungsartenvergleich";
+        return "Buchungsartenvergleich";
       case PROJEKT:
-        return "3. Projektvergleich";
+        return "Projektvergleich";
       default:
         return abschnitt.name();
     }
@@ -539,19 +506,20 @@ public class JahresvergleichControl
   {
     try
     {
-      EnumSet<Abschnitt> abschnitte = getAusgewaehlteAbschnitte();
-      if (abschnitte.isEmpty())
+      boolean projekte = projekteAktiviert();
+      EnumSet<Abschnitt> abschnitte = EnumSet.of(Abschnitt.GESAMT,
+          Abschnitt.BUCHUNGSART);
+      if (projekte)
       {
-        throw new ApplicationException(
-            "Bitte wählen Sie mindestens einen Bereich für den Bericht aus.");
+        abschnitte.add(Abschnitt.PROJEKT);
       }
       JahresvergleichDaten daten = erstelleDaten(abschnitte);
       String aktuellerZeitraum = getZeitraumKurz(true);
       String vorherigerZeitraum = getZeitraumKurz(false);
-      SaldoPartExportDialog dialog = new SaldoPartExportDialog(
-          new JahresvergleichPDF(daten, abschnitte, aktuellerZeitraum,
-              vorherigerZeitraum),
-          new ArrayList<>(), "Jahresvergleich.Export.", ExportArt.PDF,
+      JahresvergleichPDF export = new JahresvergleichPDF(daten, abschnitte,
+          aktuellerZeitraum, vorherigerZeitraum);
+      JahresvergleichExportDialog dialog = new JahresvergleichExportDialog(
+          export, projekte,
           VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL),
           VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL),
           VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME));
@@ -581,27 +549,6 @@ public class JahresvergleichControl
     int endjahr = kalender.get(java.util.Calendar.YEAR);
     return startjahr == endjahr ? Integer.toString(startjahr)
         : startjahr + "/" + endjahr;
-  }
-
-  private EnumSet<Abschnitt> getAusgewaehlteAbschnitte()
-  {
-    EnumSet<Abschnitt> abschnitte = EnumSet.noneOf(Abschnitt.class);
-    if (gesamtUebersichtInput != null
-        && Boolean.TRUE.equals(gesamtUebersichtInput.getValue()))
-    {
-      abschnitte.add(Abschnitt.GESAMT);
-    }
-    if (buchungsartenvergleichInput != null
-        && Boolean.TRUE.equals(buchungsartenvergleichInput.getValue()))
-    {
-      abschnitte.add(Abschnitt.BUCHUNGSART);
-    }
-    if (projektvergleichInput != null
-        && Boolean.TRUE.equals(projektvergleichInput.getValue()))
-    {
-      abschnitte.add(Abschnitt.PROJEKT);
-    }
-    return abschnitte;
   }
 
   private JahresvergleichDaten erstelleDaten(EnumSet<Abschnitt> abschnitte)

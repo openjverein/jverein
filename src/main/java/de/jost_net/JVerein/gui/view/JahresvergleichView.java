@@ -23,6 +23,8 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.widgets.TabFolder;
 
 import de.jost_net.JVerein.gui.control.JahresvergleichControl;
+import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.JahresvergleichDaten.Abschnitt;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.willuhn.jameica.gui.AbstractView;
@@ -57,28 +59,25 @@ public class JahresvergleichView extends AbstractView
     TabFolder folder = new TabFolder(getParent(), SWT.NONE);
     folder.setLayoutData(new GridData(GridData.FILL_BOTH));
 
-    TabGroup gesamt = new TabGroup(folder, "1. Gesamtübersicht", true, 1);
-    control.getGesamtUebersichtInput().setName("Im PDF berücksichtigen");
-    control.getGesamtUebersichtInput().paint(gesamt.getComposite());
-    control.getGesamtTablePart().paint(gesamt.getComposite());
+    JVereinTablePart gesamtTablePart = control.getGesamtTablePart();
+    JVereinTablePart buchungsartenTablePart =
+        control.getBuchungsartenTablePart();
+    JVereinTablePart projektTablePart = control.getProjektTablePart();
+    control.aktualisiereVergleichTableParts();
 
-    TabGroup buchungsarten = new TabGroup(folder,
-        "2. Buchungsartenvergleich", true, 1);
-    control.getBuchungsartenvergleichInput()
-        .setName("Im PDF berücksichtigen");
-    control.getBuchungsartenvergleichInput().paint(
-        buchungsarten.getComposite());
-    control.getBuchungsartenTablePart().paint(buchungsarten.getComposite());
+    TabGroup gesamt = new TabGroup(folder, "Gesamtübersicht", true, 1);
+    gesamtTablePart.paint(gesamt.getComposite());
 
-    if (control.getProjektvergleichInput() != null)
+    TabGroup buchungsarten = new TabGroup(folder, "Buchungsartenvergleich",
+        true, 1);
+    buchungsartenTablePart.paint(buchungsarten.getComposite());
+
+    if (projektTablePart != null)
     {
-      TabGroup projekte = new TabGroup(folder, "3. Projektvergleich", true, 1);
-      control.getProjektvergleichInput().setName("Im PDF berücksichtigen");
-      control.getProjektvergleichInput().paint(projekte.getComposite());
-      control.getProjektTablePart().paint(projekte.getComposite());
+      TabGroup projekte = new TabGroup(folder, "Projektvergleich", true, 1);
+      projektTablePart.paint(projekte.getComposite());
     }
 
-    control.aktualisiereVergleichTableParts();
     control.setAktiverAbschnitt(Abschnitt.GESAMT);
     folder.addSelectionListener(new SelectionListener()
     {
@@ -107,10 +106,11 @@ public class JahresvergleichView extends AbstractView
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.JAHRESVERGLEICH));
+    buttons.addButton(control.getStartAuswertungPDFButton());
     buttons.paint(getParent());
 
-    GUI.getView().addPanelButton(control.getCSVPanelButton());
-    GUI.getView().addPanelButton(control.getPDFPanelButton());
-    GUI.getView().addPanelButton(control.getSpaltenPanelButton());
+    GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
+    GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));
+    GUI.getView().addPanelButton(control.getDetailSpaltenPanelButton());
   }
 }

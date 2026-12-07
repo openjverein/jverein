@@ -71,7 +71,7 @@ class JahresvergleichDatenTest
     assertEquals(BigDecimal.ZERO, ausgaben.getAktuell());
     assertEquals(new BigDecimal("-45.00"), ausgaben.getVorjahr());
     assertEquals(new BigDecimal("45.00"), ausgaben.getVeraenderung());
-    assertEquals(Einstellungen.BIGDECIMALFORMAT.format(new BigDecimal("-100.00"))
+    assertEquals(Einstellungen.BIGDECIMALFORMAT.format(new BigDecimal("100.00"))
         + " %", ausgaben.getVeraenderungProzent());
   }
 
@@ -146,5 +146,10 @@ class JahresvergleichDatenTest
     assertTrue(pdf.istAbschnittAusgewaehlt(Abschnitt.PROJEKT));
     assertFalse(pdf.istAbschnittAusgewaehlt(Abschnitt.GESAMT));
     assertFalse(pdf.istAbschnittAusgewaehlt(Abschnitt.BUCHUNGSART));
+
+    pdf.setAbschnitte(EnumSet.of(Abschnitt.BUCHUNGSART));
+
+    assertTrue(pdf.istAbschnittAusgewaehlt(Abschnitt.BUCHUNGSART));
+    assertFalse(pdf.istAbschnittAusgewaehlt(Abschnitt.PROJEKT));
   }
 }
