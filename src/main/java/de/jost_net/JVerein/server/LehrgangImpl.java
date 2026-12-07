@@ -269,10 +269,4 @@ public class LehrgangImpl extends AbstractJVereinDBObject
     return toList(lehrgaenge);
   }
 
-  @Override
-  public Class<Lehrgang> getType()
-  {
-    return Lehrgang.class;
-  }
-
 }

@@ -387,9 +387,4 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     return toList(mails);
   }
 
-  @Override
-  public Class<Mail> getType()
-  {
-    return Mail.class;
-  }
 }

@@ -815,12 +815,6 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   }
 
   @Override
-  public Class<Beleg> getType()
-  {
-    return Beleg.class;
-  }
-
-  @Override
   public String getPfad() throws RemoteException
   {
     return (String) getAttribute("pfad");

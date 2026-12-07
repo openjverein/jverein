@@ -603,12 +603,6 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public Class<Zusatzbetrag> getType()
-  {
-    return Zusatzbetrag.class;
-  }
-
-  @Override
   public int getUeberfaellig() throws RemoteException
   {
     ExtendedDBIterator<PseudoDBObject> it = new ExtendedDBIterator<>(

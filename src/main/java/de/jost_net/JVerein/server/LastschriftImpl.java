@@ -533,9 +533,4 @@ public class LastschriftImpl extends AbstractJVereinDBObject
     return toList(lastschriften);
   }
 
-  @Override
-  public Class<Lastschrift> getType()
-  {
-    return Lastschrift.class;
-  }
 }

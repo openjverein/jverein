@@ -317,10 +317,4 @@ public class AnfangsbestandImpl extends AbstractJVereinDBObject
     return toList(anfangsbestaende);
   }
 
-  @Override
-  public Class<Anfangsbestand> getType()
-  {
-    return Anfangsbestand.class;
-  }
-
 }

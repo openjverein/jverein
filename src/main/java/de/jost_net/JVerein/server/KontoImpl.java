@@ -814,12 +814,6 @@ public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
   }
 
   @Override
-  public Class<Konto> getType()
-  {
-    return Konto.class;
-  }
-
-  @Override
   public boolean isAbgeschlossen() throws RemoteException
   {
     ExtendedDBIterator<PseudoDBObject> it = new ExtendedDBIterator<>("buchung");

@@ -421,9 +421,4 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
     return toList(abrechnungslaeufe);
   }
 
-  @Override
-  public Class<Abrechnungslauf> getType()
-  {
-    return Abrechnungslauf.class;
-  }
 }

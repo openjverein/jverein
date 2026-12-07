@@ -232,9 +232,4 @@ public class ArbeitseinsatzImpl extends AbstractJVereinDBObject
     return toList(arbeitseinsaetze);
   }
 
-  @Override
-  public Class<Arbeitseinsatz> getType()
-  {
-    return Arbeitseinsatz.class;
-  }
 }

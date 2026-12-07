@@ -275,9 +275,4 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
     return toList(projekte);
   }
 
-  @Override
-  public Class<Projekt> getType()
-  {
-    return Projekt.class;
-  }
 }

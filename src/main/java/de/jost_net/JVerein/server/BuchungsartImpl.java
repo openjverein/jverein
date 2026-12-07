@@ -646,9 +646,4 @@ public class BuchungsartImpl extends AbstractJVereinDBObject
     return toList(buchungsarten);
   }
 
-  @Override
-  public Class<Buchungsart> getType()
-  {
-    return Buchungsart.class;
-  }
 }
