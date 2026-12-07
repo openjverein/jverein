@@ -42,7 +42,6 @@ import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Kontoart;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.JVereinDBService;
-import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.ResultSetExtractor;
 import de.willuhn.util.ApplicationException;
@@ -64,9 +63,6 @@ public class TestFilter extends AbstractJVereinTest
               == Einstellungen.Property.BEITRAGSMODEL ? 1 : true);
 
       JVereinDBService dbService = mock(JVereinDBService.class);
-      DBIterator<Sollbuchung> sollbuchungen = mock(DBIterator.class);
-      Mockito.doReturn(sollbuchungen).when(dbService)
-          .createList(Sollbuchung.class);
       Mockito.doAnswer(invocation -> mock(DBIterator.class)).when(dbService)
           .createList(any());
       when(dbService.execute(anyString(), any(Object[].class),
