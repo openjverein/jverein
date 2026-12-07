@@ -1,8 +1,6 @@
 package de.jost_net.JVerein.gui.navigation;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -49,6 +47,7 @@ class JVereinMenueTest
 
       ArgumentCaptor<Item> items = ArgumentCaptor.forClass(Item.class);
       verify(root, Mockito.atLeastOnce()).addChild(items.capture());
+      // Liste aller in JVereinMenue definierten Shortcuts
       Set<String> expectedShortcuts = Set.of("ALT+M", "ALT+B", "ALT+A");
       Map<String, MenuItem> shortcuts = new HashMap<>();
       for (Item child : items.getAllValues())
@@ -56,15 +55,13 @@ class JVereinMenueTest
         if (child instanceof MenuItem item)
         {
           String shortcut = item.getShortcut();
-          if (shortcut != null && shortcut.startsWith("CTRL+ALT"))
-          {
-            assertNull(shortcuts.put(shortcut, item),
-                "Unerwarteter globaler Shortcut: " + shortcut);
-          }
-          else if (shortcut != null && expectedShortcuts.contains(shortcut))
+          if(shortcut == null) continue;
+          if (expectedShortcuts.contains(shortcut))
           {
             assertNull(shortcuts.put(shortcut, item),
                 "Shortcut mehrfach vergeben: " + shortcut);
+          } else {
+              fail("Unerwarteter globaler Shortcut: " + shortcut);
           }
         }
       }
