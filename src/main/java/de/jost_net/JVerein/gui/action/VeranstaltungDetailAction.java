@@ -14,48 +14,44 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.action;
 
-import java.rmi.RemoteException;
-
-import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.gui.control.KursDetailControl;
-import de.jost_net.JVerein.gui.view.KursteilnehmerDetailView;
-import de.jost_net.JVerein.rmi.Kurs;
-import de.jost_net.JVerein.rmi.Kursteilnehmer;
+import de.jost_net.JVerein.gui.view.VeranstaltungDetailView;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
-import de.willuhn.logging.Logger;
+import de.willuhn.jameica.system.OperationCanceledException;
 import de.willuhn.util.ApplicationException;
 
-public class KursteilnehmerNeuAction implements Action
+public class VeranstaltungDetailAction implements Action
 {
-
-  private KursDetailControl control;
-
-  public KursteilnehmerNeuAction(KursDetailControl control)
-  {
-    this.control = control;
-  }
 
   @Override
   public void handleAction(Object context) throws ApplicationException
   {
     try
     {
-      Kurs kurs = control.getKurs();
-      if (kurs.isNewObject())
+      Veranstaltung veranstaltung = null;
+      if (context instanceof Teilnehmer teilnehmer)
       {
-        throw new ApplicationException(
-            "Vor dem Anlegen der Kursteilnehmer muss der Kurs gespeichert werden!");
+        veranstaltung = teilnehmer.getVeranstaltung();
       }
-      Kursteilnehmer tln = Einstellungen.getDBService()
-          .createObject(Kursteilnehmer.class, null);
-      tln.setKurs(Long.valueOf(kurs.getID()));
-      GUI.startView(KursteilnehmerDetailView.class, tln);
+      if (veranstaltung != null)
+      {
+        GUI.startView(new VeranstaltungDetailView(), veranstaltung);
+      }
+      else
+      {
+        throw new ApplicationException("Keine Veranstaltung gefunden.");
+      }
     }
-    catch (RemoteException e)
+    catch (OperationCanceledException | ApplicationException ex)
     {
-      Logger.error("Serverfehler", e);
-      throw new ApplicationException("Serverfehler", e);
+      throw ex;
+    }
+    catch (Exception e)
+    {
+      throw new ApplicationException("Fehler beim Öffnen der Veranstaltung.",
+          e);
     }
   }
 }

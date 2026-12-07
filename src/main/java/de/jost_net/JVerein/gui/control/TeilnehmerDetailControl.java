@@ -18,11 +18,11 @@ import java.rmi.RemoteException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.gui.input.KursInput;
+import de.jost_net.JVerein.gui.input.VeranstaltungInput;
 import de.jost_net.JVerein.gui.input.MitgliedInput;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
-import de.jost_net.JVerein.rmi.Kurs;
-import de.jost_net.JVerein.rmi.Kursteilnehmer;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.input.Input;
@@ -31,30 +31,30 @@ import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class KursteilnehmerDetailControl extends VorZurueckControl
+public class TeilnehmerDetailControl extends VorZurueckControl
     implements Savable
 {
 
-  private Input kurs;
+  private Input veranstaltung;
 
   private Input mitglied;
 
-  private Input ergebnis = null;
+  private Input kommentar = null;
 
-  private Kursteilnehmer teilnehmer = null;
+  private Teilnehmer teilnehmer = null;
 
-  public KursteilnehmerDetailControl(AbstractView view)
+  public TeilnehmerDetailControl(AbstractView view)
   {
     super(view);
   }
 
-  public Kursteilnehmer getKursteilnehmer()
+  public Teilnehmer getTeilnehmer()
   {
     if (teilnehmer != null)
     {
       return teilnehmer;
     }
-    teilnehmer = (Kursteilnehmer) getCurrentObject();
+    teilnehmer = (Teilnehmer) getCurrentObject();
     return teilnehmer;
   }
 
@@ -65,11 +65,10 @@ public class KursteilnehmerDetailControl extends VorZurueckControl
       return mitglied;
     }
 
-    if (getKursteilnehmer().getMitglied() != null)
+    if (getTeilnehmer().getMitglied() != null)
     {
-      Mitglied[] mitgliedArray = { getKursteilnehmer().getMitglied() };
-      mitglied = new SelectInput(mitgliedArray,
-          getKursteilnehmer().getMitglied());
+      Mitglied[] mitgliedArray = { getTeilnehmer().getMitglied() };
+      mitglied = new SelectInput(mitgliedArray, getTeilnehmer().getMitglied());
       mitglied.setEnabled(false);
     }
     else
@@ -81,39 +80,41 @@ public class KursteilnehmerDetailControl extends VorZurueckControl
     return mitglied;
   }
 
-  public Input getKurs() throws RemoteException
+  public Input getVeranstaltung() throws RemoteException
   {
-    if (kurs != null)
+    if (veranstaltung != null)
     {
-      return kurs;
+      return veranstaltung;
     }
 
-    kurs = new KursInput().getKursInput(kurs, getKursteilnehmer().getKurs(),
-        (Integer) Einstellungen.getEinstellung(Property.KURSAUSWAHL));
+    veranstaltung = new VeranstaltungInput().getVeranstaltungInput(
+        veranstaltung, getTeilnehmer().getVeranstaltung(),
+        (Integer) Einstellungen.getEinstellung(Property.VERANSTALTUNGAUSWAHL));
 
-    kurs.setMandatory(true);
-    return kurs;
+    veranstaltung.setMandatory(true);
+    return veranstaltung;
   }
 
-  public Input getErgebnis() throws RemoteException
+  public Input getKommentar() throws RemoteException
   {
-    if (ergebnis != null)
+    if (kommentar != null)
     {
-      return ergebnis;
+      return kommentar;
     }
-    ergebnis = new TextInput(getKursteilnehmer().getErgebnis(), 50);
-    return ergebnis;
+    kommentar = new TextInput(getTeilnehmer().getKommentar(), 50);
+    return kommentar;
   }
 
   @Override
   public JVereinDBObject prepareStore() throws RemoteException
   {
-    Kursteilnehmer teilnehmer = getKursteilnehmer();
+    Teilnehmer teilnehmer = getTeilnehmer();
 
-    teilnehmer.setErgebnis((String) getErgebnis().getValue());
-    if (getKurs().getValue() != null)
+    teilnehmer.setKommentar((String) getKommentar().getValue());
+    if (getVeranstaltung().getValue() != null)
     {
-      teilnehmer.setKurs(Long.valueOf(((Kurs) getKurs().getValue()).getID()));
+      teilnehmer.setVeranstaltung(Long
+          .valueOf(((Veranstaltung) getVeranstaltung().getValue()).getID()));
     }
     if (teilnehmer.isNewObject())
     {
@@ -135,7 +136,7 @@ public class KursteilnehmerDetailControl extends VorZurueckControl
     }
     catch (RemoteException e)
     {
-      String fehler = "Fehler bei speichern des Lehrgangsteilnehmers";
+      String fehler = "Fehler beim Speichern des Teilnehmers";
       Logger.error(fehler, e);
       throw new ApplicationException(fehler, e);
     }

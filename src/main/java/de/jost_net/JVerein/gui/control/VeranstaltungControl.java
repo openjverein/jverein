@@ -19,12 +19,14 @@ import java.util.Map.Entry;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
-import de.jost_net.JVerein.gui.menu.KursMenu;
+import de.jost_net.JVerein.gui.menu.VeranstaltungMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
-import de.jost_net.JVerein.gui.view.KursDetailView;
+import de.jost_net.JVerein.gui.view.VeranstaltungDetailView;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
-import de.jost_net.JVerein.rmi.Kurs;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Veranstaltungsart;
+import de.jost_net.JVerein.server.VeranstaltungsartImpl;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -33,78 +35,91 @@ import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class KursControl extends FilterControl
+public class VeranstaltungControl extends FilterControl
 {
 
-  private JVereinTablePart kursList;
+  private JVereinTablePart veranstaltungList;
 
-  public KursControl(AbstractView view)
+  public VeranstaltungControl(AbstractView view)
   {
     super(view);
   }
 
-  private DBIterator<Kurs> getIterator()
+  private DBIterator<Veranstaltung> getIterator()
       throws RemoteException, ApplicationException
   {
-    DBIterator<Kurs> kurse = Einstellungen.getDBService()
-        .createList(Kurs.class);
+    DBIterator<Veranstaltung> veranstaltungen = Einstellungen.getDBService()
+        .createList(Veranstaltung.class);
 
     for (Entry<Filter, Object> entry : getFilter().entrySet())
     {
       Object value = entry.getValue();
       switch (entry.getKey())
       {
+        case VERANSTALTUNG_ART:
+          veranstaltungen.addFilter("art = ?",
+              ((Veranstaltungsart) value).getID());
+          break;
         case VERANSTALTER:
-          kurse.addFilter("lower(veranstalter) like ? ",
+          veranstaltungen.addFilter("lower(veranstalter) like ? ",
               "%" + value.toString().toLowerCase() + "%");
           break;
         case BEZEICHNUNG:
-          kurse.addFilter("lower(bezeichnung) like ? ",
+          veranstaltungen.addFilter("lower(bezeichnung) like ? ",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case KOMMENTAR:
+          veranstaltungen.addFilter("lower(kommentar) like ? ",
               "%" + value.toString().toLowerCase() + "%");
           break;
         case DATUM_VON:
-          // Auch Lehrgänge die nach Von Datum enden, also auch teilweise in das
-          // Von/Bis Fenster fallen
-          kurse.addFilter("bis >= ?)", value, value);
+          // Auch Veranstaltungen die nach Von Datum enden, also auch teilweise
+          // in das Von/Bis Fenster fallen
+          veranstaltungen.addFilter("bis >= ?)", value);
           break;
         case DATUM_BIS:
-          // Auch Lehrgänge die nach Bis Datum enden, aber noch im Von/Bis
+          // Auch Veranstaltungen die nach Bis Datum enden, aber noch im Von/Bis
           // Fenster beginnen
-          kurse.addFilter("von <= ?", value);
+          veranstaltungen.addFilter("von <= ?", value);
           break;
         default:
           throw new ApplicationException(
               "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
-    return kurse;
+    return veranstaltungen;
   }
 
   @Override
   public JVereinTablePart getTablePart()
       throws RemoteException, ApplicationException
   {
-    if (kursList != null)
+    if (veranstaltungList != null)
     {
-      return kursList;
+      return veranstaltungList;
     }
-    DBIterator<Kurs> kurse = getIterator();
-    kursList = new JVereinTablePart(kurse, null);
-    kursList.addColumn("Nr", "id-int");
-    kursList.addColumn(getGesperrtColumn(), false);
-    kursList.addColumn("Bezeichnung", "bezeichnung");
-    kursList.addColumn("Von", "von",
+    DBIterator<Veranstaltung> veranstaltungen = getIterator();
+    veranstaltungList = new JVereinTablePart(veranstaltungen, null);
+    veranstaltungList.addColumn(getIdColumn(), false);
+    if (VeranstaltungsartImpl.existierenArten())
+    {
+      veranstaltungList.addColumn("Art", "art");
+    }
+    veranstaltungList.addColumn("Bezeichnung", "bezeichnung");
+    veranstaltungList.addColumn("Von", "von",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
-    kursList.addColumn("Bis", "bis",
+    veranstaltungList.addColumn("Bis", "bis",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
-    kursList.addColumn("Veranstalter", "veranstalter");
-    kursList.addColumn("Betrag", "betrag");
-    kursList.setContextMenu(new KursMenu(kursList));
-    kursList.setMulti(true);
-    kursList.setAction(new EditAction(KursDetailView.class, kursList));
+    veranstaltungList.addColumn("Veranstalter", "veranstalter");
+    veranstaltungList.addColumn("Betrag", "betrag");
+    veranstaltungList.addColumn("Kommentar", "kommentar");
+    veranstaltungList.setContextMenu(new VeranstaltungMenu(veranstaltungList));
+    veranstaltungList.setMulti(true);
+    veranstaltungList.setAction(
+        new EditAction(VeranstaltungDetailView.class, veranstaltungList));
     VorZurueckControl.setObjektListe(null, null);
 
-    return kursList;
+    return veranstaltungList;
   }
 
   @Override
@@ -112,17 +127,17 @@ public class KursControl extends FilterControl
   {
     try
     {
-      if (kursList == null)
+      if (veranstaltungList == null)
       {
         return;
       }
-      kursList.removeAll();
-      DBIterator<Kurs> lehrgaenge = getIterator();
-      while (lehrgaenge.hasNext())
+      veranstaltungList.removeAll();
+      DBIterator<Veranstaltung> veranstaltungen = getIterator();
+      while (veranstaltungen.hasNext())
       {
-        kursList.addItem(lehrgaenge.next());
+        veranstaltungList.addItem(veranstaltungen.next());
       }
-      kursList.sort();
+      veranstaltungList.sort();
     }
     catch (RemoteException e1)
     {
@@ -133,18 +148,21 @@ public class KursControl extends FilterControl
   @Override
   protected String getTableTitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.KURSE_TITEL, getFilterText(true));
+    return VorlageUtil.getName(VorlageTyp.VERANSTALTUNGEN_TITEL,
+        getFilterText(true));
   }
 
   @Override
   protected String getTableSubtitle() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.KURSE_SUBTITEL, getFilterText(true));
+    return VorlageUtil.getName(VorlageTyp.VERANSTALTUNGEN_SUBTITEL,
+        getFilterText(true));
   }
 
   @Override
   protected String getTableDateiname() throws RemoteException
   {
-    return VorlageUtil.getName(VorlageTyp.KURSE_DATEINAME, getFilterText(true));
+    return VorlageUtil.getName(VorlageTyp.VERANSTALTUNGEN_DATEINAME,
+        getFilterText(true));
   }
 }

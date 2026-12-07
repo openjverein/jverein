@@ -154,7 +154,7 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput lehrgaenge;
 
-  private CheckboxInput kurse;
+  private CheckboxInput veranstaltungen;
 
   private CheckboxInput juristischepersonen;
 
@@ -302,7 +302,7 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput ZeigeLehrgaengeInTabInput;
 
-  private CheckboxInput ZeigeKurseInTabInput;
+  private CheckboxInput ZeigeVeranstaltungenInTabInput;
 
   private CheckboxInput ZeigeFotoInTabInput;
 
@@ -328,7 +328,7 @@ public class EinstellungControl extends AbstractControl
 
   private SelectInput buchungsartsort;
 
-  private SelectInput kursAuswahl;
+  private SelectInput veranstaltungAuswahl;
 
   private SelectInput buchungsartanzeige;
 
@@ -368,7 +368,7 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput nummeranzeigen;
 
-  private CheckboxInput kursidanzeigen;
+  private CheckboxInput veranstaltungidanzeigen;
 
   private CheckboxInput familienbeitrag;
 
@@ -819,15 +819,15 @@ public class EinstellungControl extends AbstractControl
     return lehrgaenge;
   }
 
-  public CheckboxInput getKurse() throws RemoteException
+  public CheckboxInput getVeranstaltungen() throws RemoteException
   {
-    if (kurse != null)
+    if (veranstaltungen != null)
     {
-      return kurse;
+      return veranstaltungen;
     }
-    kurse = new CheckboxInput(
-        (Boolean) Einstellungen.getEinstellung(Property.KURSE));
-    return kurse;
+    veranstaltungen = new CheckboxInput(
+        (Boolean) Einstellungen.getEinstellung(Property.VERANSTALTUNGEN));
+    return veranstaltungen;
   }
 
   public CheckboxInput getJuristischePersonen() throws RemoteException
@@ -2015,15 +2015,16 @@ public class EinstellungControl extends AbstractControl
     return ZeigeLehrgaengeInTabInput;
   }
 
-  public CheckboxInput getZeigeKurseInTabCheckbox() throws RemoteException
+  public CheckboxInput getZeigeVeranstaltungenInTabCheckbox()
+      throws RemoteException
   {
-    if (ZeigeKurseInTabInput != null)
+    if (ZeigeVeranstaltungenInTabInput != null)
     {
-      return ZeigeKurseInTabInput;
+      return ZeigeVeranstaltungenInTabInput;
     }
-    ZeigeKurseInTabInput = new CheckboxInput(
-        Einstellungen.getSettingBoolean("ZeigeKurseInTab", true));
-    return ZeigeKurseInTabInput;
+    ZeigeVeranstaltungenInTabInput = new CheckboxInput(
+        Einstellungen.getSettingBoolean("ZeigeVeranstaltungenInTab", true));
+    return ZeigeVeranstaltungenInTabInput;
   }
 
   public CheckboxInput getZeigeFotoInTabCheckbox() throws RemoteException
@@ -2099,18 +2100,18 @@ public class EinstellungControl extends AbstractControl
     return mitgliedAuswahl;
   }
 
-  public SelectInput getKursAuswahl() throws RemoteException
+  public SelectInput getVeranstaltungAuswahl() throws RemoteException
   {
-    if (null != kursAuswahl)
+    if (null != veranstaltungAuswahl)
     {
-      return kursAuswahl;
+      return veranstaltungAuswahl;
     }
 
-    kursAuswahl = new SelectInput(AbstractInputAuswahl.getArray(),
-        new AbstractInputAuswahl(
-            (Integer) Einstellungen.getEinstellung(Property.KURSAUSWAHL)));
+    veranstaltungAuswahl = new SelectInput(AbstractInputAuswahl.getArray(),
+        new AbstractInputAuswahl((Integer) Einstellungen
+            .getEinstellung(Property.VERANSTALTUNGAUSWAHL)));
 
-    return kursAuswahl;
+    return veranstaltungAuswahl;
   }
 
   public SelectInput getBuchungsartSort() throws RemoteException
@@ -2432,15 +2433,15 @@ public class EinstellungControl extends AbstractControl
     return nummeranzeigen;
   }
 
-  public CheckboxInput getKursIdAnzeigen() throws RemoteException
+  public CheckboxInput getVeranstaltungIdAnzeigen() throws RemoteException
   {
-    if (kursidanzeigen != null)
+    if (veranstaltungidanzeigen != null)
     {
-      return kursidanzeigen;
+      return veranstaltungidanzeigen;
     }
-    kursidanzeigen = new CheckboxInput(
-        (Boolean) Einstellungen.getEinstellung(Property.KURSIDANZEIGEN));
-    return kursidanzeigen;
+    veranstaltungidanzeigen = new CheckboxInput((Boolean) Einstellungen
+        .getEinstellung(Property.VERANSTALTUNGIDANZEIGEN));
+    return veranstaltungidanzeigen;
   }
 
   public CheckboxInput getFamilienbeitrag() throws RemoteException
@@ -2697,7 +2698,8 @@ public class EinstellungControl extends AbstractControl
           (Boolean) wiedervorlage.getValue());
       Einstellungen.setEinstellung(Property.LEHRGAENGE,
           (Boolean) lehrgaenge.getValue());
-      Einstellungen.setEinstellung(Property.KURSE, (Boolean) kurse.getValue());
+      Einstellungen.setEinstellung(Property.VERANSTALTUNGEN,
+          (Boolean) veranstaltungen.getValue());
       Einstellungen.setEinstellung(Property.JURISTISCHEPERSONEN,
           (Boolean) juristischepersonen.getValue());
       Einstellungen.setEinstellung(Property.MITGLIEDFOTO,
@@ -2736,9 +2738,10 @@ public class EinstellungControl extends AbstractControl
       AbstractInputAuswahl mAuswahl = (AbstractInputAuswahl) mitgliedAuswahl
           .getValue();
       Einstellungen.setEinstellung(Property.MITGLIEDAUSWAHL, mAuswahl.getKey());
-      AbstractInputAuswahl lgAuswahl = (AbstractInputAuswahl) kursAuswahl
+      AbstractInputAuswahl lgAuswahl = (AbstractInputAuswahl) veranstaltungAuswahl
           .getValue();
-      Einstellungen.setEinstellung(Property.KURSAUSWAHL, lgAuswahl.getKey());
+      Einstellungen.setEinstellung(Property.VERANSTALTUNGAUSWAHL,
+          lgAuswahl.getKey());
       Einstellungen.setEinstellung(Property.BUCHUNGSARTSORT,
           ((BuchungsartSort) buchungsartsort.getValue()).getKey());
       Einstellungen.setEinstellung(Property.BUCHUNGSARTANZEIGE,
@@ -2749,8 +2752,8 @@ public class EinstellungControl extends AbstractControl
         Einstellungen.setEinstellung(Property.AFAINJAHRESABSCHLUSS, true);
       Einstellungen.setEinstellung(Property.MITGLIEDSNUMMERANZEIGEN,
           (Boolean) nummeranzeigen.getValue());
-      Einstellungen.setEinstellung(Property.KURSIDANZEIGEN,
-          (Boolean) kursidanzeigen.getValue());
+      Einstellungen.setEinstellung(Property.VERANSTALTUNGIDANZEIGEN,
+          (Boolean) veranstaltungidanzeigen.getValue());
       Einstellungen.setEinstellung(Property.ANLAGENKONTEN,
           (Boolean) anlagenkonten.getValue());
       Einstellungen.setEinstellung(Property.FAMILIENBEITRAG,
@@ -3311,8 +3314,8 @@ public class EinstellungControl extends AbstractControl
           (Boolean) getZeigeZusatzfelderInTabCheckbox().getValue());
       Einstellungen.setSettingBoolean("ZeigeLehrgaengeInTab",
           (Boolean) getZeigeLehrgaengeInTabCheckbox().getValue());
-      Einstellungen.setSettingBoolean("ZeigeKurseInTab",
-          (Boolean) getZeigeKurseInTabCheckbox().getValue());
+      Einstellungen.setSettingBoolean("ZeigeVeranstaltungenInTab",
+          (Boolean) getZeigeVeranstaltungenInTabCheckbox().getValue());
       Einstellungen.setSettingBoolean("ZeigeFotoInTab",
           (Boolean) getZeigeFotoInTabCheckbox().getValue());
       Einstellungen.setSettingBoolean("ZeigeLesefelderInTab",

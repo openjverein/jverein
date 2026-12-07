@@ -19,16 +19,17 @@ import java.rmi.RemoteException;
 import java.util.Date;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
-import de.jost_net.JVerein.gui.action.KursteilnehmerMitgliedNeuAction;
-import de.jost_net.JVerein.gui.action.KursteilnehmerNeuAction;
+import de.jost_net.JVerein.gui.action.TeilnehmerMitgliedNeuAction;
+import de.jost_net.JVerein.gui.action.TeilnehmerNeuAction;
 import de.jost_net.JVerein.gui.input.BigDecimalInput;
-import de.jost_net.JVerein.gui.menu.KursteilnehmerMenu;
+import de.jost_net.JVerein.gui.menu.TeilnehmerMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
-import de.jost_net.JVerein.gui.view.KursteilnehmerDetailView;
+import de.jost_net.JVerein.gui.view.TeilnehmerDetailView;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
-import de.jost_net.JVerein.rmi.Kurs;
-import de.jost_net.JVerein.rmi.Kursteilnehmer;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Veranstaltungsart;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.pseudo.PseudoIterator;
@@ -36,12 +37,14 @@ import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.input.DateInput;
 import de.willuhn.jameica.gui.input.Input;
+import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class KursDetailControl extends VorZurueckControl implements Savable
+public class VeranstaltungDetailControl extends VorZurueckControl
+    implements Savable
 {
 
   private DateInput von = null;
@@ -50,27 +53,46 @@ public class KursDetailControl extends VorZurueckControl implements Savable
 
   private TextInput veranstalter = null;
 
-  private Kurs kurs = null;
+  private Veranstaltung veranstaltung = null;
 
   private TextInput bezeichnung;
 
+  private TextInput kommentar;
+
   private BigDecimalInput betrag;
+
+  private SelectInput art;
 
   private JVereinTablePart mitgliederList;
 
-  public KursDetailControl(AbstractView view)
+  public VeranstaltungDetailControl(AbstractView view)
   {
     super(view);
   }
 
-  public Kurs getKurs()
+  public Veranstaltung getVeranstaltung()
   {
-    if (kurs != null)
+    if (veranstaltung != null)
     {
-      return kurs;
+      return veranstaltung;
     }
-    kurs = (Kurs) getCurrentObject();
-    return kurs;
+    veranstaltung = (Veranstaltung) getCurrentObject();
+    return veranstaltung;
+  }
+
+  public SelectInput getArt() throws RemoteException
+  {
+    if (art != null)
+    {
+      return art;
+    }
+    DBIterator<Veranstaltungsart> it = Einstellungen.getDBService()
+        .createList(Veranstaltungsart.class);
+    it.setOrder("order by bezeichnung");
+    art = new SelectInput(it != null ? PseudoIterator.asList(it) : null,
+        getVeranstaltung().getArt());
+    art.setPleaseChoose(" ");
+    return art;
   }
 
   public DateInput getVon() throws RemoteException
@@ -80,11 +102,11 @@ public class KursDetailControl extends VorZurueckControl implements Savable
       return von;
     }
 
-    Date d = getKurs().getVon();
+    Date d = getVeranstaltung().getVon();
 
     von = new DateInput(d, new JVDateFormatTTMMJJJJ());
     von.setTitle("Datum");
-    von.setText("Bitte Start-Datum wählen");
+    von.setText("Bitte Von Datum wählen");
     von.setMandatory(true);
     return von;
   }
@@ -96,11 +118,11 @@ public class KursDetailControl extends VorZurueckControl implements Savable
       return bis;
     }
 
-    Date d = getKurs().getBis();
+    Date d = getVeranstaltung().getBis();
 
     bis = new DateInput(d, new JVDateFormatTTMMJJJJ());
     bis.setTitle("Datum");
-    bis.setText("Bitte Ende-Datum wählen");
+    bis.setText("Bitte Bis Datum wählen");
     bis.setMandatory(true);
     return bis;
   }
@@ -111,7 +133,7 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     {
       return veranstalter;
     }
-    veranstalter = new TextInput(getKurs().getVeranstalter(), 50);
+    veranstalter = new TextInput(getVeranstaltung().getVeranstalter(), 50);
     return veranstalter;
   }
 
@@ -121,9 +143,19 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     {
       return bezeichnung;
     }
-    bezeichnung = new TextInput(getKurs().getBezeichnung(), 30);
+    bezeichnung = new TextInput(getVeranstaltung().getBezeichnung(), 50);
     bezeichnung.setMandatory(true);
     return bezeichnung;
+  }
+
+  public TextInput getKommentar() throws RemoteException
+  {
+    if (kommentar != null)
+    {
+      return kommentar;
+    }
+    kommentar = new TextInput(getVeranstaltung().getKommentar(), 50);
+    return kommentar;
   }
 
   public BigDecimalInput getBetrag() throws RemoteException
@@ -132,7 +164,7 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     {
       return betrag;
     }
-    betrag = new BigDecimalInput(getKurs().getBetrag(),
+    betrag = new BigDecimalInput(getVeranstaltung().getBetrag(),
         Einstellungen.BIGDECIMALFORMAT);
     return betrag;
   }
@@ -146,7 +178,7 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     }
 
     mitgliederList = new JVereinTablePart(PseudoIterator.asList(getIterator()),
-        new EditAction(KursteilnehmerDetailView.class));
+        new EditAction(TeilnehmerDetailView.class));
     mitgliederList.setTableName("Mitglieder");
     mitgliederList.addColumn("Nr", "mitglied.id");
     mitgliederList.addColumn("Anrede", "mitglied.anrede");
@@ -157,10 +189,10 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     mitgliederList.addColumn("Adressieringszusatz",
         "mitglied.adressieringszusatz");
     mitgliederList.addColumn("Ort", "mitglied.ort");
-    mitgliederList.addColumn("Ergebnis", "ergebnis");
+    mitgliederList.addColumn("Kommentar", "kommentar");
 
     mitgliederList.setMulti(true);
-    mitgliederList.setContextMenu(new KursteilnehmerMenu(mitgliederList));
+    mitgliederList.setContextMenu(new TeilnehmerMenu(mitgliederList));
 
     return mitgliederList;
   }
@@ -173,7 +205,7 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     }
     try
     {
-      DBIterator<Kursteilnehmer> it = getIterator();
+      DBIterator<Teilnehmer> it = getIterator();
       mitgliederList.removeAll();
       while (it.hasNext())
       {
@@ -187,38 +219,46 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     }
   }
 
-  public DBIterator<Kursteilnehmer> getIterator() throws RemoteException
+  public DBIterator<Teilnehmer> getIterator() throws RemoteException
   {
-    DBIterator<Kursteilnehmer> it = Einstellungen.getDBService()
-        .createList(Kursteilnehmer.class);
-    it.addFilter("kurs = ?", getKurs().getID());
+    DBIterator<Teilnehmer> it = Einstellungen.getDBService()
+        .createList(Teilnehmer.class);
+    it.addFilter("veranstaltung = ?", getVeranstaltung().getID());
     return it;
   }
 
-  public Button getKursteilnehmerNeuButton()
+  public Button getTeilnehmerNeuButton()
   {
-    return new Button("Neu", new KursteilnehmerNeuAction(this), null, false,
+    return new Button("Neu", new TeilnehmerNeuAction(this), null, false,
         "document-new.png");
   }
 
   public Button getNichtMitgliedErzeugenButton()
   {
     return new Button("Neues Nicht-Mitglied anlegen",
-        new KursteilnehmerMitgliedNeuAction(this), null, false,
-        "document-new.png");
+        new TeilnehmerMitgliedNeuAction(this), null, false, "document-new.png");
   }
 
   @Override
   public JVereinDBObject prepareStore() throws RemoteException
   {
-    Kurs kurs = getKurs();
-
-    kurs.setBezeichnung((String) getBezeichnung().getValue());
-    kurs.setVon((Date) getVon().getValue());
-    kurs.setBis((Date) getBis().getValue());
-    kurs.setVeranstalter((String) getVeranstalter().getValue());
-    kurs.setBetrag((BigDecimal) getBetrag().getValue());
-    return kurs;
+    Veranstaltung veranstaltung = getVeranstaltung();
+    if (art != null && art.getValue() != null)
+    {
+      veranstaltung.setArt(
+          Long.valueOf(((Veranstaltungsart) getArt().getValue()).getID()));
+    }
+    else
+    {
+      veranstaltung.setArt(null);
+    }
+    veranstaltung.setBezeichnung((String) getBezeichnung().getValue());
+    veranstaltung.setVon((Date) getVon().getValue());
+    veranstaltung.setBis((Date) getBis().getValue());
+    veranstaltung.setVeranstalter((String) getVeranstalter().getValue());
+    veranstaltung.setKommentar((String) getKommentar().getValue());
+    veranstaltung.setBetrag((BigDecimal) getBetrag().getValue());
+    return veranstaltung;
   }
 
   @Override
@@ -230,7 +270,7 @@ public class KursDetailControl extends VorZurueckControl implements Savable
     }
     catch (RemoteException e)
     {
-      String fehler = "Fehler bei speichern des Kurses";
+      String fehler = "Fehler beim Speichern der Veranstaltung";
       Logger.error(fehler, e);
       throw new ApplicationException(fehler, e);
     }
@@ -239,18 +279,21 @@ public class KursDetailControl extends VorZurueckControl implements Savable
   @Override
   protected String getTableTitle()
   {
-    return VorlageUtil.getName(VorlageTyp.KURS_TEILNEHMER_TITEL, getKurs());
+    return VorlageUtil.getName(VorlageTyp.VERANSTALTUNG_TEILNEHMER_TITEL,
+        getVeranstaltung());
   }
 
   @Override
   protected String getTableSubtitle()
   {
-    return VorlageUtil.getName(VorlageTyp.KURS_TEILNEHMER_SUBTITEL, getKurs());
+    return VorlageUtil.getName(VorlageTyp.VERANSTALTUNG_TEILNEHMER_SUBTITEL,
+        getVeranstaltung());
   }
 
   @Override
   protected String getTableDateiname()
   {
-    return VorlageUtil.getName(VorlageTyp.KURS_TEILNEHMER_DATEINAME, getKurs());
+    return VorlageUtil.getName(VorlageTyp.VERANSTALTUNG_TEILNEHMER_DATEINAME,
+        getVeranstaltung());
   }
 }

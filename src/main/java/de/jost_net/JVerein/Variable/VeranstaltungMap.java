@@ -20,13 +20,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.rmi.Kurs;
+import de.jost_net.JVerein.rmi.Veranstaltung;
 import de.jost_net.JVerein.util.Datum;
 
-public class KursMap extends AbstractMap
+public class VeranstaltungMap extends AbstractMap
 {
-  public Map<String, Object> getMap(Kurs kurs, Map<String, Object> inma)
-      throws RemoteException
+  public Map<String, Object> getMap(Veranstaltung veranstaltung,
+      Map<String, Object> inma) throws RemoteException
   {
     Map<String, Object> map = null;
     if (inma == null)
@@ -37,28 +37,35 @@ public class KursMap extends AbstractMap
     {
       map = inma;
     }
-    for (KursVar var : KursVar.values())
+    for (VeranstaltungVar var : VeranstaltungVar.values())
     {
       Object value = null;
       switch (var)
       {
         case DATUM_VON_F:
-          value = Datum.formatDate(kurs.getVon());
+          value = Datum.formatDate(veranstaltung.getVon());
           break;
         case DATUM_BIS_F:
-          value = fromDate((Date) kurs.getBis());
+          value = fromDate((Date) veranstaltung.getBis());
           break;
         case BETRAG:
-          if (kurs.getBetrag() != null)
+          if (veranstaltung.getBetrag() != null)
           {
-            value = Einstellungen.BIGDECIMALFORMAT.format(kurs.getBetrag());
+            value = Einstellungen.BIGDECIMALFORMAT
+                .format(veranstaltung.getBetrag());
           }
           break;
         case BEZEICHNUNG:
-          value = kurs.getBezeichnung();
+          value = veranstaltung.getBezeichnung();
           break;
         case VERANSTALTER:
-          value = kurs.getVeranstalter();
+          value = veranstaltung.getVeranstalter();
+          break;
+        case KOMMENTAR:
+          value = veranstaltung.getKommentar();
+          break;
+        case ART:
+          value = veranstaltung.getArt().getBezeichnung();
           break;
       }
       map.put(var.getName(), value);
@@ -77,7 +84,7 @@ public class KursMap extends AbstractMap
     {
       map = inMap;
     }
-    for (KursVar var : KursVar.values())
+    for (VeranstaltungVar var : VeranstaltungVar.values())
     {
       Object value = null;
       switch (var)
@@ -96,6 +103,12 @@ public class KursMap extends AbstractMap
           break;
         case VERANSTALTER:
           value = "Dummy AG";
+          break;
+        case KOMMENTAR:
+          value = "Kommentar";
+          break;
+        case ART:
+          value = "Kurs";
           break;
       }
       map.put(var.getName(), value);

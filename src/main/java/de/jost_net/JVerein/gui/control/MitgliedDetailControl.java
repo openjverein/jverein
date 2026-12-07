@@ -53,7 +53,7 @@ import de.jost_net.JVerein.gui.input.StaatSearchInput;
 import de.jost_net.JVerein.gui.input.VollzahlerInput;
 import de.jost_net.JVerein.gui.input.VollzahlerSearchInput;
 import de.jost_net.JVerein.gui.menu.ArbeitseinsatzMenu;
-import de.jost_net.JVerein.gui.menu.KursteilnehmerMenu;
+import de.jost_net.JVerein.gui.menu.TeilnehmerMenu;
 import de.jost_net.JVerein.gui.menu.LehrgangMenu;
 import de.jost_net.JVerein.gui.menu.MitgliedMailMenu;
 import de.jost_net.JVerein.gui.menu.MitgliedNextBGruppeMenue;
@@ -69,7 +69,7 @@ import de.jost_net.JVerein.gui.parts.MitgliedNextBGruppePart;
 import de.jost_net.JVerein.gui.parts.MitgliedSekundaereBeitragsgruppePart;
 import de.jost_net.JVerein.gui.view.AbstractMitgliedDetailView;
 import de.jost_net.JVerein.gui.view.ArbeitseinsatzDetailView;
-import de.jost_net.JVerein.gui.view.KursteilnehmerDetailView;
+import de.jost_net.JVerein.gui.view.TeilnehmerDetailView;
 import de.jost_net.JVerein.gui.view.LehrgangDetailView;
 import de.jost_net.JVerein.gui.view.MailDetailView;
 import de.jost_net.JVerein.gui.view.MitgliedNextBGruppeView;
@@ -88,7 +88,7 @@ import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Eigenschaften;
 import de.jost_net.JVerein.rmi.Felddefinition;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
-import de.jost_net.JVerein.rmi.Kursteilnehmer;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Lehrgang;
 import de.jost_net.JVerein.rmi.MailEmpfaenger;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -251,8 +251,8 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
   // Liste der Lehrgänge
   private JVereinTablePart lehrgaengeList;
 
-  // Liste der Kurse
-  private JVereinTablePart kursList;
+  // Liste der Veranstaltungen
+  private JVereinTablePart veranstaltungList;
 
   private JVereinTablePart familienangehoerige;
 
@@ -1749,28 +1749,28 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     return lehrgaengeList;
   }
 
-  public JVereinTablePart getKursTable() throws RemoteException
+  public JVereinTablePart getVeranstaltungTable() throws RemoteException
   {
-    if (kursList != null)
+    if (veranstaltungList != null)
     {
-      return kursList;
+      return veranstaltungList;
     }
     DBService service = Einstellungen.getDBService();
-    DBIterator<Kursteilnehmer> kurse = service.createList(Kursteilnehmer.class);
-    kurse.addFilter("mitglied = " + getMitglied().getID());
-    lehrgaengeList = new JVereinTablePart(kurse,
-        new EditAction(KursteilnehmerDetailView.class));
-    lehrgaengeList.setTableName("Kurse");
-    lehrgaengeList.setMulti(true);
-    lehrgaengeList.addColumn("Bezeichnung", "kurs.bezeichnung");
-    lehrgaengeList.addColumn("Von", "kurs.von",
+    DBIterator<Teilnehmer> teilnehmer = service.createList(Teilnehmer.class);
+    teilnehmer.addFilter("mitglied = " + getMitglied().getID());
+    veranstaltungList = new JVereinTablePart(teilnehmer,
+        new EditAction(TeilnehmerDetailView.class));
+    veranstaltungList.setTableName("Veranstaltungen");
+    veranstaltungList.setMulti(true);
+    veranstaltungList.addColumn("Bezeichnung", "veranstaltung.bezeichnung");
+    veranstaltungList.addColumn("Von", "veranstaltung.von",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
-    lehrgaengeList.addColumn("Bis", "kurs.bis",
+    veranstaltungList.addColumn("Bis", "veranstaltung.bis",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
-    lehrgaengeList.addColumn("Veranstalter", "kurs.veranstalter");
-    lehrgaengeList.addColumn("Ergebnis", "ergebnis");
-    lehrgaengeList.setContextMenu(new KursteilnehmerMenu(null));
-    return lehrgaengeList;
+    veranstaltungList.addColumn("Veranstalter", "veranstaltung.veranstalter");
+    veranstaltungList.addColumn("Kommentar", "kommentar");
+    veranstaltungList.setContextMenu(new TeilnehmerMenu(null));
+    return veranstaltungList;
   }
 
   public Button getZahlungsdatenLoeschenButton()
@@ -1979,11 +1979,11 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
         null, false, "document-new.png");
   }
 
-  public Button getKursNeu()
+  public Button getVeranstaltungNeu()
   {
-    return new Button(
-        "Neuer Kurs", new NewAction(KursteilnehmerDetailView.class,
-            Kursteilnehmer.class, getMitglied()),
+    return new Button("Neue Veranstaltung",
+        new NewAction(TeilnehmerDetailView.class, Teilnehmer.class,
+            getMitglied()),
         null, false, "document-new.png");
   }
 

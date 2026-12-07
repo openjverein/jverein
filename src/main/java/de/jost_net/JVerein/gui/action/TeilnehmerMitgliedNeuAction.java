@@ -16,20 +16,20 @@ package de.jost_net.JVerein.gui.action;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.gui.control.KursDetailControl;
+import de.jost_net.JVerein.gui.control.VeranstaltungDetailControl;
 import de.jost_net.JVerein.gui.dialogs.NichtMitgliedNeuDialog;
 import de.jost_net.JVerein.gui.dialogs.PersonenartDialog;
-import de.jost_net.JVerein.rmi.Kurs;
-import de.jost_net.JVerein.rmi.Kursteilnehmer;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.willuhn.jameica.system.OperationCanceledException;
 import de.willuhn.util.ApplicationException;
 
-public class KursteilnehmerMitgliedNeuAction extends DeleteAction
+public class TeilnehmerMitgliedNeuAction extends DeleteAction
 {
-  private KursDetailControl control;
+  private VeranstaltungDetailControl control;
 
-  public KursteilnehmerMitgliedNeuAction(KursDetailControl control)
+  public TeilnehmerMitgliedNeuAction(VeranstaltungDetailControl control)
   {
     this.control = control;
   }
@@ -39,11 +39,11 @@ public class KursteilnehmerMitgliedNeuAction extends DeleteAction
   {
     try
     {
-      Kurs kurs = control.getKurs();
-      if (kurs.isNewObject())
+      Veranstaltung veranstaltung = control.getVeranstaltung();
+      if (veranstaltung.isNewObject())
       {
         throw new ApplicationException(
-            "Vor dem Anlegen der Kursteilnehmer muss der Kurs gespeichert werden!");
+            "Vor dem Anlegen der Teilnehmer muss die Veranstaltung gespeichert werden!");
       }
 
       Mitglied nm = Einstellungen.getDBService().createObject(Mitglied.class,
@@ -73,9 +73,9 @@ public class KursteilnehmerMitgliedNeuAction extends DeleteAction
         }
         else
         {
-          Kursteilnehmer tln = Einstellungen.getDBService()
-              .createObject(Kursteilnehmer.class, null);
-          tln.setKurs(Long.valueOf(kurs.getID()));
+          Teilnehmer tln = Einstellungen.getDBService()
+              .createObject(Teilnehmer.class, null);
+          tln.setVeranstaltung(Long.valueOf(veranstaltung.getID()));
           tln.setMitglied(Integer.valueOf(nm.getID()));
           tln.store();
           control.refreshMitgliederList();

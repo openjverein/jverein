@@ -15,13 +15,14 @@
 package de.jost_net.JVerein.gui.view;
 
 import de.jost_net.JVerein.gui.action.NewAction;
-import de.jost_net.JVerein.gui.control.KursControl;
+import de.jost_net.JVerein.gui.control.VeranstaltungControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.NewButton;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.Filter;
-import de.jost_net.JVerein.rmi.Kurs;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.server.VeranstaltungsartImpl;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.input.Input;
@@ -30,22 +31,29 @@ import de.willuhn.jameica.gui.util.ColumnLayout;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 
-public class KursListeView extends AbstractView
+public class VeranstaltungListeView extends AbstractView
 {
 
   @Override
   public void bind() throws Exception
   {
-    GUI.getView().setTitle("Kurse");
+    GUI.getView().setTitle("Veranstaltungen");
 
-    final KursControl control = new KursControl(this);
+    final VeranstaltungControl control = new VeranstaltungControl(this);
 
     LabelGroup group = new LabelGroup(getParent(), "Filter");
-    ColumnLayout cl = new ColumnLayout(group.getComposite(), 2);
+    ColumnLayout cl = new ColumnLayout(group.getComposite(), 3);
 
     SimpleContainer left = new SimpleContainer(cl.getComposite());
+    if (VeranstaltungsartImpl.existierenArten())
+    {
+      left.addInput(control.getFilterInput(Filter.VERANSTALTUNG_ART));
+    }
     left.addInput(control.getFilterInput(Filter.BEZEICHNUNG));
-    left.addInput(control.getFilterInput(Filter.VERANSTALTER));
+
+    SimpleContainer middle = new SimpleContainer(cl.getComposite());
+    middle.addInput(control.getFilterInput(Filter.VERANSTALTER));
+    middle.addInput(control.getFilterInput(Filter.KOMMENTAR));
 
     SimpleContainer right = new SimpleContainer(cl.getComposite());
     Input von = control.getFilterInput(Filter.DATUM_VON);
@@ -67,9 +75,9 @@ public class KursListeView extends AbstractView
 
     control.getTablePart().paint(this.getParent());
     ButtonArea buttons = new ButtonArea();
-    buttons.addButton(new HelpButton(DokumentationUtil.KURS));
-    buttons.addButton(
-        new NewButton(new NewAction(KursDetailView.class, Kurs.class)));
+    buttons.addButton(new HelpButton(DokumentationUtil.VERANSTALTUNG));
+    buttons.addButton(new NewButton(
+        new NewAction(VeranstaltungDetailView.class, Veranstaltung.class)));
     buttons.paint(this.getParent());
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));

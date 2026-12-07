@@ -27,8 +27,8 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 
 import de.jost_net.JVerein.gui.dialogs.ForderungDialog;
-import de.jost_net.JVerein.rmi.Kurs;
-import de.jost_net.JVerein.rmi.Kursteilnehmer;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Lehrgang;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.willuhn.jameica.gui.Action;
@@ -85,22 +85,23 @@ public class ForderungAction implements Action
           throw new ApplicationException("Keine Lehrgänge ausgewählt!");
         }
       }
-      else if (context instanceof Kurs kurs)
+      else if (context instanceof Veranstaltung veranstaltung)
       {
-        mitglieder = kurs.getMitglieder();
+        mitglieder = veranstaltung.getMitglieder();
         if (mitglieder == null || mitglieder.length == 0)
         {
-          throw new ApplicationException("Der Kurs hat keine Teilnehmer!");
+          throw new ApplicationException(
+              "Die Veranstaltung hat keine Teilnehmer!");
         }
-        zweck = kurs.getBezeichnung();
-        betrag = kurs.getBetrag();
+        zweck = veranstaltung.getBezeichnung();
+        betrag = veranstaltung.getBetrag();
       }
-      else if (context instanceof Kurs[] kurse)
+      else if (context instanceof Veranstaltung[] veranstaltungen)
       {
         ArrayList<Mitglied> list = new ArrayList<>();
-        for (Kurs kurs : kurse)
+        for (Veranstaltung veranstaltung : veranstaltungen)
         {
-          for (Mitglied m : kurs.getMitglieder())
+          for (Mitglied m : veranstaltung.getMitglieder())
           {
             list.add(m);
           }
@@ -112,25 +113,26 @@ public class ForderungAction implements Action
         }
         else
         {
-          throw new ApplicationException("Die Kurse haben keine Teilnehmer!!");
+          throw new ApplicationException(
+              "Die Veranstaltungen haben keine Teilnehmer!!");
         }
-        zweck = kurse[0].getBezeichnung();
-        betrag = kurse[0].getBetrag();
+        zweck = veranstaltungen[0].getBezeichnung();
+        betrag = veranstaltungen[0].getBetrag();
       }
-      else if (context instanceof Kursteilnehmer tln)
+      else if (context instanceof Teilnehmer tln)
       {
         mitglieder = new Mitglied[] { tln.getMitglied() };
-        Kurs kurs = tln.getKurs();
-        if (kurs != null)
+        Veranstaltung veranstaltung = tln.getVeranstaltung();
+        if (veranstaltung != null)
         {
-          zweck = kurs.getBezeichnung();
-          betrag = kurs.getBetrag();
+          zweck = veranstaltung.getBezeichnung();
+          betrag = veranstaltung.getBetrag();
         }
       }
-      else if (context instanceof Kursteilnehmer[] tlner)
+      else if (context instanceof Teilnehmer[] tlner)
       {
         ArrayList<Mitglied> list = new ArrayList<>();
-        for (Kursteilnehmer tln : tlner)
+        for (Teilnehmer tln : tlner)
         {
           list.add(tln.getMitglied());
         }
@@ -138,17 +140,16 @@ public class ForderungAction implements Action
         {
           mitglieder = new Mitglied[list.size()];
           list.toArray(mitglieder);
-          Kurs kurs = tlner[0].getKurs();
-          if (kurs != null)
+          Veranstaltung veranstaltung = tlner[0].getVeranstaltung();
+          if (veranstaltung != null)
           {
-            zweck = kurs.getBezeichnung();
-            betrag = kurs.getBetrag();
+            zweck = veranstaltung.getBezeichnung();
+            betrag = veranstaltung.getBetrag();
           }
         }
         else
         {
-          throw new ApplicationException(
-              "Keine Lehrgangsteilnehmer ausgewählt!");
+          throw new ApplicationException("Keine Teilnehmer ausgewählt!");
         }
       }
       else

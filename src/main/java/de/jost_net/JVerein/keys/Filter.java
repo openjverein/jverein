@@ -23,7 +23,7 @@ import de.jost_net.JVerein.rmi.Beleggruppe;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Konto;
-import de.jost_net.JVerein.rmi.Kurs;
+import de.jost_net.JVerein.rmi.Veranstaltungsart;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
@@ -128,6 +128,7 @@ public enum Filter
       FilterArt.SELECT, Geschlecht.values()),
   JAHR("filter_jahr", "Jahr", "2024", FilterArt.SELECT_OHNE_NULL,
       Jahr.getList()),
+  KOMMENTAR("filter_kommentar", "Kommentar", "Kommentar", FilterArt.TEXT),
   KONTO("filter_kontoid", "Konto", "3", FilterArt.KONTO, Konto.class),
   // Die zwei nächsten Filter werden nicht angewendet,sie werden aber bei der
   // Variablen Ersetzung gebraucht
@@ -138,7 +139,6 @@ public enum Filter
       Kontoart.getList()),
   LEHRGANGSART("filter_lehrgangsart", "Lehrgangsart", "Grundkurs",
       FilterArt.SELECT, Lehrgangsart.class),
-  KURS("filter_kurs", "Kurs", "KS-2026-1", FilterArt.KURS, Kurs.class),
   MAIL("filter_mail", "Mail", FilterControl.ALLE, FilterArt.SELECT,
       MailAuswahl.values()),
   MAIL_EMPFAENGER("filter_mail_empfaenger", "Mail Empfänger", "Text",
@@ -182,8 +182,10 @@ public enum Filter
   STICHTAG("filter_stichtag_f", "Stichtag", "20240101", FilterArt.DATE),
   UNGEPRUEFT("filter_nur_ungepruefte", "Nur ungeprüfte", "Ja",
       FilterArt.CHECKBOX),
-  VERANSTALTER("filter_veranstalter", "Veranstalter", "Kursleiter",
+  VERANSTALTER("filter_veranstalter", "Veranstalter", "Dummy AG",
       FilterArt.TEXT),
+  VERANSTALTUNG_ART("filter_veranstaltung_art", "Art", FilterControl.ALLE,
+      FilterArt.SELECT, Veranstaltungsart.class),
   VERMERK("filter_vermerk", "Vermerk", "Vermerk", FilterArt.TEXT),
   VERSAND("filter_versand", "Versand", FilterControl.ALLE, FilterArt.SELECT,
       SuchVersand.values()),
@@ -228,8 +230,7 @@ public enum Filter
     KONTO,
     MITGLIED,
     BUCHUNGSART,
-    BETRAG,
-    KURS
+    BETRAG
   }
 
   Filter(String setting, String anzeigeText, String defalutValue, FilterArt art)

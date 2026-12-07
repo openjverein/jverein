@@ -1,5 +1,5 @@
 /**********************************************************************
- * 
+ * Copyright (c) by Heiner Jostkleigrewe
  * This program is free software: you can redistribute it and/or modify it under the terms of the 
  * GNU General Public License as published by the Free Software Foundation, either version 3 of the 
  * License, or (at your option) any later version.
@@ -11,35 +11,39 @@
  * You should have received a copy of the GNU General Public License along with this program.  If not, 
  * see <http://www.gnu.org/licenses/>.
  * 
+ * heiner@jverein.de
+ * www.jverein.de
  **********************************************************************/
 package de.jost_net.JVerein.gui.view;
 
 import de.jost_net.JVerein.gui.control.Savable;
+import de.jost_net.JVerein.gui.control.VeranstaltungsartDetailControl;
 import de.jost_net.JVerein.gui.parts.ButtonAreaRtoL;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.jost_net.JVerein.gui.parts.SaveNeuButton;
-import de.jost_net.JVerein.gui.control.KursteilnehmerDetailControl;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.util.LabelGroup;
 
-public class KursteilnehmerDetailView extends AbstractDetailView
+public class VeranstaltungsartDetailView extends AbstractDetailView
 {
-  private KursteilnehmerDetailControl control;
+  private VeranstaltungsartDetailControl control;
 
   @Override
   public void bind() throws Exception
   {
-    GUI.getView().setTitle("Kursteilnehmer");
-    control = new KursteilnehmerDetailControl(this);
+    GUI.getView().setTitle("Veranstaltungsart");
 
-    LabelGroup group = new LabelGroup(getParent(), "Kursteilnehmer");
-    group.addLabelPair("Mitglied", control.getMitglied());
-    group.addLabelPair("Kurs", control.getKurs());
-    group.addLabelPair("Ergebnis", control.getErgebnis());
+    control = new VeranstaltungsartDetailControl(this);
+
+    LabelGroup group = new LabelGroup(getParent(), "Veranstaltungsart");
+    group.addLabelPair("Bezeichnung", control.getBezeichnung(true));
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();
-    buttons.addButton(new HelpButton(DokumentationUtil.KURS));
+    buttons.addButton(new HelpButton(DokumentationUtil.VERANSTALTUNGSARTEN));
+    buttons.addButton(control.getZurueckButton());
+    buttons.addButton(control.getInfoButton());
+    buttons.addButton(control.getVorButton());
     buttons.addButton(new SaveButton(control));
     buttons.addButton(new SaveNeuButton(control));
     buttons.paint(this.getParent());

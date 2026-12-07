@@ -79,7 +79,7 @@ public abstract class AbstractMitgliedDetailView extends AbstractDetailView
 
   private static final String LEHRGAENGE = "Lehrgänge";
 
-  private static final String KURSE = "Kurse";
+  private static final String VERANSTALTUNGEN = "Veranstaltungen";
 
   private static final String LESEFELDER = "Lesefelder";
 
@@ -217,8 +217,9 @@ public abstract class AbstractMitgliedDetailView extends AbstractDetailView
     showInTab = Einstellungen.getSettingBoolean("ZeigeLehrgaengeInTab", true);
     zeichneLehrgaenge(showInTab ? folder : oben.getComposite());
 
-    showInTab = Einstellungen.getSettingBoolean("ZeigeKurseInTab", true);
-    zeichneKurse(showInTab ? folder : oben.getComposite());
+    showInTab = Einstellungen.getSettingBoolean("ZeigeVeranstaltungenInTab",
+        true);
+    zeichneVeranstaltungen(showInTab ? folder : oben.getComposite());
 
     showInTab = Einstellungen.getSettingBoolean("ZeigeFotoInTab", true);
     zeichneMitgliedfoto(showInTab ? folder : oben.getComposite());
@@ -499,19 +500,20 @@ public abstract class AbstractMitgliedDetailView extends AbstractDetailView
     }
   }
 
-  private void zeichneKurse(Composite parentComposite) throws RemoteException
+  private void zeichneVeranstaltungen(Composite parentComposite)
+      throws RemoteException
   {
-    if ((Boolean) Einstellungen.getEinstellung(Property.KURSE))
+    if ((Boolean) Einstellungen.getEinstellung(Property.VERANSTALTUNGEN))
     {
-      Container cont = getTabOrLabelContainer(parentComposite, KURSE);
+      Container cont = getTabOrLabelContainer(parentComposite, VERANSTALTUNGEN);
 
       cont.getComposite().setLayoutData(new GridData(GridData.FILL_VERTICAL));
       cont.getComposite().setLayout(new GridLayout(1, false));
 
-      ButtonArea buttonskurse = new ButtonArea();
-      buttonskurse.addButton(control.getKursNeu());
-      buttonskurse.paint(cont.getComposite());
-      control.getKursTable().paint(cont.getComposite());
+      ButtonArea buttonsv = new ButtonArea();
+      buttonsv.addButton(control.getVeranstaltungNeu());
+      buttonsv.paint(cont.getComposite());
+      control.getVeranstaltungTable().paint(cont.getComposite());
     }
   }
 

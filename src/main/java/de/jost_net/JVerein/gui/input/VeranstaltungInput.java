@@ -19,44 +19,45 @@ import java.util.ArrayList;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.AbstractInputAuswahl;
-import de.jost_net.JVerein.rmi.Kurs;
+import de.jost_net.JVerein.rmi.Veranstaltung;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.input.Input;
 import de.willuhn.jameica.gui.input.SelectInput;
 
-public class KursInput
+public class VeranstaltungInput
 {
 
-  public Input getKursInput(Input kursInput, Kurs kurs, int auswahl)
-      throws RemoteException
+  public Input getVeranstaltungInput(Input veranstaltungInput,
+      Veranstaltung veranstaltung, int auswahl) throws RemoteException
   {
     switch (auswahl)
     {
       case AbstractInputAuswahl.ComboBox:
-        // Hole alle LehrgäKurse aus Datenbank um sie später anzuzeigen.
-        DBIterator<Kurs> it = Einstellungen.getDBService()
-            .createList(Kurs.class);
+        // Hole alle Veranstaltungen aus Datenbank um sie später anzuzeigen.
+        DBIterator<Veranstaltung> it = Einstellungen.getDBService()
+            .createList(Veranstaltung.class);
         it.setOrder("order by bezeichnung");
-        ArrayList<Kurs> kursList = new ArrayList<>();
+        ArrayList<Veranstaltung> veranstaltungList = new ArrayList<>();
         while (it.hasNext())
         {
-          kursList.add(it.next());
+          veranstaltungList.add(it.next());
         }
-        // Der erste Kurs wird ausgewählt wenn nichts übergeben
-        Kurs selectedKurs = kurs;
-        if (selectedKurs == null && !kursList.isEmpty())
+        // Die erste Veranstaltung wird ausgewählt wenn nichts übergeben
+        Veranstaltung selected = veranstaltung;
+        if (selected == null && !veranstaltungList.isEmpty())
         {
-          selectedKurs = kursList.get(0);
+          selected = veranstaltungList.get(0);
         }
-        kursInput = new SelectInput(kursList.toArray(), selectedKurs);
+        veranstaltungInput = new SelectInput(veranstaltungList.toArray(),
+            selected);
         break;
       case AbstractInputAuswahl.SearchInput:
       default:
-        kursInput = new KursSearchInput();
-        ((KursSearchInput) kursInput).setSearchString("Zum Suchen tippen");
-        kursInput.setValue(kurs);
+        veranstaltungInput = new VeranstaltungSearchInput();
+        ((VeranstaltungSearchInput) veranstaltungInput)
+            .setSearchString("Zum Suchen tippen");
+        veranstaltungInput.setValue(veranstaltung);
     }
-    return kursInput;
+    return veranstaltungInput;
   }
-
 }

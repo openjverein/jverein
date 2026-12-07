@@ -16,20 +16,20 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.rmi.Kurs;
-import de.jost_net.JVerein.rmi.Kursteilnehmer;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class KursteilnehmerImpl extends AbstractJVereinDBObject
-    implements Kursteilnehmer, IMitglied
+public class TeilnehmerImpl extends AbstractJVereinDBObject
+    implements Teilnehmer, IMitglied
 {
 
   private static final long serialVersionUID = 380278347818535726L;
 
-  public KursteilnehmerImpl() throws RemoteException
+  public TeilnehmerImpl() throws RemoteException
   {
     super();
   }
@@ -37,19 +37,13 @@ public class KursteilnehmerImpl extends AbstractJVereinDBObject
   @Override
   protected String getTableName()
   {
-    return "kursteilnehmer";
+    return "teilnehmer";
   }
 
   @Override
   public String getPrimaryAttribute()
   {
     return "id";
-  }
-
-  @Override
-  protected void deleteCheck()
-  {
-    //
   }
 
   @Override
@@ -61,24 +55,24 @@ public class KursteilnehmerImpl extends AbstractJVereinDBObject
       {
         throw new ApplicationException("Bitte Mitglied eingeben!");
       }
-      if (getKurs() == null)
+      if (getVeranstaltung() == null)
       {
-        throw new ApplicationException("Bitte Kurs auswählen!");
+        throw new ApplicationException("Bitte Veranstaltung auswählen!");
       }
-      DBIterator<Kursteilnehmer> it = Einstellungen.getDBService()
-          .createList(Kursteilnehmer.class);
-      it.addFilter("kurs = ?", this.getKurs().getID());
+      DBIterator<Teilnehmer> it = Einstellungen.getDBService()
+          .createList(Teilnehmer.class);
+      it.addFilter("veranstaltung = ?", this.getVeranstaltung().getID());
       it.addFilter("mitglied = ?", this.getMitglied().getID());
       it.setLimit(1);
       if (it.hasNext())
       {
         throw new ApplicationException(
-            "Das Mitglied ist bereits bei dem Kurs eingetragen!");
+            "Das Mitglied ist bereits bei der Veranstaltung eingetragen!");
       }
     }
     catch (RemoteException e)
     {
-      String fehler = "Kurssteilnehmer kann nicht gespeichert werden. Siehe system log.";
+      String fehler = "Teilnehmer kann nicht gespeichert werden. Siehe system log.";
       Logger.error(fehler, e);
       throw new ApplicationException(fehler);
     }
@@ -93,14 +87,14 @@ public class KursteilnehmerImpl extends AbstractJVereinDBObject
       {
         throw new ApplicationException("Bitte Mitglied eingeben!");
       }
-      if (getKurs() == null)
+      if (getVeranstaltung() == null)
       {
-        throw new ApplicationException("Bitte Kurs auswählen!");
+        throw new ApplicationException("Bitte Veranstaltung auswählen!");
       }
     }
     catch (RemoteException e)
     {
-      String fehler = "Kursteilnehmer kann nicht gespeichert werden. Siehe system log.";
+      String fehler = "Teilnehmer kann nicht gespeichert werden. Siehe system log.";
       Logger.error(fehler, e);
       throw new ApplicationException(fehler);
     }
@@ -113,9 +107,9 @@ public class KursteilnehmerImpl extends AbstractJVereinDBObject
     {
       return Mitglied.class;
     }
-    if ("kurs".equals(arg0))
+    if ("veranstaltung".equals(arg0))
     {
-      return Kurs.class;
+      return Veranstaltung.class;
     }
     return null;
   }
@@ -133,27 +127,27 @@ public class KursteilnehmerImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public Kurs getKurs() throws RemoteException
+  public Veranstaltung getVeranstaltung() throws RemoteException
   {
-    return (Kurs) getAttribute("kurs");
+    return (Veranstaltung) getAttribute("veranstaltung");
   }
 
   @Override
-  public void setKurs(Long kurs) throws RemoteException
+  public void setVeranstaltung(Long veranstaltung) throws RemoteException
   {
-    setAttribute("kurs", kurs);
+    setAttribute("veranstaltung", veranstaltung);
   }
 
   @Override
-  public String getErgebnis() throws RemoteException
+  public String getKommentar() throws RemoteException
   {
-    return (String) getAttribute("ergebnis");
+    return (String) getAttribute("kommentar");
   }
 
   @Override
-  public void setErgebnis(String ergebnis) throws RemoteException
+  public void setKommentar(String kommentar) throws RemoteException
   {
-    setAttribute("ergebnis", ergebnis);
+    setAttribute("kommentar", kommentar);
   }
 
   @Override
@@ -161,7 +155,7 @@ public class KursteilnehmerImpl extends AbstractJVereinDBObject
   {
     switch (fieldName)
     {
-      case "ergebnis":
+      case "kommentar":
         return "";
       default:
         return null;
@@ -171,13 +165,13 @@ public class KursteilnehmerImpl extends AbstractJVereinDBObject
   @Override
   public String getObjektName()
   {
-    return "Kursteilnehmer";
+    return "Teilnehmer";
   }
 
   @Override
   public String getObjektNameMehrzahl()
   {
-    return "Kursteilnehmer";
+    return "Teilnehmer";
   }
 
 }

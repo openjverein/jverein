@@ -16,40 +16,30 @@ package de.jost_net.JVerein.gui.menu;
 
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.action.ForderungAction;
-import de.jost_net.JVerein.gui.action.KursDetailAction;
-import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
+import de.jost_net.JVerein.gui.action.VeranstaltungDeleteAction;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
-import de.jost_net.JVerein.gui.view.KursteilnehmerDetailView;
+import de.jost_net.JVerein.gui.view.VeranstaltungDetailView;
 import de.willuhn.jameica.gui.parts.CheckedContextMenuItem;
 import de.willuhn.jameica.gui.parts.CheckedSingleContextMenuItem;
 import de.willuhn.jameica.gui.parts.ContextMenu;
 import de.willuhn.jameica.gui.parts.ContextMenuItem;
 
 /**
- * Kontext-Menu zu den Kursteilnehmern
+ * Kontext-Menu zu den Veranstaltungen
  */
-public class KursteilnehmerMenu extends ContextMenu
+public class VeranstaltungMenu extends ContextMenu
 {
 
   /**
-   * Erzeugt ein Kontext-Menu fuer die Liste der Kursteilnehmer.
+   * Erzeugt ein Kontext-Menu fuer die Liste der Veranstaltungen
    */
-  public KursteilnehmerMenu(JVereinTablePart part)
+  public VeranstaltungMenu(JVereinTablePart part)
   {
     addItem(new CheckedSingleContextMenuItem("Bearbeiten",
-        new EditAction(KursteilnehmerDetailView.class), "text-x-generic.png"));
-    addItem(new DeleteMenueItem());
+        new EditAction(VeranstaltungDetailView.class, part),
+        "text-x-generic.png"));
+    addItem(new DeleteMenueItem(new VeranstaltungDeleteAction()));
     addItem(ContextMenuItem.SEPARATOR);
-    if (part != null)
-    {
-      addItem(new CheckedSingleContextMenuItem("Mitglied anzeigen",
-          new MitgliedDetailAction(), "user-friends.png"));
-    }
-    else
-    {
-      addItem(new CheckedSingleContextMenuItem("Kurs anzeigen",
-          new KursDetailAction(), "chalkboard-teacher.png"));
-    }
     addItem(new CheckedContextMenuItem("Forderung erstellen",
         new ForderungAction(), "lastschrift.png"));
   }

@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
 
-public interface Kurs extends JVereinDBObject
+public interface Veranstaltung extends JVereinDBObject
 {
 
   public Date getVon() throws RemoteException;
@@ -39,9 +39,17 @@ public interface Kurs extends JVereinDBObject
 
   public void setBezeichnung(String bezeichnung) throws RemoteException;
 
+  public String getKommentar() throws RemoteException;
+
+  public void setKommentar(String kommentar) throws RemoteException;
+
   public BigDecimal getBetrag() throws RemoteException;
 
   public void setBetrag(BigDecimal betrag) throws RemoteException;
+
+  public Veranstaltungsart getArt() throws RemoteException;
+
+  public void setArt(Long art) throws RemoteException;
 
   public Mitglied[] getMitglieder() throws RemoteException;
 }

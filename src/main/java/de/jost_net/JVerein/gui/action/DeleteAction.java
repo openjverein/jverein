@@ -339,7 +339,7 @@ public class DeleteAction implements Action
   }
 
   /**
-   * Die Methode ibt zurück ob der YesNoCancel Dialog mit dem No Button
+   * Die Methode gibt zurück ob der YesNoCancel Dialog mit dem No Button
    * angezeigt werden soll. Die Methode kann von abgeleiteten Klassen
    * überschrieben werden.
    * 

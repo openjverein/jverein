@@ -12,22 +12,27 @@
  * see <http://www.gnu.org/licenses/>.
  * 
  **********************************************************************/
-package de.jost_net.JVerein.rmi;
+package de.jost_net.JVerein.Variable;
 
-import java.rmi.RemoteException;
-
-public interface Kursteilnehmer extends JVereinDBObject
+public enum VeranstaltungVar
 {
-  public Mitglied getMitglied() throws RemoteException;
+  ART("veranstaltung_art"),
+  DATUM_VON_F("veranstaltung_datum_von_f"),
+  DATUM_BIS_F("veranstaltung_datum_bis_f"),
+  BETRAG("veranstaltung_betrag"),
+  BEZEICHNUNG("veranstaltung_bezeichnung"),
+  VERANSTALTER("veranstaltung_veranstalter"),
+  KOMMENTAR("veranstaltung_kommentar");
 
-  public void setMitglied(Integer mitglied) throws RemoteException;
+  private String name;
 
-  public Kurs getKurs() throws RemoteException;
+  VeranstaltungVar(String name)
+  {
+    this.name = name;
+  }
 
-  public void setKurs(Long kurs) throws RemoteException;
-
-  public String getErgebnis() throws RemoteException;
-
-  public void setErgebnis(String ergebnis) throws RemoteException;
-
+  public String getName()
+  {
+    return name;
+  }
 }

@@ -20,49 +20,57 @@ import de.jost_net.JVerein.gui.parts.ButtonAreaRtoL;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.jost_net.JVerein.gui.parts.SaveNeuButton;
+import de.jost_net.JVerein.server.VeranstaltungsartImpl;
 
 import org.eclipse.swt.layout.GridLayout;
 
-import de.jost_net.JVerein.gui.control.KursDetailControl;
+import de.jost_net.JVerein.gui.control.VeranstaltungDetailControl;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.ColumnLayout;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 
-public class KursDetailView extends AbstractDetailView
+public class VeranstaltungDetailView extends AbstractDetailView
 {
-  private KursDetailControl control;
+  private VeranstaltungDetailControl control;
 
   @Override
   public void bind() throws Exception
   {
-    GUI.getView().setTitle("Kurs");
-    control = new KursDetailControl(this);
+    GUI.getView().setTitle("Veranstaltung");
+    control = new VeranstaltungDetailControl(this);
 
-    LabelGroup group = new LabelGroup(getParent(), "Kurs");
-    ColumnLayout cl = new ColumnLayout(group.getComposite(), 2);
+    LabelGroup group = new LabelGroup(getParent(), "Veranstaltung");
+    ColumnLayout cl = new ColumnLayout(group.getComposite(), 3);
 
     SimpleContainer left = new SimpleContainer(cl.getComposite());
+    if (VeranstaltungsartImpl.existierenArten())
+    {
+      left.addLabelPair("Art", control.getArt());
+    }
     left.addLabelPair("Bezeichnung", control.getBezeichnung());
-    left.addLabelPair("Veranstalter", control.getVeranstalter());
+    left.addLabelPair("Betrag", control.getBetrag());
+
+    SimpleContainer middle = new SimpleContainer(cl.getComposite());
+    middle.addLabelPair("Veranstalter", control.getVeranstalter());
+    middle.addLabelPair("Kommentar", control.getKommentar());
 
     SimpleContainer right = new SimpleContainer(cl.getComposite());
     right.addLabelPair("Von", control.getVon());
     right.addLabelPair("Bis", control.getBis());
-    right.addLabelPair("Betrag", control.getBetrag());
 
-    LabelGroup grBuchungen = new LabelGroup(getParent(), "Kursteilnehmer",
-        true);
+    LabelGroup grBuchungen = new LabelGroup(getParent(), "Teilnehmer", true);
     grBuchungen.getComposite().setLayout(new GridLayout(1, false));
     ButtonArea buttonslehrg = new ButtonArea();
-    buttonslehrg.addButton(control.getKursteilnehmerNeuButton());
+    buttonslehrg.addButton(control.getTeilnehmerNeuButton());
     buttonslehrg.addButton(control.getNichtMitgliedErzeugenButton());
     buttonslehrg.paint(grBuchungen.getComposite());
+
     grBuchungen.addPart(control.getTablePart());
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();
-    buttons.addButton(new HelpButton(DokumentationUtil.KURS));
+    buttons.addButton(new HelpButton(DokumentationUtil.VERANSTALTUNG));
     buttons.addButton(control.getZurueckButton());
     buttons.addButton(control.getInfoButton());
     buttons.addButton(control.getVorButton());

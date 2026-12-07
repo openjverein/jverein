@@ -15,30 +15,25 @@
 package de.jost_net.JVerein.gui.menu;
 
 import de.jost_net.JVerein.gui.action.EditAction;
-import de.jost_net.JVerein.gui.action.ForderungAction;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
-import de.jost_net.JVerein.gui.view.KursDetailView;
-import de.willuhn.jameica.gui.parts.CheckedContextMenuItem;
+import de.jost_net.JVerein.gui.view.VeranstaltungsartDetailView;
 import de.willuhn.jameica.gui.parts.CheckedSingleContextMenuItem;
 import de.willuhn.jameica.gui.parts.ContextMenu;
-import de.willuhn.jameica.gui.parts.ContextMenuItem;
 
 /**
- * Kontext-Menu zu den Kursen
+ * Kontext-Menu zu den Veranstaltungsarten.
  */
-public class KursMenu extends ContextMenu
+public class VeranstaltungsartMenu extends ContextMenu
 {
 
   /**
-   * Erzeugt ein Kontext-Menu fuer die Liste der Kurse
+   * Erzeugt ein Kontext-Menu fuer die Liste der Veranstaltungsarten.
    */
-  public KursMenu(JVereinTablePart part)
+  public VeranstaltungsartMenu(JVereinTablePart part)
   {
     addItem(new CheckedSingleContextMenuItem("Bearbeiten",
-        new EditAction(KursDetailView.class, part), "text-x-generic.png"));
+        new EditAction(VeranstaltungsartDetailView.class, part),
+        "text-x-generic.png"));
     addItem(new DeleteMenueItem());
-    addItem(ContextMenuItem.SEPARATOR);
-    addItem(new CheckedContextMenuItem("Forderung erstellen",
-        new ForderungAction(), "lastschrift.png"));
   }
 }
