@@ -216,8 +216,6 @@ public class BelegBuchungExport implements Exporter
     {
       BigDecimal betrag = buchung.getBetrag() != null ? buchung.getBetrag()
           : BigDecimal.ZERO;
-      BigDecimal netto = buchung.getNetto() != null ? buchung.getNetto()
-          : BigDecimal.ZERO;
 
       summeBetrag = summeBetrag.add(betrag);
 
