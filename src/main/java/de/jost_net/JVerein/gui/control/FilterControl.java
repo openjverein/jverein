@@ -496,9 +496,6 @@ public abstract class FilterControl extends AbstractListeControl
         else if (filter.getDbObject() != null)
         {
 
-          DBIterator<?> it = Einstellungen.getDBService()
-              .createList(filter.getDbObject());
-
           DBObject def0 = null;
           // Extra DB Einträge die nicht in der DB gespeichert sind
           if (filter.equals(Filter.PROJEKT))
@@ -538,19 +535,19 @@ public abstract class FilterControl extends AbstractListeControl
           if (filter.equals(Filter.ABRECHNUNGSLAUF))
           {
             alle = false;
+            DBIterator<?> it = Einstellungen.getDBService()
+                .createList(filter.getDbObject());
             it.setOrder("ORDER BY id desc");
             it.setLimit(10);
-            if (it != null)
-            {
-              list = PseudoIterator.asList(it);
-            }
+            list = PseudoIterator.asList(it);
           }
           else
           {
-            if (it != null)
-            {
-              list = PseudoIterator.asList(it);
+            list = new ArrayList<>(
+                Einstellungen.getList(filter.getDbObject(), Map.of()));
 
+            if (list != null)
+            {
               list.sort((a, b) -> {
                 try
                 {

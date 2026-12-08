@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.Queries.MitgliedQuery;
@@ -53,7 +54,6 @@ import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.server.AbstractJVereinDBObject;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
@@ -230,11 +230,9 @@ public class MitgliedControl extends FilterControl
 
       if ((Boolean) Einstellungen.getEinstellung(Property.USELESEFELDER))
       {
-        DBIterator<Lesefeld> lesefelder = Einstellungen.getDBService()
-            .createList(Lesefeld.class);
-        while (lesefelder.hasNext())
+        for (Lesefeld lesefeld : Einstellungen.getList(Lesefeld.class,
+            Map.of()))
         {
-          Lesefeld lesefeld = lesefelder.next();
           String bezeichnung = lesefeld.getBezeichnung();
           add(bezeichnung, "lesefelder_" + bezeichnung, false,
               v -> v == null ? "" : ((String) v).split("\n")[0],
@@ -242,9 +240,9 @@ public class MitgliedControl extends FilterControl
         }
       }
     }
-    catch (RemoteException re)
+    catch (RemoteException | ApplicationException re)
     {
-      //
+      Logger.error("Fehler beim Laden der Lesefelder", re);
     }
     add("Eingabedatum", "eingabedatum", false,
         new DateFormatter(new JVDateFormatTTMMJJJJ()), Column.ALIGN_AUTO, true);
@@ -252,11 +250,9 @@ public class MitgliedControl extends FilterControl
         new DateFormatter(new JVDateFormatTTMMJJJJ()), Column.ALIGN_AUTO, true);
     try
     {
-      DBIterator<Felddefinition> it = Einstellungen.getDBService()
-          .createList(Felddefinition.class);
-      while (it.hasNext())
+      for (Felddefinition fd : Einstellungen.getList(Felddefinition.class,
+          Map.of()))
       {
-        Felddefinition fd = (Felddefinition) it.next();
         switch (fd.getDatentyp())
         {
           case Datentyp.DATUM:
@@ -279,16 +275,13 @@ public class MitgliedControl extends FilterControl
         }
       }
 
-      DBIterator<EigenschaftGruppe> eigenschaftGruppeit = Einstellungen
-          .getDBService().createList(EigenschaftGruppe.class);
-      while (eigenschaftGruppeit.hasNext())
+      for (EigenschaftGruppe eg : Einstellungen.getList(
+          EigenschaftGruppe.class, Map.of()))
       {
-        EigenschaftGruppe eg = (EigenschaftGruppe) eigenschaftGruppeit.next();
-
         add(eg.getBezeichnung(), "eigenschaften_" + eg.getName(), false, true);
       }
     }
-    catch (RemoteException e)
+    catch (RemoteException | ApplicationException e)
     {
       Logger.error("Fehler", e);
     }

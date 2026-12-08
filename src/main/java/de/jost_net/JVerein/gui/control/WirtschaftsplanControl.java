@@ -17,6 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.Map;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -27,10 +28,10 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Wirtschaftsplan;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
+import de.willuhn.util.ApplicationException;
 
 public class WirtschaftsplanControl extends FilterControl
 {
@@ -50,17 +51,16 @@ public class WirtschaftsplanControl extends FilterControl
    *           wenn ein Fehler beim Zugriff auf die Datenbank auftritt.
    */
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (wirtschaftsplaene != null)
     {
       return wirtschaftsplaene;
     }
 
-    DBService service = Einstellungen.getDBService();
-
     wirtschaftsplaene = new JVereinTablePart(
-        service.createList(Wirtschaftsplan.class), null);
+        Einstellungen.getList(Wirtschaftsplan.class, Map.of()), null);
 
     CurrencyFormatter formatter = new CurrencyFormatter("",
         Einstellungen.BIGDECIMALFORMAT);
