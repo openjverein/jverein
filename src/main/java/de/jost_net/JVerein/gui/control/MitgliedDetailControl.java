@@ -34,7 +34,7 @@ import de.jost_net.JVerein.gui.action.LesefelddefinitionenAction;
 import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
 import de.jost_net.JVerein.gui.action.NewAction;
 import de.jost_net.JVerein.gui.action.SollbuchungNeuAction;
-import de.jost_net.JVerein.gui.dialogs.AbweichenderZahlerNeuDialog;
+import de.jost_net.JVerein.gui.dialogs.NichtMitgliedNeuDialog;
 import de.jost_net.JVerein.gui.dialogs.PersonenartDialog;
 import de.jost_net.JVerein.gui.dialogs.TabelleSpaltenAuswahlDialog;
 import de.jost_net.JVerein.gui.formatter.BuchungsartFormatter;
@@ -53,6 +53,7 @@ import de.jost_net.JVerein.gui.input.StaatSearchInput;
 import de.jost_net.JVerein.gui.input.VollzahlerInput;
 import de.jost_net.JVerein.gui.input.VollzahlerSearchInput;
 import de.jost_net.JVerein.gui.menu.ArbeitseinsatzMenu;
+import de.jost_net.JVerein.gui.menu.TeilnehmerMenu;
 import de.jost_net.JVerein.gui.menu.LehrgangMenu;
 import de.jost_net.JVerein.gui.menu.MitgliedMailMenu;
 import de.jost_net.JVerein.gui.menu.MitgliedNextBGruppeMenue;
@@ -68,6 +69,7 @@ import de.jost_net.JVerein.gui.parts.MitgliedNextBGruppePart;
 import de.jost_net.JVerein.gui.parts.MitgliedSekundaereBeitragsgruppePart;
 import de.jost_net.JVerein.gui.view.AbstractMitgliedDetailView;
 import de.jost_net.JVerein.gui.view.ArbeitseinsatzDetailView;
+import de.jost_net.JVerein.gui.view.TeilnehmerDetailView;
 import de.jost_net.JVerein.gui.view.LehrgangDetailView;
 import de.jost_net.JVerein.gui.view.MailDetailView;
 import de.jost_net.JVerein.gui.view.MitgliedNextBGruppeView;
@@ -86,6 +88,7 @@ import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Eigenschaften;
 import de.jost_net.JVerein.rmi.Felddefinition;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Lehrgang;
 import de.jost_net.JVerein.rmi.MailEmpfaenger;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -98,6 +101,7 @@ import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.Zusatzfelder;
 import de.jost_net.JVerein.server.EigenschaftenNode;
+import de.jost_net.JVerein.server.VeranstaltungsartImpl;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTIMESTAMP;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -248,6 +252,9 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
   // Liste der Lehrgänge
   private JVereinTablePart lehrgaengeList;
 
+  // Liste der Veranstaltungen
+  private JVereinTablePart veranstaltungList;
+
   private JVereinTablePart familienangehoerige;
 
   private ImageInput foto;
@@ -272,6 +279,7 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     TAB_WIEDERVORLAGEN,
     TAB_MAILS,
     TAB_LEHRGAENGE,
+    TAB_VERANSTALTUNGEN,
     TAB_LESEFELDER,
     TAB_ARBEITSEINSAETZE,
     TAB_DOKUMENTE,
@@ -1743,6 +1751,35 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     return lehrgaengeList;
   }
 
+  public JVereinTablePart getVeranstaltungTable() throws RemoteException
+  {
+    if (veranstaltungList != null)
+    {
+      return veranstaltungList;
+    }
+    DBService service = Einstellungen.getDBService();
+    DBIterator<Teilnehmer> teilnehmer = service.createList(Teilnehmer.class);
+    teilnehmer.addFilter("mitglied = " + getMitglied().getID());
+    veranstaltungList = new JVereinTablePart(teilnehmer,
+        new EditAction(TeilnehmerDetailView.class));
+    veranstaltungList.setTableName("Veranstaltungen");
+    veranstaltungList.setMulti(true);
+    if (VeranstaltungsartImpl.existierenArten())
+    {
+      veranstaltungList.addColumn("Art", "veranstaltung.art");
+    }
+    veranstaltungList.addColumn("Bezeichnung", "veranstaltung.bezeichnung");
+    veranstaltungList.addColumn("Von", "veranstaltung.von",
+        new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    veranstaltungList.addColumn("Bis", "veranstaltung.bis",
+        new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    veranstaltungList.addColumn("Veranstalter", "veranstaltung.veranstalter");
+    veranstaltungList.addColumn("Betrag", "veranstaltung.betrag");
+    veranstaltungList.addColumn("Kommentar", "kommentar");
+    veranstaltungList.setContextMenu(new TeilnehmerMenu(null));
+    return veranstaltungList;
+  }
+
   public Button getZahlungsdatenLoeschenButton()
   {
     Button b = new Button("Zahlungsdaten löschen", new Action()
@@ -1856,8 +1893,8 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
                 }
               }
 
-              AbweichenderZahlerNeuDialog dialog = new AbweichenderZahlerNeuDialog(
-                  AbweichenderZahlerNeuDialog.POSITION_CENTER, nm);
+              NichtMitgliedNeuDialog dialog = new NichtMitgliedNeuDialog(
+                  NichtMitgliedNeuDialog.POSITION_CENTER, nm);
               if (!dialog.open())
               {
                 if (dialog.getStatus() != null)
@@ -1946,6 +1983,14 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
   {
     return new Button("Neuer Lehrgang",
         new NewAction(LehrgangDetailView.class, Lehrgang.class, getMitglied()),
+        null, false, "document-new.png");
+  }
+
+  public Button getVeranstaltungNeu()
+  {
+    return new Button("Neue Veranstaltung",
+        new NewAction(TeilnehmerDetailView.class, Teilnehmer.class,
+            getMitglied()),
         null, false, "document-new.png");
   }
 
@@ -2410,8 +2455,8 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       try
       {
         new TabelleSpaltenAuswahlDialog(zusatzbetraegeList, wiedervorlageList,
-            mailList, lehrgaengeList, lesefeldControl.getLesefeldMitgliedList(),
-            arbeitseinsatzList,
+            mailList, lehrgaengeList, veranstaltungList,
+            lesefeldControl.getLesefeldMitgliedList(), arbeitseinsatzList,
             belegPart == null ? null : belegPart.getTablePart()).open();
       }
       catch (OperationCanceledException | ApplicationException e)
@@ -2444,6 +2489,8 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
         return getMailTable();
       case TAB_LEHRGAENGE:
         return getLehrgaengeTable();
+      case TAB_VERANSTALTUNGEN:
+        return getVeranstaltungTable();
       case TAB_LESEFELDER:
         try
         {
@@ -2497,6 +2544,9 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       case TAB_LEHRGAENGE:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LEHRGAENGE_TITEL,
             getMitglied());
+      case TAB_VERANSTALTUNGEN:
+        return VorlageUtil.getName(VorlageTyp.MITGLIED_VERANSTALTUNGEN_TITEL,
+            getMitglied());
       case TAB_LESEFELDER:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LESEFELDER_TITEL,
             getMitglied());
@@ -2528,6 +2578,9 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
             getMitglied());
       case TAB_LEHRGAENGE:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LEHRGAENGE_SUBTITEL,
+            getMitglied());
+      case TAB_VERANSTALTUNGEN:
+        return VorlageUtil.getName(VorlageTyp.MITGLIED_VERANSTALTUNGEN_SUBTITEL,
             getMitglied());
       case TAB_LESEFELDER:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LESEFELDER_SUBTITEL,
@@ -2561,6 +2614,9 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       case TAB_LEHRGAENGE:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LEHRGAENGE_DATEINAME,
             getMitglied());
+      case TAB_VERANSTALTUNGEN:
+        return VorlageUtil.getName(
+            VorlageTyp.MITGLIED_VERANSTALTUNGEN_DATEINAME, getMitglied());
       case TAB_LESEFELDER:
         return VorlageUtil.getName(VorlageTyp.MITGLIED_LESEFELDER_DATEINAME,
             getMitglied());
