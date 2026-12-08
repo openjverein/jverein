@@ -60,9 +60,21 @@ public class Ueberweisung
 {
   private BigDecimal betrag = null;
 
+  private SepaSammelUeberweisung hibiscusAuftrag = null;
+
   public Ueberweisung(BigDecimal betrag)
   {
     this.betrag = betrag;
+  }
+
+  /**
+   * @return die Sammelüberweisung, die bei der Ausgabe an Hibiscus angelegt
+   *         wurde, sonst null. Ist die Ausgabe gescheitert, kann sie
+   *         unvollständig oder noch nicht gespeichert sein.
+   */
+  public SepaSammelUeberweisung getHibiscusAuftrag()
+  {
+    return hibiscusAuftrag;
   }
 
   public int write(ArrayList<Lastschrift> lastschriften, File file, Date faell,
@@ -187,6 +199,7 @@ public class Ueberweisung
       }
       SepaSammelUeberweisung sammelUeberweisung = (SepaSammelUeberweisung) hibiscusService
           .createObject(SepaSammelUeberweisung.class, null);
+      hibiscusAuftrag = sammelUeberweisung;
       sammelUeberweisung.setKonto(hibk);
       sammelUeberweisung.setTermin(faell);
       sammelUeberweisung.setTerminUeberweisung(true);

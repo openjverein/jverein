@@ -20,6 +20,7 @@ import de.jost_net.JVerein.gui.action.AbrechnungAction;
 import de.jost_net.JVerein.gui.control.AbrechnungslaufControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.HelpButton;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.parts.NewButton;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
@@ -68,12 +69,14 @@ public class AbrechnungslaufListeView extends AbstractView
     zurueck.setToolTipText("Datumsbereich zurück");
     vor.setToolTipText("Datumsbereich vowärts");
 
-    control.getTablePart().paint(this.getParent());
+    JVereinTablePart mainTable = control.getTablePart();
+    mainTable.paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.ABRECHNUNGSLAUF));
     buttons.addButton(new NewButton(new AbrechnungAction()));
     buttons.paint(this.getParent());
+    mainTable.focusTable();
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));

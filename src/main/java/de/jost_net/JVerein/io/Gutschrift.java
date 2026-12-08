@@ -55,12 +55,14 @@ import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.server.IGutschriftProvider;
 import de.jost_net.JVerein.server.SplitBuchung;
 import de.jost_net.JVerein.rmi.SollbuchungPosition;
+import de.jost_net.JVerein.util.AbrechnungslaufUtil;
 import de.jost_net.JVerein.util.SplitbuchungUtil;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.jost_net.OBanToo.SEPA.Basislastschrift.MandatSequence;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.willuhn.jameica.gui.GUI;
+import de.willuhn.jameica.hbci.rmi.SepaSammelUeberweisung;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
 import de.willuhn.jameica.system.OperationCanceledException;
@@ -87,6 +89,9 @@ public class Gutschrift extends SEPASupport
   private BigDecimal summe = BigDecimal.ZERO;
 
   private Abrechnungslauf abrl = null;
+
+  // Die in Hibiscus angelegte Sammelüberweisung
+  private SepaSammelUeberweisung hibiscusAuftrag = null;
 
   private File file = null;
 
@@ -246,10 +251,20 @@ public class Gutschrift extends SEPASupport
               // Überweisung erstellen
               // Wenn keine Datei ausgewählt wurde, dann wird keine generiert
               Ueberweisung ueberweisung = new Ueberweisung(null);
-              ueberweisung.write(ueberweisungen, file, params.faelligkeit,
-                  ausgabe, null);
+              try
+              {
+                ueberweisung.write(ueberweisungen, file, params.faelligkeit,
+                    ausgabe, null);
+              }
+              finally
+              {
+                hibiscusAuftrag = ueberweisung.getHibiscusAuftrag();
+              }
               if (ausgabe == UeberweisungAusgabe.HIBISCUS)
               {
+                abrl.setHibiscusAuftragId(
+                    Long.valueOf(hibiscusAuftrag.getID()));
+                abrl.store();
                 monitor.setStatusText("SEPA Auftrag an Hibiscus übergeben");
               }
               else
@@ -287,17 +302,20 @@ public class Gutschrift extends SEPASupport
         catch (OperationCanceledException oe)
         {
           DBTransaction.rollback();
+          loescheHibiscusAuftrag(monitor);
           throw oe;
         }
         catch (ApplicationException ae)
         {
           DBTransaction.rollback();
+          loescheHibiscusAuftrag(monitor);
           GUI.getStatusBar().setErrorText(ae.getMessage());
           throw ae;
         }
         catch (Exception e)
         {
           DBTransaction.rollback();
+          loescheHibiscusAuftrag(monitor);
           Logger.error("Fehler beim Gutschrift erstellen", e);
           GUI.getStatusBar().setErrorText(
               "Fehler beim Gutschrift erstellen: " + e.getMessage());
@@ -319,6 +337,28 @@ public class Gutschrift extends SEPASupport
 
     };
     Application.getController().start(t);
+  }
+
+  /**
+   * Löscht die in Hibiscus angelegte Sammelüberweisung wieder. Hibiscus hat
+   * sie schon festgeschrieben, sie bliebe sonst ohne Abrechnungslauf stehen.
+   */
+  private void loescheHibiscusAuftrag(ProgressMonitor monitor)
+  {
+    try
+    {
+      if (hibiscusAuftrag != null && !hibiscusAuftrag.isNewObject())
+      {
+        AbrechnungslaufUtil.loescheAuftrag(hibiscusAuftrag);
+      }
+    }
+    catch (Exception e)
+    {
+      Logger.error("Hibiscus-Auftrag kann nicht gelöscht werden", e);
+      monitor.setStatusText("Der in Hibiscus angelegte Auftrag konnte nicht "
+          + "gelöscht werden. Bitte löschen Sie ihn dort von Hand.");
+    }
+    hibiscusAuftrag = null;
   }
 
   /**

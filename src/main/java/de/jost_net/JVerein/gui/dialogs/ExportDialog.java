@@ -183,9 +183,7 @@ public class ExportDialog extends AbstractDialog<Object>
         filterMap = control.getFilterText(true);
       }
 
-      // Die Ausgabe hat eigene Parameter und nutzt nicht die gefilterte
-      // Mitgliederliste. Es wird ein eigener AusgabeControl erzeugt mit den
-      // Ausgabeparametern als Filterliste
+      // Die Ausgabe hat eigene Parameter.
       if (exporter.getAusgabeParameter() != null)
       {
         AuswertungExportDialog d = new AuswertungExportDialog(
