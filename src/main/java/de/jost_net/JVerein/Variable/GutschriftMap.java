@@ -80,12 +80,8 @@ public class GutschriftMap extends AbstractMap
           }
           else
           {
-            Date d = (Date) abrl.getAttribute("faelligkeit2");
-            if (d == null)
-            {
-              d = Einstellungen.NODATE;
-            }
-            value = Datum.formatDate(d);
+            value = Datum
+                .formatDate((Date) abrl.getAttribute("faelligkeit2"));
           }
           break;
         case PERSONENART:

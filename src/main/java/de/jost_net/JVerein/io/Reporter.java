@@ -518,7 +518,7 @@ public class Reporter implements AutoCloseable
       Font font)
   {
     String text = "";
-    if (value != null && !value.equals(Einstellungen.NODATE))
+    if (value != null)
     {
       text = new SimpleDateFormat("dd.MM.yyyy").format(value);
     }

@@ -123,10 +123,8 @@ public class ProjektSaldoControl extends BuchungsklasseSaldoControl
             pid);
         Date start = p.getStartDatum();
         Date ende = p.getEndeDatum();
-        if (start != Einstellungen.NODATE
-            && start.after(getDatumbis().getDate())
-            || ende != Einstellungen.NODATE
-                && ende.before(getDatumvon().getDate()))
+        if (start != null && start.after(getDatumbis().getDate())
+            || ende != null && ende.before(getDatumvon().getDate()))
         {
           return null;
         }
