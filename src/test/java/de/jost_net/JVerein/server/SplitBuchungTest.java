@@ -5,11 +5,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
+import java.util.Date;
 
 import org.junit.jupiter.api.Test;
 
+import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.rmi.Buchungsart;
+import de.jost_net.JVerein.rmi.Konto;
 import de.willuhn.util.ApplicationException;
 
 /**
@@ -23,8 +27,24 @@ class SplitBuchungTest extends AbstractH2Test
   private Buchung createBuchung(String betrag)
       throws RemoteException, ApplicationException
   {
-    Buchung buchung = (Buchung) de.jost_net.JVerein.Einstellungen.getDBService()
+    Konto konto = (Konto) Einstellungen.getDBService().createObject(Konto.class,
+        null);
+    konto.setNummer("100");
+    konto.setBezeichnung("Testkonto");
+    konto.setEroeffnung(new Date());
+    konto.store();
+
+    Buchungsart buchungsart = (Buchungsart) Einstellungen.getDBService()
+        .createObject(Buchungsart.class, null);
+    buchungsart.setNummer("100");
+    buchungsart.setBezeichnung("Buchungsart");
+    buchungsart.store();
+
+    Buchung buchung = (Buchung) Einstellungen.getDBService()
         .createObject(Buchung.class, null);
+    buchung.setKonto(konto);
+    buchung.setDatum(new Date());
+    buchung.setBuchungsartId(Long.valueOf(buchungsart.getID()));
 
     buchung.setBetrag(new BigDecimal(betrag));
 
@@ -42,18 +62,17 @@ class SplitBuchungTest extends AbstractH2Test
     haupt.store();
 
     SplitBuchung split = new SplitBuchung(haupt);
-
     assertEquals(2, split.getBuchungen().size());
 
-    assertEquals(1, split.getSumme(SplitbuchungTyp.HAUPT)
-        .compareTo(new BigDecimal("100.00")));
+    assertEquals(split.getSumme(SplitbuchungTyp.HAUPT),
+        new BigDecimal("100.00"));
 
-    assertEquals(0, split.getSumme(SplitbuchungTyp.GEGEN)
-        .compareTo(new BigDecimal("-100.00")));
+    assertEquals(split.getSumme(SplitbuchungTyp.GEGEN),
+        new BigDecimal("-100.00"));
 
     assertEquals(SplitbuchungTyp.HAUPT, haupt.getSplitTyp());
 
-    assertEquals(haupt.getID(), haupt.getSplitId());
+    assertEquals(haupt.getID(), haupt.getSplitId().toString());
   }
 
   /**
@@ -145,11 +164,11 @@ class SplitBuchungTest extends AbstractH2Test
 
     split.store();
 
-    Buchung geladen = (Buchung) de.jost_net.JVerein.Einstellungen.getDBService()
+    Buchung geladen = (Buchung) Einstellungen.getDBService()
         .createObject(Buchung.class, haupt.getID());
 
     assertNotNull(geladen.getSplitId());
-    assertEquals(haupt.getID(), geladen.getSplitId());
+    assertEquals(haupt.getID(), geladen.getSplitId().toString());
 
     SplitBuchung neuGeladen = new SplitBuchung(geladen);
 
@@ -176,7 +195,7 @@ class SplitBuchungTest extends AbstractH2Test
 
     split.store();
 
-    Buchung geladen = (Buchung) de.jost_net.JVerein.Einstellungen.getDBService()
+    Buchung geladen = (Buchung) Einstellungen.getDBService()
         .createObject(Buchung.class, haupt.getID());
 
     SplitBuchung gespeicherteSplitbuchung = new SplitBuchung(geladen);
@@ -185,8 +204,8 @@ class SplitBuchungTest extends AbstractH2Test
 
     assertTrue(gespeicherteSplitbuchung.getBuchungen().isEmpty());
 
-    Buchung wiederGeladen = (Buchung) de.jost_net.JVerein.Einstellungen
-        .getDBService().createObject(Buchung.class, haupt.getID());
+    Buchung wiederGeladen = (Buchung) Einstellungen.getDBService()
+        .createObject(Buchung.class, haupt.getID());
 
     assertNull(wiederGeladen.getSplitId());
     assertNull(wiederGeladen.getSplitTyp());
