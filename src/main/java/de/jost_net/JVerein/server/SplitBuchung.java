@@ -62,7 +62,11 @@ public class SplitBuchung
   public SplitBuchung(Buchung[] buchungen)
       throws RemoteException, ApplicationException
   {
+    init(buchungen);
+  }
 
+  void init(Buchung[] buchungen) throws RemoteException, ApplicationException
+  {
     if (buchungen == null || buchungen.length == 0)
     {
       throw new ApplicationException("Es wurden keine Buchungen übergeben.");
@@ -100,8 +104,7 @@ public class SplitBuchung
     }
   }
 
-  private static DBIterator<Buchung> getBuchungIt(String id)
-      throws RemoteException
+  static DBIterator<Buchung> getBuchungIt(String id) throws RemoteException
   {
     DBIterator<Buchung> it = Einstellungen.getDBService()
         .createList(Buchung.class);
@@ -109,7 +112,7 @@ public class SplitBuchung
     return it;
   }
 
-  private Buchung createNewBuchung(String id) throws RemoteException
+  Buchung createNewBuchung(String id) throws RemoteException
   {
     return (Buchung) Einstellungen.getDBService().createObject(Buchung.class,
         id);
