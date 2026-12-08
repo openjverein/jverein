@@ -79,6 +79,11 @@ public class JahresvergleichControl extends AbstractJVereinControl
 
   private Abschnitt aktiverAbschnitt = Abschnitt.GESAMT;
 
+  private enum Vorlagenfeld
+  {
+    TITEL, SUBTITEL, DATEINAME
+  }
+
   private List<Integer> geschaeftsjahre;
 
   public JahresvergleichControl(AbstractView view)
@@ -191,19 +196,66 @@ public class JahresvergleichControl extends AbstractJVereinControl
   @Override
   protected String getTableTitle()
   {
-    return VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL);
+    return VorlageUtil.getName(getVorlageTyp(Vorlagenfeld.TITEL));
   }
 
   @Override
   protected String getTableSubtitle()
   {
-    return VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL);
+    return VorlageUtil.getName(getVorlageTyp(Vorlagenfeld.SUBTITEL), this);
   }
 
   @Override
   protected String getTableDateiname()
   {
-    return VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME);
+    return VorlageUtil.getName(getVorlageTyp(Vorlagenfeld.DATEINAME));
+  }
+
+  private VorlageTyp getVorlageTyp(Vorlagenfeld feld)
+  {
+    switch (aktiverAbschnitt)
+    {
+      case BUCHUNGSART:
+        switch (feld)
+        {
+          case TITEL:
+            return VorlageTyp.JAHRESVERGLEICH_BUCHUNGSARTEN_TITEL;
+          case SUBTITEL:
+            return VorlageTyp.JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL;
+          case DATEINAME:
+            return VorlageTyp.JAHRESVERGLEICH_BUCHUNGSARTEN_DATEINAME;
+          default:
+            break;
+        }
+        break;
+      case PROJEKT:
+        switch (feld)
+        {
+          case TITEL:
+            return VorlageTyp.JAHRESVERGLEICH_PROJEKTE_TITEL;
+          case SUBTITEL:
+            return VorlageTyp.JAHRESVERGLEICH_PROJEKTE_SUBTITEL;
+          case DATEINAME:
+            return VorlageTyp.JAHRESVERGLEICH_PROJEKTE_DATEINAME;
+          default:
+            break;
+        }
+        break;
+      case GESAMT:
+      default:
+        switch (feld)
+        {
+          case TITEL:
+            return VorlageTyp.JAHRESVERGLEICH_GESAMT_TITEL;
+          case SUBTITEL:
+            return VorlageTyp.JAHRESVERGLEICH_GESAMT_SUBTITEL;
+          case DATEINAME:
+            return VorlageTyp.JAHRESVERGLEICH_GESAMT_DATEINAME;
+          default:
+            break;
+        }
+    }
+    throw new IllegalArgumentException("Unbekanntes Vorlagenfeld: " + feld);
   }
 
   private JVereinTablePart getTablePart(Abschnitt abschnitt) throws Exception
@@ -514,14 +566,11 @@ public class JahresvergleichControl extends AbstractJVereinControl
         abschnitte.add(Abschnitt.PROJEKT);
       }
       JahresvergleichDaten daten = erstelleDaten(abschnitte);
-      String aktuellerZeitraum = getZeitraumKurz(true);
-      String vorherigerZeitraum = getZeitraumKurz(false);
-      JahresvergleichPDF export = new JahresvergleichPDF(daten, abschnitte,
-          aktuellerZeitraum, vorherigerZeitraum);
+      JahresvergleichPDF export = new JahresvergleichPDF(daten, abschnitte);
       JahresvergleichExportDialog dialog = new JahresvergleichExportDialog(
           export, projekte,
           VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL),
-          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL),
+          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL, this),
           VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME));
       if (!dialog.open())
       {
@@ -538,17 +587,6 @@ public class JahresvergleichControl extends AbstractJVereinControl
       throw new ApplicationException(
           "Fehler beim Erstellen des Jahresvergleichs.", e);
     }
-  }
-
-  private String getZeitraumKurz(boolean aktuell) throws Exception
-  {
-    Geschaeftsjahr jahr = getAusgewaehltesJahr(aktuell);
-    java.util.Calendar kalender = java.util.Calendar.getInstance();
-    kalender.setTime(jahr.getEndeGeschaeftsjahr());
-    int startjahr = jahr.getBeginnGeschaeftsjahrjahr();
-    int endjahr = kalender.get(java.util.Calendar.YEAR);
-    return startjahr == endjahr ? Integer.toString(startjahr)
-        : startjahr + "/" + endjahr;
   }
 
   private JahresvergleichDaten erstelleDaten(EnumSet<Abschnitt> abschnitte)

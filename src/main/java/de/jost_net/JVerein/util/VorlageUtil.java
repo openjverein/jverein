@@ -29,6 +29,7 @@ import de.jost_net.JVerein.Variable.BelegMap;
 import de.jost_net.JVerein.Variable.BuchungMap;
 import de.jost_net.JVerein.Variable.FilterMap;
 import de.jost_net.JVerein.Variable.JahresabschlussListeFilterMap;
+import de.jost_net.JVerein.Variable.JahresvergleichMap;
 import de.jost_net.JVerein.Variable.LastschriftMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
@@ -37,6 +38,7 @@ import de.jost_net.JVerein.Variable.SpendenbescheinigungMap;
 import de.jost_net.JVerein.Variable.WirtschaftsplanParameterMap;
 import de.jost_net.JVerein.gui.control.AbstractSaldoControl;
 import de.jost_net.JVerein.gui.control.JahresabschlussDetailControl;
+import de.jost_net.JVerein.gui.control.JahresvergleichControl;
 import de.jost_net.JVerein.io.AbrechnungSEPAParam;
 import de.jost_net.JVerein.io.VelocityTool;
 import de.jost_net.JVerein.io.Zeichen;
@@ -86,6 +88,13 @@ public class VorlageUtil
       }
       switch (typ)
       {
+        case JAHRESVERGLEICH_SUBTITEL:
+        case JAHRESVERGLEICH_GESAMT_SUBTITEL:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL:
+        case JAHRESVERGLEICH_PROJEKTE_SUBTITEL:
+          map = new JahresvergleichMap().getMap(
+              (JahresvergleichControl) obj, map);
+          break;
         case ABRECHNUNGSLAEUFE_DATEINAME:
         case ABRECHNUNGSLAEUFE_SUBTITEL:
         case ABRECHNUNGSLAEUFE_TITEL:
@@ -186,7 +195,12 @@ public class VorlageUtil
         case AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL:
         case JAHRESVERGLEICH_DATEINAME:
         case JAHRESVERGLEICH_TITEL:
-        case JAHRESVERGLEICH_SUBTITEL:
+        case JAHRESVERGLEICH_GESAMT_DATEINAME:
+        case JAHRESVERGLEICH_GESAMT_TITEL:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_DATEINAME:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_TITEL:
+        case JAHRESVERGLEICH_PROJEKTE_DATEINAME:
+        case JAHRESVERGLEICH_PROJEKTE_TITEL:
           map = new FilterMap().getMap((Map<Filter, String>) obj, map);
           break;
         case AUSWERTUNG_MITGLIED_DATEINAME:
@@ -830,6 +844,12 @@ public class VorlageUtil
           set.add(Filter.MITGLIEDSCHAFT_STATUS);
           map = new FilterMap().getDummyMap(set, map);
           break;
+        case JAHRESVERGLEICH_SUBTITEL:
+        case JAHRESVERGLEICH_GESAMT_SUBTITEL:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL:
+        case JAHRESVERGLEICH_PROJEKTE_SUBTITEL:
+          map = JahresvergleichMap.getDummyMap(map);
+          break;
         case SPENDENBESCHEINIGUNG_DATEINAME:
         case RECHNUNG_DATEINAME:
         case MAHNUNG_DATEINAME:
@@ -846,7 +866,12 @@ public class VorlageUtil
         case WIRTSCHAFTSPLAN_MEHRERE_SUBTITEL:
         case JAHRESVERGLEICH_DATEINAME:
         case JAHRESVERGLEICH_TITEL:
-        case JAHRESVERGLEICH_SUBTITEL:
+        case JAHRESVERGLEICH_GESAMT_DATEINAME:
+        case JAHRESVERGLEICH_GESAMT_TITEL:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_DATEINAME:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_TITEL:
+        case JAHRESVERGLEICH_PROJEKTE_DATEINAME:
+        case JAHRESVERGLEICH_PROJEKTE_TITEL:
         case BUCHUNGSKLASSEN_DATEINAME:
         case BUCHUNGSKLASSEN_TITEL:
         case BUCHUNGSKLASSEN_SUBTITEL:

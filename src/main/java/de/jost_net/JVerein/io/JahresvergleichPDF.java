@@ -43,30 +43,16 @@ public class JahresvergleichPDF implements ISaldoExport
 
   private Set<JahresvergleichDaten.Abschnitt> abschnitte;
 
-  private final String aktuellerZeitraum;
-
-  private final String vergleichszeitraum;
-
   public JahresvergleichPDF(JahresvergleichDaten daten)
   {
-    this(daten, EnumSet.allOf(JahresvergleichDaten.Abschnitt.class), null,
-        null);
+    this(daten, EnumSet.allOf(JahresvergleichDaten.Abschnitt.class));
   }
 
   public JahresvergleichPDF(JahresvergleichDaten daten,
       Set<JahresvergleichDaten.Abschnitt> abschnitte)
   {
-    this(daten, abschnitte, null, null);
-  }
-
-  public JahresvergleichPDF(JahresvergleichDaten daten,
-      Set<JahresvergleichDaten.Abschnitt> abschnitte,
-      String aktuellerZeitraum, String vergleichszeitraum)
-  {
     this.daten = daten;
     this.abschnitte = Set.copyOf(abschnitte);
-    this.aktuellerZeitraum = aktuellerZeitraum;
-    this.vergleichszeitraum = vergleichszeitraum;
   }
 
   boolean istAbschnittAusgewaehlt(JahresvergleichDaten.Abschnitt abschnitt)
@@ -209,12 +195,8 @@ public class JahresvergleichPDF implements ISaldoExport
   private void addHeaders(Reporter reporter, BaseColor color, Font font)
   {
     reporter.addHeaderColumn("Position", Element.ALIGN_LEFT, 65, color, font);
-    String aktuell = aktuellerZeitraum == null ? "Aktuell"
-        : "Aktuell (" + aktuellerZeitraum + ")";
-    String vorjahr = vergleichszeitraum == null ? "Vorjahr"
-        : "Vorjahr (" + vergleichszeitraum + ")";
-    reporter.addHeaderColumn(aktuell, Element.ALIGN_RIGHT, 20, color, font);
-    reporter.addHeaderColumn(vorjahr, Element.ALIGN_RIGHT, 25, color, font);
+    reporter.addHeaderColumn("Aktuell", Element.ALIGN_RIGHT, 20, color, font);
+    reporter.addHeaderColumn("Vorjahr", Element.ALIGN_RIGHT, 25, color, font);
     reporter.addHeaderColumn("Veränderung", Element.ALIGN_RIGHT, 23, color,
         font);
     reporter.addHeaderColumn("Veränderung %", Element.ALIGN_RIGHT, 17, color,
