@@ -306,10 +306,6 @@ public class LastschriftDetailControl extends VorZurueckControl
     }
 
     Date d = getLastschrift().getMandatDatum();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     this.mandatdatum = new DateInput(d, new JVDateFormatTTMMJJJJ());
     this.mandatdatum.setName("Datum des Mandats");
     mandatdatum.setEnabled(false);

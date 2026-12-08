@@ -189,15 +189,13 @@ public class BuchungImpl extends AbstractBelegDBObjectImpl
       Date startDatum = projekt.getStartDatum();
       Date endeDatum = projekt.getEndeDatum();
 
-      if (startDatum != null && !Einstellungen.NODATE.equals(startDatum)
-          && startDatum.after(getDatum()))
+      if (startDatum != null && startDatum.after(getDatum()))
       {
         throw new ApplicationException(
             "Buchungsdatum liegt vor dem Projektbeginn!");
       }
 
-      if (endeDatum != null && !Einstellungen.NODATE.equals(endeDatum)
-          && endeDatum.before(getDatum()))
+      if (endeDatum != null && endeDatum.before(getDatum()))
       {
         throw new ApplicationException(
             "Buchungsdatum liegt nach dem Projektende!");

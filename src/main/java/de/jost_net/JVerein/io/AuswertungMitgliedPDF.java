@@ -127,10 +127,6 @@ public class AuswertungMitgliedPDF extends AuswertungMitgliedAbstractPDF
               params.getFontNormal());
 
           Date d = m.getEintritt();
-          if (d.equals(Einstellungen.NODATE))
-          {
-            d = null;
-          }
           String zelle = "";
           if (d != null)
           {

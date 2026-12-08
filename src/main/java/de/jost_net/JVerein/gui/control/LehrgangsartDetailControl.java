@@ -19,7 +19,6 @@ package de.jost_net.JVerein.gui.control;
 import java.rmi.RemoteException;
 import java.util.Date;
 
-import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -79,10 +78,6 @@ public class LehrgangsartDetailControl extends VorZurueckControl implements Sava
       return von;
     }
     Date d = getLehrgangsart().getVon();
-    if (d != null && d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     this.von = new DateInput(d, new JVDateFormatTTMMJJJJ());
     this.von.setTitle("Von/am");
     this.von.setText("Bitte Beginn oder Tag der Veranstaltung wählen");
@@ -97,10 +92,6 @@ public class LehrgangsartDetailControl extends VorZurueckControl implements Sava
       return bis;
     }
     Date d = getLehrgangsart().getBis();
-    if (d != null && d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     this.bis = new DateInput(d, new JVDateFormatTTMMJJJJ());
     this.bis.setTitle("Bis");
     this.bis.setText("Bitte Ende der Veranstaltung wählen");
