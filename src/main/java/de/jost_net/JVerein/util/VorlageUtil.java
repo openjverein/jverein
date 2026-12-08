@@ -86,15 +86,14 @@ public class VorlageUtil
       {
         map = new MitgliedMap().getMap(((IMitglied) obj).getMitglied(), map);
       }
+      if (obj instanceof JahresvergleichControl
+          && isJahresvergleichUntertitel(typ))
+      {
+        map = new JahresvergleichMap().getMap(
+            (JahresvergleichControl) obj, map);
+      }
       switch (typ)
       {
-        case JAHRESVERGLEICH_SUBTITEL:
-        case JAHRESVERGLEICH_GESAMT_SUBTITEL:
-        case JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL:
-        case JAHRESVERGLEICH_PROJEKTE_SUBTITEL:
-          map = new JahresvergleichMap().getMap(
-              (JahresvergleichControl) obj, map);
-          break;
         case ABRECHNUNGSLAEUFE_DATEINAME:
         case ABRECHNUNGSLAEUFE_SUBTITEL:
         case ABRECHNUNGSLAEUFE_TITEL:
@@ -948,6 +947,20 @@ public class VorlageUtil
       //
     }
     return map;
+  }
+
+  private static boolean isJahresvergleichUntertitel(VorlageTyp typ)
+  {
+    switch (typ)
+    {
+      case JAHRESVERGLEICH_SUBTITEL:
+      case JAHRESVERGLEICH_GESAMT_SUBTITEL:
+      case JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL:
+      case JAHRESVERGLEICH_PROJEKTE_SUBTITEL:
+        return true;
+      default:
+        return false;
+    }
   }
 
   public static String translate(Map<String, Object> map, String inString,
