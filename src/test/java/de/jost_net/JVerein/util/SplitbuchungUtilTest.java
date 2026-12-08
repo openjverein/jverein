@@ -1,360 +1,453 @@
-
 package de.jost_net.JVerein.util;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
-import java.rmi.RemoteException;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.keys.ArtBuchungsart;
+import de.jost_net.JVerein.keys.SplitbuchungTyp;
+import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
+import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.jost_net.JVerein.server.AbstractH2Test;
-import de.willuhn.datasource.rmi.DBObject;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.util.ApplicationException;
 
 class SplitbuchungUtilTest extends AbstractH2Test
 {
-  @SuppressWarnings("unchecked")
-  private <T> T createObject(Class<T> clazz) throws RemoteException
+  private Konto konto;
+
+  private record SplitPosition(Long buchungsartId, BigDecimal betrag)
   {
-    return Einstellungen.getDBService()
-        .createObject((Class<? extends DBObject>) clazz, null);
   }
 
-  private Buchungsart createBuchungsart(String nummer) throws Exception
+  @BeforeEach
+  void vorbereiten() throws Exception
   {
-    Buchungsart ba = createObject(Buchungsart.class);
-    ba.setNummer(nummer);
-    ba.setBezeichnung("Test " + nummer);
-    ba.setArt(0);
-    ba.setStatus(0);
-    ba.setSpende(false);
-    ba.setAbschreibung(false);
-    ba.setRegexp(false);
-    ba.store();
-
-    return ba;
+    Einstellungen.setEinstellung(Property.STEUERINBUCHUNG, false);
+    Einstellungen.setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
+    Einstellungen.setEinstellung(Property.SPLITPOSITIONZWECK, false);
   }
 
-  private Sollbuchung createSollbuchung(String betrag) throws Exception
+  @Test
+  void ordnetEinzelpositionOhneSplitZu() throws Exception
   {
-    Sollbuchung soll = createObject(Sollbuchung.class);
-    soll.setBetrag(new BigDecimal(betrag));
-    soll.store();
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, art, "100.00");
 
-    return soll;
+    Buchung buchung = erstelleBuchung("100.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    assertNull(buchung.getSplitId());
+    assertEquals(Long.valueOf(art.getID()), buchung.getBuchungsartId());
+    assertEquals(Long.valueOf(sollbuchung.getID()), buchung.getSollbuchungID());
   }
 
-  private SollbuchungPosition createPosition(Sollbuchung soll,
-      Buchungsart buchungsart, String betrag, String zweck) throws Exception
+  @Test
+  void fasstMehrerePositionenGleicherBuchungsartZusammen() throws Exception
   {
-    SollbuchungPosition position = createObject(SollbuchungPosition.class);
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, art, "40.00");
+    erstellePosition(sollbuchung, art, "60.00");
+    erstellePosition(sollbuchung, art, "0.00");
+    Buchung buchung = erstelleBuchung("100.00", null, null);
 
-    position.setSollbuchung(soll.getID());
-    position.setBuchungsartId(Long.valueOf(buchungsart.getID()));
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    assertNull(buchung.getSplitId());
+    assertEquals(Long.valueOf(art.getID()), buchung.getBuchungsartId());
+    assertEquals(Long.valueOf(sollbuchung.getID()), buchung.getSollbuchungID());
+  }
+
+  @Test
+  void splittetVerschiedeneBuchungsarten() throws Exception
+  {
+    Buchungsart ersteArt = erstelleBuchungsart("Erste Art");
+    Buchungsart zweiteArt = erstelleBuchungsart("Zweite Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, ersteArt, "40.00");
+    erstellePosition(sollbuchung, zweiteArt, "60.00");
+    Buchung buchung = erstelleBuchung("100.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    List<Buchung> splitbuchungen = ermittleSplitbuchungen(buchung);
+    assertEquals(4, splitbuchungen.size());
+    pruefeSplitPositionen(splitbuchungen,
+        new SplitPosition(Long.valueOf(ersteArt.getID()),
+            new BigDecimal("40.00")),
+        new SplitPosition(Long.valueOf(zweiteArt.getID()),
+            new BigDecimal("60.00")));
+    assertEquals(new BigDecimal("100.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.HAUPT));
+    assertEquals(new BigDecimal("-100.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.GEGEN));
+  }
+
+  @Test
+  void behandeltPositiveUnterzahlungMehrererPositionen() throws Exception
+  {
+    Buchungsart ersteArt = erstelleBuchungsart("Erste Art");
+    Buchungsart zweiteArt = erstelleBuchungsart("Zweite Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, ersteArt, "40.00");
+    erstellePosition(sollbuchung, zweiteArt, "60.00");
+    Buchung buchung = erstelleBuchung("80.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    List<Buchung> splitbuchungen = ermittleSplitbuchungen(buchung);
+    assertEquals(4, splitbuchungen.size());
+    assertEquals(new BigDecimal("80.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.HAUPT));
+    assertEquals(new BigDecimal("-80.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.GEGEN));
+    pruefeSplitPositionen(splitbuchungen,
+        new SplitPosition(Long.valueOf(ersteArt.getID()),
+            new BigDecimal("40.00")),
+        new SplitPosition(Long.valueOf(zweiteArt.getID()),
+            new BigDecimal("40.00")));
+  }
+
+  @Test
+  void gibtPositiveUeberzahlungAlsRestbuchungZurueck() throws Exception
+  {
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, art, "100.00");
+    Buchung buchung = erstelleBuchung("120.00", null, null);
+
+    Buchung rest = SplitbuchungUtil.autoSplit(buchung, sollbuchung, false);
+
+    assertNotNull(rest);
+    assertEquals(new BigDecimal("20.00"), rest.getBetrag());
+    assertNull(rest.getSollbuchungID());
+    List<Buchung> splitbuchungen = ermittleSplitbuchungen(buchung);
+    assertEquals(4, splitbuchungen.size());
+    assertEquals(new BigDecimal("120.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.HAUPT));
+    pruefeSplitPositionen(splitbuchungen,
+        new SplitPosition(Long.valueOf(art.getID()), new BigDecimal("100.00")),
+        new SplitPosition(Long.valueOf(art.getID()), new BigDecimal("20.00")));
+  }
+
+  @Test
+  void behandeltNegativeUnterzahlungMehrererPositionen() throws Exception
+  {
+    Buchungsart ersteArt = erstelleBuchungsart("Erste Art");
+    Buchungsart zweiteArt = erstelleBuchungsart("Zweite Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("-100.00");
+    erstellePosition(sollbuchung, ersteArt, "-40.00");
+    erstellePosition(sollbuchung, zweiteArt, "-60.00");
+    Buchung buchung = erstelleBuchung("-80.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    List<Buchung> splitbuchungen = ermittleSplitbuchungen(buchung);
+    assertEquals(4, splitbuchungen.size());
+    assertEquals(new BigDecimal("-80.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.HAUPT));
+    assertEquals(new BigDecimal("80.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.GEGEN));
+    pruefeSplitPositionen(splitbuchungen,
+        new SplitPosition(Long.valueOf(ersteArt.getID()),
+            new BigDecimal("-40.00")),
+        new SplitPosition(Long.valueOf(zweiteArt.getID()),
+            new BigDecimal("-40.00")));
+  }
+
+  @Test
+  void gibtNegativeUeberzahlungAlsRestbuchungZurueck() throws Exception
+  {
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("-100.00");
+    erstellePosition(sollbuchung, art, "-100.00");
+    Buchung buchung = erstelleBuchung("-120.00", null, null);
+
+    Buchung rest = SplitbuchungUtil.autoSplit(buchung, sollbuchung, false);
+
+    assertNotNull(rest);
+    assertEquals(new BigDecimal("-20.00"), rest.getBetrag());
+    assertNull(rest.getSollbuchungID());
+    List<Buchung> splitbuchungen = ermittleSplitbuchungen(buchung);
+    assertEquals(4, splitbuchungen.size());
+    assertEquals(new BigDecimal("-120.00"),
+        betragFuerSplitTyp(splitbuchungen, SplitbuchungTyp.HAUPT));
+    pruefeSplitPositionen(splitbuchungen,
+        new SplitPosition(Long.valueOf(art.getID()), new BigDecimal("-100.00")),
+        new SplitPosition(Long.valueOf(art.getID()), new BigDecimal("-20.00")));
+  }
+
+  @Test
+  void ziehtBereitsZugeordneteBuchungenAb() throws Exception
+  {
+    Buchungsart ersteArt = erstelleBuchungsart("Erste Art");
+    Buchungsart zweiteArt = erstelleBuchungsart("Zweite Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, ersteArt, "50.00");
+    erstellePosition(sollbuchung, zweiteArt, "50.00");
+    erstelleBuchung("20.00", sollbuchung, ersteArt);
+    Buchung buchung = erstelleBuchung("80.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    pruefeSplitPositionen(ermittleSplitbuchungen(buchung),
+        new SplitPosition(Long.valueOf(ersteArt.getID()),
+            new BigDecimal("30.00")),
+        new SplitPosition(Long.valueOf(zweiteArt.getID()),
+            new BigDecimal("50.00")));
+  }
+
+  @Test
+  void ignoriertBereitsUeberzahltePosition() throws Exception
+  {
+    Buchungsart ersteArt = erstelleBuchungsart("Erste Art");
+    Buchungsart zweiteArt = erstelleBuchungsart("Zweite Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, ersteArt, "40.00");
+    erstellePosition(sollbuchung, zweiteArt, "60.00");
+    erstelleBuchung("50.00", sollbuchung, ersteArt);
+    Buchung buchung = erstelleBuchung("60.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    assertNull(buchung.getSplitId());
+    assertEquals(Long.valueOf(zweiteArt.getID()), buchung.getBuchungsartId());
+    assertEquals(Long.valueOf(sollbuchung.getID()), buchung.getSollbuchungID());
+  }
+
+  @Test
+  void wirftOhneFallbackBeiPositionOhneBuchungsart() throws Exception
+  {
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, art, "50.00");
+    erstellePosition(sollbuchung, null, "50.00");
+    Buchung buchung = erstelleBuchung("100.00", null, null);
+
+    assertThrows(ApplicationException.class,
+        () -> SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+    assertNull(buchung.getSplitId());
+    assertNull(buchung.getSollbuchungID());
+  }
+
+  @Test
+  void verwendetFallbackBeiPositionOhneBuchungsart() throws Exception
+  {
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, art, "100.00");
+    erstellePosition(sollbuchung, null, "0.00");
+    Buchung buchung = erstelleBuchung("100.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, true));
+
+    assertNull(buchung.getSplitId());
+    assertEquals(Long.valueOf(art.getID()), buchung.getBuchungsartId());
+    assertEquals(Long.valueOf(sollbuchung.getID()), buchung.getSollbuchungID());
+  }
+
+  @Test
+  void lehntLeerePositionslisteMitUndOhneFallbackAb() throws Exception
+  {
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    Buchung buchung = erstelleBuchung("100.00", null, null);
+
+    assertThrows(ApplicationException.class,
+        () -> SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+    assertThrows(ApplicationException.class,
+        () -> SplitbuchungUtil.autoSplit(buchung, sollbuchung, true));
+    assertNull(buchung.getSollbuchungID());
+  }
+
+  @Test
+  void entferntSollbuchungszuordnungOhneSollbuchung() throws Exception
+  {
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, art, "100.00");
+    Buchung buchung = erstelleBuchung("100.00", sollbuchung, art);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, null, false));
+
+    assertNull(buchung.getSollbuchungID());
+  }
+
+  @Test
+  void behaeltUnterzahlungBeiEinzelpositionOhneSplit() throws Exception
+  {
+    Buchungsart art = erstelleBuchungsart("Eine Art");
+    Sollbuchung sollbuchung = erstelleSollbuchung("100.00");
+    erstellePosition(sollbuchung, art, "100.00");
+    Buchung buchung = erstelleBuchung("80.00", null, null);
+
+    assertNull(SplitbuchungUtil.autoSplit(buchung, sollbuchung, false));
+
+    assertNull(buchung.getSplitId());
+    assertEquals(Long.valueOf(art.getID()), buchung.getBuchungsartId());
+    assertEquals(Long.valueOf(sollbuchung.getID()), buchung.getSollbuchungID());
+  }
+
+  private Sollbuchung erstelleSollbuchung(String betrag) throws Exception
+  {
+    Mitglied mitglied = (Mitglied) Einstellungen.getDBService()
+        .createObject(Mitglied.class, null);
+    mitglied.setMitgliedstyp(Long.valueOf(Mitgliedstyp.SPENDER));
+    mitglied.setPersonenart("N");
+    mitglied.setName("Test");
+    mitglied.setVorname("Mitglied");
+    mitglied.setGeschlecht("o");
+    mitglied.setGeburtsdatum(new Date());
+    mitglied.setStrasse("");
+    mitglied.setPlz("");
+    mitglied.setOrt("");
+    mitglied.setStaat("DE");
+    mitglied.setAdressierungszusatz("");
+    mitglied.setEintritt(new Date());
+    mitglied.setZahlungsweg(Zahlungsweg.ÜBERWEISUNG);
+    mitglied.store();
+
+    Sollbuchung sollbuchung = (Sollbuchung) Einstellungen.getDBService()
+        .createObject(Sollbuchung.class, null);
+    sollbuchung.setMitglied(mitglied);
+    sollbuchung.setZahler(mitglied);
+    sollbuchung.setDatum(new Date());
+    sollbuchung.setZweck1("Testsollbuchung");
+    sollbuchung.setBetrag(new BigDecimal(betrag));
+    sollbuchung.store();
+    return sollbuchung;
+  }
+
+  private void erstellePosition(Sollbuchung sollbuchung,
+      Buchungsart buchungsart, String betrag) throws Exception
+  {
+    SollbuchungPosition position = (SollbuchungPosition) Einstellungen
+        .getDBService().createObject(SollbuchungPosition.class, null);
+    position.setSollbuchung(sollbuchung.getID());
+    position.setDatum(new Date());
     position.setBetrag(new BigDecimal(betrag));
-    position.setZweck(zweck);
+    position.setZweck("Testposition");
+    if (buchungsart != null)
+    {
+      position.setBuchungsartId(Long.valueOf(buchungsart.getID()));
+    }
     position.store();
-
-    return position;
   }
 
-  private Buchung createBuchung(String betrag) throws Exception
+  private Buchung erstelleBuchung(String betrag, Sollbuchung sollbuchung,
+      Buchungsart buchungsart) throws Exception
   {
-    Buchung buchung = createObject(Buchung.class);
-    buchung.setBetrag(new BigDecimal(betrag));
-    buchung.store();
+    if (konto == null)
+    {
+      konto = (Konto) Einstellungen.getDBService().createObject(Konto.class,
+          null);
+      konto.setNummer("100");
+      konto.setBezeichnung("Testkonto");
+      konto.setEroeffnung(new Date());
+      konto.store();
+    }
 
+    Buchung buchung = (Buchung) Einstellungen.getDBService()
+        .createObject(Buchung.class, null);
+    buchung.setKonto(konto);
+    buchung.setDatum(new Date());
+    buchung.setBetrag(new BigDecimal(betrag));
+    if (sollbuchung != null)
+    {
+      buchung.setSollbuchung(sollbuchung);
+    }
+    if (buchungsart != null)
+    {
+      buchung.setBuchungsartId(Long.valueOf(buchungsart.getID()));
+    }
+    buchung.store();
     return buchung;
   }
 
-  private void setEinstellung(Property property, Object value)
-      throws RemoteException, ApplicationException
+  private List<Buchung> ermittleSplitbuchungen(Buchung buchung) throws Exception
   {
-    Einstellungen.setEinstellung(property, value);
+    DBIterator<Buchung> iterator = Einstellungen.getDBService()
+        .createList(Buchung.class);
+    iterator.addFilter("splitid = ?", buchung.getID());
+    List<Buchung> splitbuchungen = new ArrayList<>();
+    while (iterator.hasNext())
+    {
+      splitbuchungen.add(iterator.next());
+    }
+    return splitbuchungen;
   }
 
-  // ------------------------------------------------------------
-  // positionenZusammenfassen
-  // ------------------------------------------------------------
-
-  @Test
-  void testPositionenZusammenfassen() throws Exception
+  private void pruefeSplitPositionen(List<Buchung> buchungen,
+      SplitPosition... erwartetePositionen) throws Exception
   {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-
-    Buchungsart ba = createBuchungsart("100");
-
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    createPosition(soll, ba, "30.00", "Mitgliedsbeitrag");
-    createPosition(soll, ba, "70.00", "Zusatzbeitrag");
-
-    HashMap<String, BigDecimal> splitMap = new HashMap<>();
-    HashMap<String, String> zweckMap = new HashMap<>();
-
-    SplitbuchungUtil.positionenZusammenfassen(soll, splitMap, zweckMap);
-
-    String key = ba.getID() + "-#";
-
-    assertEquals(0, splitMap.get(key).compareTo(new BigDecimal("100.00")));
-
-    assertEquals("Mitgliedsbeitrag, Zusatzbeitrag", zweckMap.get(key));
+    List<SplitPosition> tatsaechlichePositionen = new ArrayList<>();
+    for (Buchung buchung : buchungen)
+    {
+      if (buchung.getSplitTyp() == SplitbuchungTyp.SPLIT)
+      {
+        tatsaechlichePositionen.add(
+            new SplitPosition(buchung.getBuchungsartId(), buchung.getBetrag()));
+      }
+    }
+    List<SplitPosition> erwarteteListe = new ArrayList<>(
+        List.of(erwartetePositionen));
+    Comparator<SplitPosition> sortierung = Comparator
+        .comparing(SplitPosition::buchungsartId)
+        .thenComparing(SplitPosition::betrag);
+    tatsaechlichePositionen.sort(sortierung);
+    erwarteteListe.sort(sortierung);
+    assertEquals(erwarteteListe, tatsaechlichePositionen);
   }
 
-  @Test
-  void testPositionenOhneBuchungsart() throws Exception
+  private BigDecimal betragFuerSplitTyp(List<Buchung> buchungen, int typ)
+      throws Exception
   {
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    SollbuchungPosition position = createObject(SollbuchungPosition.class);
-
-    position.setSollbuchung(soll.getID());
-    position.setBetrag(new BigDecimal("100.00"));
-    position.store();
-
-    assertThrows(ApplicationException.class, () -> SplitbuchungUtil
-        .positionenZusammenfassen(soll, new HashMap<>(), new HashMap<>()));
+    BigDecimal betrag = null;
+    int treffer = 0;
+    for (Buchung buchung : buchungen)
+    {
+      if (buchung.getSplitTyp() == typ)
+      {
+        betrag = buchung.getBetrag();
+        treffer++;
+      }
+    }
+    assertEquals(1, treffer);
+    return betrag;
   }
 
-  // ------------------------------------------------------------
-  // positionenAbgleichen
-  // ------------------------------------------------------------
-
-  @Test
-  void testPositionenAbgleichen() throws Exception
+  private Buchungsart erstelleBuchungsart(String bezeichnung) throws Exception
   {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-
-    Buchungsart ba = createBuchungsart("100");
-
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    createPosition(soll, ba, "100.00", "Beitrag");
-
-    HashMap<String, BigDecimal> splitMap = new HashMap<>();
-    HashMap<String, String> zweckMap = new HashMap<>();
-
-    SplitbuchungUtil.positionenAbgleichen(soll, splitMap, zweckMap, true);
-
-    assertEquals(0,
-        splitMap.get(ba.getID() + "-#").compareTo(new BigDecimal("100.00")));
+    Buchungsart buchungsart = (Buchungsart) Einstellungen.getDBService()
+        .createObject(Buchungsart.class, null);
+    buchungsart.setNummer(bezeichnung);
+    buchungsart.setBezeichnung(bezeichnung);
+    buchungsart.setArt(ArtBuchungsart.EINNAHME);
+    buchungsart.setRegexp(false);
+    buchungsart.setSpende(false);
+    buchungsart.setAbschreibung(false);
+    buchungsart.store();
+    return buchungsart;
   }
 
-  // ------------------------------------------------------------
-  // autoSplit
-  // ------------------------------------------------------------
-
-  @Test
-  void testAutoSplitNullSollbuchung() throws Exception
-  {
-    Buchung buchung = createBuchung("100.00");
-
-    Buchung rest = SplitbuchungUtil.autoSplit(buchung, null, false);
-
-    assertNull(rest);
-
-    assertNull(buchung.getSollbuchung());
-  }
-
-  @Test
-  void testAutoSplitEmptyPositions() throws Exception
-  {
-    Buchung buchung = createBuchung("100.00");
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    ApplicationException exception = assertThrows(ApplicationException.class,
-        () -> SplitbuchungUtil.autoSplit(buchung, soll, false));
-
-    assertEquals("Sollbuchung enthält keine Positionen",
-        exception.getMessage());
-  }
-
-  @Test
-  void testAutoSplitSinglePosition() throws Exception
-  {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-
-    Buchungsart ba = createBuchungsart("100");
-
-    Sollbuchung soll = createSollbuchung("100.00");
-    createPosition(soll, ba, "100.00", "Beitrag");
-
-    Buchung buchung = createBuchung("100.00");
-
-    Buchung rest = SplitbuchungUtil.autoSplit(buchung, soll, false);
-
-    assertNull(rest);
-
-    assertEquals(ba.getID(), buchung.getBuchungsartId());
-
-    assertNotNull(buchung.getSollbuchung());
-  }
-
-  @Test
-  void testAutoSplitTwoPositions() throws Exception
-  {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-    setEinstellung(Property.SPLITPOSITIONZWECK, true);
-
-    Buchungsart ba1 = createBuchungsart("100");
-    Buchungsart ba2 = createBuchungsart("200");
-
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    createPosition(soll, ba1, "60.00", "Beitrag");
-    createPosition(soll, ba2, "40.00", "Spende");
-
-    Buchung buchung = createBuchung("100.00");
-
-    Buchung rest = SplitbuchungUtil.autoSplit(buchung, soll, false);
-
-    assertNull(rest);
-
-    assertNotNull(buchung.getSplitId());
-
-    SplitbuchungUtil.positionenAbgleichen(soll, new HashMap<>(),
-        new HashMap<>(), true);
-  }
-
-  @Test
-  void testAutoSplitWithRestbetrag() throws Exception
-  {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-    setEinstellung(Property.SPLITPOSITIONZWECK, true);
-
-    Buchungsart ba1 = createBuchungsart("100");
-    Buchungsart ba2 = createBuchungsart("200");
-
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    createPosition(soll, ba1, "60.00", "Beitrag");
-    createPosition(soll, ba2, "40.00", "Spende");
-
-    Buchung buchung = createBuchung("120.00");
-
-    Buchung rest = SplitbuchungUtil.autoSplit(buchung, soll, false);
-
-    assertNotNull(rest);
-
-    assertEquals(0, rest.getBetrag().compareTo(new BigDecimal("20.00")));
-  }
-
-  @Test
-  void testAutoSplitNegativeAmount() throws Exception
-  {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-    setEinstellung(Property.SPLITPOSITIONZWECK, true);
-
-    Buchungsart ba1 = createBuchungsart("100");
-    Buchungsart ba2 = createBuchungsart("200");
-
-    Sollbuchung soll = createSollbuchung("-100.00");
-
-    createPosition(soll, ba1, "-60.00", "Beitrag");
-    createPosition(soll, ba2, "-40.00", "Spende");
-
-    Buchung buchung = createBuchung("-100.00");
-
-    Buchung rest = SplitbuchungUtil.autoSplit(buchung, soll, false);
-
-    assertNull(rest);
-    assertNotNull(buchung.getSplitId());
-  }
-
-  @Test
-  void testAutoSplitFallback() throws Exception
-  {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    Buchungsart ba = createBuchungsart("100");
-
-    createPosition(soll, ba, "100.00", "Beitrag");
-
-    Buchung buchung = createBuchung("100.00");
-
-    // Eine fehlende Buchungsart in der zweiten Position erzwingt
-    // einen Fehler beim Zusammenfassen.
-    SollbuchungPosition position = createObject(SollbuchungPosition.class);
-
-    position.setSollbuchung(soll.getID());
-    position.setBetrag(new BigDecimal("10.00"));
-    position.store();
-
-    // Ohne Fallback muss die Exception weitergereicht werden.
-    assertThrows(ApplicationException.class,
-        () -> SplitbuchungUtil.autoSplit(buchung, soll, false));
-  }
-
-  @Test
-  void testAutoSplitFallbackEnabled() throws Exception
-  {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    Buchungsart ba = createBuchungsart("100");
-
-    SollbuchungPosition position = createObject(SollbuchungPosition.class);
-
-    position.setSollbuchung(soll.getID());
-    position.setBetrag(new BigDecimal("100.00"));
-    position.store();
-
-    Buchung buchung = createBuchung("100.00");
-
-    assertDoesNotThrow(() -> SplitbuchungUtil.autoSplit(buchung, soll, true));
-
-    assertEquals(ba.getID(), buchung.getBuchungsartId());
-  }
-
-  @Test
-  void testAutoSplitAlreadySplit() throws Exception
-  {
-    setEinstellung(Property.STEUERINBUCHUNG, false);
-    setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-    setEinstellung(Property.SPLITPOSITIONZWECK, true);
-
-    Buchungsart ba1 = createBuchungsart("100");
-    Buchungsart ba2 = createBuchungsart("200");
-
-    Sollbuchung soll = createSollbuchung("100.00");
-
-    createPosition(soll, ba1, "60.00", "Beitrag");
-    createPosition(soll, ba2, "40.00", "Spende");
-
-    Buchung buchung = createBuchung("100.00");
-
-    SplitbuchungUtil.autoSplit(buchung, soll, false);
-
-    Buchung neuGeladen = Einstellungen.getDBService()
-        .createObject(Buchung.class, buchung.getID());
-
-    assertNotNull(neuGeladen.getSplitId());
-
-    Sollbuchung soll2 = createSollbuchung("100.00");
-
-    createPosition(soll2, ba1, "30.00", "Beitrag");
-    createPosition(soll2, ba2, "70.00", "Spende");
-
-    assertDoesNotThrow(
-        () -> SplitbuchungUtil.autoSplit(neuGeladen, soll2, false));
-  }
 }
