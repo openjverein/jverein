@@ -1,10 +1,13 @@
 package de.jost_net.JVerein.io;
 
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.net.MalformedURLException;
+import java.net.URLConnection;
 import java.rmi.RemoteException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -178,12 +181,31 @@ public class BelegBuchungExport implements Exporter
   {
     addBelegKopf(reporter, params, beleg, 0, 0);
 
-    String[] headers = { "Datum", "Text", "Name", "Betrag", "Steuersatz",
-        "Konto", "Buchungsart", "Buchungsklasse" };
-    int[] widths = { 15, 30, 25, 15, 12, 15, 15, 15 };
-    for (int i = 0; i < headers.length; i++)
+    boolean steuerInBuchung = (Boolean) Einstellungen
+        .getEinstellung(Property.STEUERINBUCHUNG);
+    boolean klasseInBuchung = (Boolean) Einstellungen
+        .getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG);
+
+    reporter.addHeaderColumn("Datum", Element.ALIGN_LEFT, 15,
+        params.getColorHeader(), params.getFontHeader());
+    reporter.addHeaderColumn("Text", Element.ALIGN_LEFT, 30,
+        params.getColorHeader(), params.getFontHeader());
+    reporter.addHeaderColumn("Name", Element.ALIGN_LEFT, 25,
+        params.getColorHeader(), params.getFontHeader());
+    reporter.addHeaderColumn("Betrag", Element.ALIGN_LEFT, 15,
+        params.getColorHeader(), params.getFontHeader());
+    if (steuerInBuchung)
     {
-      reporter.addHeaderColumn(headers[i], Element.ALIGN_LEFT, widths[i],
+      reporter.addHeaderColumn("Steuersatz", Element.ALIGN_LEFT, 12,
+          params.getColorHeader(), params.getFontHeader());
+    }
+    reporter.addHeaderColumn("Konto", Element.ALIGN_LEFT, 15,
+        params.getColorHeader(), params.getFontHeader());
+    reporter.addHeaderColumn("Buchungsart", Element.ALIGN_LEFT, 15,
+        params.getColorHeader(), params.getFontHeader());
+    if (klasseInBuchung)
+    {
+      reporter.addHeaderColumn("Buchungsklasse", Element.ALIGN_LEFT, 15,
           params.getColorHeader(), params.getFontHeader());
     }
     reporter.createHeader(100f, Element.ALIGN_LEFT);
@@ -210,15 +232,18 @@ public class BelegBuchungExport implements Exporter
 
       reporter.addColumn(betrag, null, params.getFontNormal(), false);
 
-      String steuersatz = "";
-      if (buchung.getSteuer() != null)
+      if (steuerInBuchung)
       {
-        steuersatz = Einstellungen.BIGDECIMALFORMAT
-            .format(buchung.getSteuer().getSatz()) + " %";
-      }
+        String steuersatz = "";
+        if (buchung.getSteuer() != null)
+        {
+          steuersatz = Einstellungen.BIGDECIMALFORMAT
+              .format(buchung.getSteuer().getSatz()) + " %";
+        }
 
-      reporter.addColumn(steuersatz, Element.ALIGN_RIGHT,
-          params.getFontNormal());
+        reporter.addColumn(steuersatz, Element.ALIGN_RIGHT,
+            params.getFontNormal());
+      }
 
       reporter.addColumn(buchung.getKonto().getNummer(), Element.ALIGN_LEFT,
           params.getFontNormal());
@@ -228,10 +253,13 @@ public class BelegBuchungExport implements Exporter
               : buchung.getBuchungsart().getBezeichnung(),
           Element.ALIGN_LEFT, params.getFontNormal());
 
-      reporter.addColumn(
-          buchung.getBuchungsklasse() == null ? ""
-              : buchung.getBuchungsklasse().getBezeichnung(),
-          Element.ALIGN_LEFT, params.getFontNormal());
+      if (klasseInBuchung)
+      {
+        reporter.addColumn(
+            buchung.getBuchungsklasse() == null ? ""
+                : buchung.getBuchungsklasse().getBezeichnung(),
+            Element.ALIGN_LEFT, params.getFontNormal());
+      }
     }
 
     // Summenzeile
@@ -241,8 +269,10 @@ public class BelegBuchungExport implements Exporter
     reporter.addColumn(summeBetrag, params.getColorTable(),
         params.getFontFett(), false);
 
+    int trailingColumns = 2 + (steuerInBuchung ? 1 : 0)
+        + (klasseInBuchung ? 1 : 0);
     reporter.addColumn("", Element.ALIGN_RIGHT, params.getColorTable(), true,
-        params.getFontFett(), 4);
+        params.getFontFett(), trailingColumns);
 
     reporter.closeTable();
   }
@@ -272,7 +302,7 @@ public class BelegBuchungExport implements Exporter
         addBelegKopf(reporter, params, beleg, 0, 0);
       }
 
-      String mimeType = Files.probeContentType(file.toPath());
+      String mimeType = getMimeType(file);
 
       if ("application/pdf".equals(mimeType))
       {
@@ -296,6 +326,30 @@ public class BelegBuchungExport implements Exporter
     {
       addFehlertext(reporter, params, e.getMessage());
     }
+  }
+
+  private String getMimeType(File file) throws IOException
+  {
+    byte[] header;
+    try (InputStream input = new BufferedInputStream(
+        Files.newInputStream(file.toPath())))
+    {
+      input.mark(1024);
+      header = input.readNBytes(1024);
+      if (new String(header, StandardCharsets.ISO_8859_1).contains("%PDF-"))
+      {
+        return "application/pdf";
+      }
+
+      input.reset();
+      String mimeType = URLConnection.guessContentTypeFromStream(input);
+      if (mimeType != null)
+      {
+        return mimeType;
+      }
+    }
+
+    return Files.probeContentType(file.toPath());
   }
 
   private void addFehlertext(Reporter reporter, ExportLayoutParam params,
