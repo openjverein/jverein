@@ -27,9 +27,8 @@ import com.itextpdf.text.pdf.PdfWriter;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog;
-import de.jost_net.JVerein.gui.view.BuchungListeView;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Beleg;
@@ -38,14 +37,16 @@ import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.BeanUtil;
 import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.jameica.gui.GUI;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 
 public class BelegBuchungExport implements Exporter
 {
-
-  private static final float MIN_HEIGHT = 80;
+  /**
+   * Höhe die der Beleg mindestens haben muss, wenn kleiner wird er auf eine
+   * neue Seite gedruckt.
+   */
+  private static final float MIN_HEIGHT = 150;
 
   private final List<PdfReader> pdfReaders = new ArrayList<>();
 
@@ -54,13 +55,13 @@ public class BelegBuchungExport implements Exporter
   @Override
   public String getName()
   {
-    return "Beleg mit aufgedrucken Buchungsdaten";
+    return "Belege mit aufgedrucken Buchungsdaten";
   }
 
   @Override
   public IOFormat[] getIOFormats(Class<?> objectType)
   {
-    if (objectType != BuchungListeView.class)
+    if (!Buchung.class.isAssignableFrom(objectType))
     {
       return null;
     }
@@ -84,26 +85,11 @@ public class BelegBuchungExport implements Exporter
   }
 
   @Override
-  public void doExport(Object[] os, IOFormat format, File file,
-      ExportLayoutParam params, ProgressMonitor monitor)
+  public void doExport(Object[] objects, Map<Filter, String> filterMap,
+      File file, ExportLayoutParam params, ProgressMonitor monitor)
       throws ApplicationException, DocumentException, IOException
   {
     pdfReaders.clear();
-
-    // TODO auf andere Weise die Liste holen
-    final Object[][] obs = new Object[1][];
-    GUI.startSync(() -> {
-      BuchungsControl control = (BuchungsControl) os[0];
-      try
-      {
-        obs[0] = control.getTablePart().getItems().toArray();
-      }
-      catch (RemoteException | ApplicationException e)
-      {
-        e.printStackTrace();
-      }
-    });
-    Object[] objects = obs[0];
 
     if (file.isDirectory())
     {
@@ -123,6 +109,7 @@ public class BelegBuchungExport implements Exporter
       if (o instanceof Buchung buchung)
       {
         DBIterator<Beleg> it = buchung.getBelegList();
+        // Haupt- und Gegenbuchungen werden nicht ausgegeen
         if (!it.hasNext() && (buchung.getSplitTyp() == null
             || buchung.getSplitTyp() == SplitbuchungTyp.SPLIT))
         {
@@ -175,15 +162,33 @@ public class BelegBuchungExport implements Exporter
     }
   }
 
+  /**
+   * Schreibt die Buchungsdaten in das PDF
+   * 
+   * @param reporter
+   * @param params
+   * @param beleg
+   * @param buchungen
+   * @throws DocumentException
+   * @throws RemoteException
+   */
   private void addBuchung(Reporter reporter, ExportLayoutParam params,
       Beleg beleg, List<Buchung> buchungen)
       throws DocumentException, RemoteException
   {
     addBelegKopf(reporter, params, beleg, 0, 0);
-    addBuchungHeader(reporter, params);
+
+    String[] headers = { "Datum", "Text", "Name", "Betrag", "Steuersatz",
+        "Konto", "Buchungsart", "Buchungsklasse" };
+    int[] widths = { 15, 30, 25, 15, 12, 15, 15, 15 };
+    for (int i = 0; i < headers.length; i++)
+    {
+      reporter.addHeaderColumn(headers[i], Element.ALIGN_LEFT, widths[i],
+          params.getColorHeader(), params.getFontHeader());
+    }
+    reporter.createHeader(100f, Element.ALIGN_LEFT);
 
     summeBetrag = BigDecimal.ZERO;
-    BigDecimal summeNetto = BigDecimal.ZERO;
 
     for (Buchung buchung : buchungen)
     {
@@ -193,7 +198,6 @@ public class BelegBuchungExport implements Exporter
           : BigDecimal.ZERO;
 
       summeBetrag = summeBetrag.add(betrag);
-      summeNetto = summeNetto.add(netto);
 
       reporter.addColumn(buchung.getDatum(), Element.ALIGN_LEFT,
           params.getFontNormal());
@@ -216,8 +220,6 @@ public class BelegBuchungExport implements Exporter
       reporter.addColumn(steuersatz, Element.ALIGN_RIGHT,
           params.getFontNormal());
 
-      reporter.addColumn(netto, null, params.getFontNormal(), false);
-
       reporter.addColumn(buchung.getKonto().getNummer(), Element.ALIGN_LEFT,
           params.getFontNormal());
 
@@ -239,41 +241,22 @@ public class BelegBuchungExport implements Exporter
     reporter.addColumn(summeBetrag, params.getColorTable(),
         params.getFontFett(), false);
 
-    reporter.addColumn("", Element.ALIGN_RIGHT, params.getColorTable(),
-        params.getFontFett());
-
-    reporter.addColumn(summeNetto, params.getColorTable(), params.getFontFett(),
-        false);
-
-    reporter.addColumn("", Element.ALIGN_LEFT, params.getColorTable(),
-        params.getFontFett());
-
-    reporter.addColumn("", Element.ALIGN_LEFT, params.getColorTable(),
-        params.getFontFett());
-
-    reporter.addColumn("", Element.ALIGN_LEFT, params.getColorTable(),
-        params.getFontFett());
+    reporter.addColumn("", Element.ALIGN_RIGHT, params.getColorTable(), true,
+        params.getFontFett(), 4);
 
     reporter.closeTable();
   }
 
-  private void addBuchungHeader(Reporter reporter, ExportLayoutParam params)
-      throws DocumentException
-  {
-    String[] headers = { "Datum", "Text", "Name", "Betrag", "Steuersatz",
-        "Netto", "Konto", "Buchungsart", "Buchungsklasse" };
-
-    int[] widths = { 15, 30, 25, 15, 12, 18, 15, 15, 15 };
-
-    for (int i = 0; i < headers.length; i++)
-    {
-      reporter.addHeaderColumn(headers[i], Element.ALIGN_LEFT, widths[i],
-          params.getColorHeader(), params.getFontHeader());
-    }
-
-    reporter.createHeader(100f, Element.ALIGN_LEFT);
-  }
-
+  /**
+   * Druckt den Beleg in das PDF unter die Buchungsdaten, wenn nicht genug Platz
+   * vorhanden ist, wird er auf eine neue Seite geschrieben.
+   * 
+   * @param reporter
+   * @param params
+   * @param beleg
+   * @throws IOException
+   * @throws DocumentException
+   */
   private void addBeleg(Reporter reporter, ExportLayoutParam params,
       Beleg beleg) throws IOException, DocumentException
   {
@@ -408,6 +391,17 @@ public class BelegBuchungExport implements Exporter
     doc.add(paragraph);
   }
 
+  /**
+   * Schribt die Kopfdaten
+   * 
+   * @param reporter
+   * @param params
+   * @param beleg
+   * @param seite
+   * @param seitenGes
+   * @throws DocumentException
+   * @throws RemoteException
+   */
   private void addBelegKopf(Reporter reporter, ExportLayoutParam params,
       Beleg beleg, int seite, int seitenGes)
       throws DocumentException, RemoteException
@@ -465,15 +459,16 @@ public class BelegBuchungExport implements Exporter
   }
 
   @Override
-  public String getDateiname(Object object)
+  public String getDateiname(Map<Filter, String> filterMap, Object[] objects,
+      ExportOptionen optionen)
   {
-    return VorlageUtil.getName(VorlageTyp.BELEG_BUCHUNGEN_DATEINAME, null);
+    return VorlageUtil.getName(VorlageTyp.BELEG_BUCHUNGEN_EXPORT_DATEINAME,
+        null);
   }
 
   @Override
   public int getExportDialogOptions()
   {
-    return AbstractPartExportDialog.OPTION_FILTER_PARAMS;
+    return AbstractPartExportDialog.OPTION_NONE;
   }
-
 }
