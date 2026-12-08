@@ -134,8 +134,6 @@ public class Einstellungen
     NODATE.setTime(cal.getTimeInMillis());
     DECIMALFORMAT.setMinimumFractionDigits(2);
     DECIMALFORMAT.setMaximumFractionDigits(2);
-
-    registerFilterObjects();
   }
 
   /**
@@ -827,6 +825,10 @@ public class Einstellungen
   public static <T extends JVereinDBObject> List<T> getList(Class<T> type,
       Map<Filter, Object> filter) throws RemoteException, ApplicationException
   {
+    if (FILTER_OBJECTS.isEmpty())
+    {
+      registerFilterObjects();
+    }
     JVereinDBObject obj = FILTER_OBJECTS.get(type);
 
     if (obj == null)
@@ -840,6 +842,10 @@ public class Einstellungen
   public static <T extends JVereinDBObject> Set<Filter> getSupportedFilters(
       Class<T> type) throws RemoteException
   {
+    if (FILTER_OBJECTS.isEmpty())
+    {
+      registerFilterObjects();
+    }
     JVereinDBObject obj = FILTER_OBJECTS.get(type);
 
     if (obj == null)

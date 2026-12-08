@@ -146,7 +146,6 @@ public class RechnungMailControl extends DruckMailControl
     return text;
   }
 
-  @SuppressWarnings("unchecked")
   private ArrayList<Rechnung> getRechnungen(Object currentObject)
       throws RemoteException, ApplicationException
   {
