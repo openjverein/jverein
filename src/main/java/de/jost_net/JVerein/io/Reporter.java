@@ -324,9 +324,25 @@ public class Reporter implements AutoCloseable
   public void addHeaderColumn(String text, int align, int width,
       BaseColor color, Font font)
   {
+    addHeaderColumn(text, align, width, color, font, 1);
+  }
+
+  /**
+   * Fügt einen Spaltenkopf hinzu, der mehrere gleich breite Spalten umfasst.
+   */
+  public void addHeaderColumn(String text, int align, int width,
+      BaseColor color, Font font, int colspan)
+  {
+    if (colspan < 1)
+    {
+      throw new IllegalArgumentException("colspan must be positive");
+    }
     headers.add(getDetailCell(text, align, headerTransparent ? null : color,
-        true, font, 1));
-    widths.add(width);
+        true, font, colspan));
+    for (int i = 0; i < colspan; i++)
+    {
+      widths.add(width);
+    }
   }
 
   /**
@@ -531,11 +547,11 @@ public class Reporter implements AutoCloseable
   public void createHeader(float tabellenbreiteinprozent, int alignment)
       throws DocumentException
   {
-    table = new PdfPTable(headers.size());
+    table = new PdfPTable(widths.size());
     table.setWidthPercentage(tabellenbreiteinprozent);
     table.setHorizontalAlignment(alignment);
-    float[] w = new float[headers.size()];
-    for (int i = 0; i < headers.size(); i++)
+    float[] w = new float[widths.size()];
+    for (int i = 0; i < widths.size(); i++)
     {
       w[i] = widths.get(i);
     }
@@ -547,6 +563,14 @@ public class Reporter implements AutoCloseable
       table.addCell(headers.get(i));
     }
     table.setHeaderRows(1);
+  }
+
+  /**
+   * Hält die aktuelle Tabelle zusammen, sofern sie auf eine Seite passt.
+   */
+  public void setTableKeepTogether(boolean keepTogether)
+  {
+    table.setKeepTogether(keepTogether);
   }
 
   /**
