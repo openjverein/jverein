@@ -152,25 +152,6 @@ public class Datum
   }
 
   /**
-   * Gibt das heutige Datum zurück. (Ohne Zeitanteil)
-   */
-  public final static Date getHeute()
-  {
-    return getDatumOhneZeit(new Date());
-  }
-
-  public final static Date getDatumOhneZeit(Date datum)
-  {
-    Calendar cal = Calendar.getInstance();
-    cal.setTime(datum);
-    cal.set(Calendar.HOUR, 0);
-    cal.set(Calendar.MINUTE, 0);
-    cal.set(Calendar.SECOND, 0);
-    cal.set(Calendar.MILLISECOND, 0);
-    return cal.getTime();
-  }
-
-  /**
    * Gibt einen Leerstring aus, falls der Text null ist.
    * 
    * @return der Text oder Leerstring - niemals null.
