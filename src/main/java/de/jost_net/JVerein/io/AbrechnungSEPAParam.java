@@ -235,6 +235,36 @@ public class AbrechnungSEPAParam
     steuer = null;
   }
 
+  AbrechnungSEPAParam(int abbuchungsmodus, String verwendungszweck,
+      int abrechnungsmonat, Date stichtag, Date vondatum,
+      Date voneingabedatum, Date bisdatum, Boolean zusatzbetraege,
+      Date faelligkeit, boolean sollbuchungenzusammenfassen)
+  {
+    this.abbuchungsmodus = abbuchungsmodus;
+    this.verwendungszweck = verwendungszweck;
+    this.abrechnungsmonat = abrechnungsmonat;
+    this.stichtag = stichtag;
+    this.vondatum = vondatum;
+    this.voneingabedatum = voneingabedatum;
+    this.bisdatum = bisdatum;
+    this.zusatzbetraege = zusatzbetraege;
+    this.faelligkeit = faelligkeit;
+    this.sollbuchungenzusammenfassen = sollbuchungenzusammenfassen;
+    this.sepaVersion = null;
+    this.fixerBetragAbrechnen = false;
+    this.betrag = null;
+    this.buchungsart = null;
+    this.buchungsklasse = null;
+    this.steuer = null;
+
+    kompakteabbuchung = false;
+    rechnung = false;
+    rechnungsdokumentSpeichern = false;
+    sepaprint = false;
+    sepacheckdisable = true;
+    abbuchungsausgabe = Abrechnungsausgabe.KEINE_DATEI;
+  }
+
   protected void setAbstractParams(AbstractAbrechnungControl ac)
       throws ApplicationException, RemoteException
   {
