@@ -23,7 +23,6 @@ import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.text.DecimalFormat;
 import java.text.ParseException;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 
@@ -98,8 +97,6 @@ public class Einstellungen
    */
   public final static String CURRENCY = "EUR";
 
-  public static Date NODATE = new Date();
-
   public final static String ZUSATZFELD_PRE = "mitglied_zusatzfeld_";
 
   public final static String LESEFELD_PRE = "mitglied_lesefelder_";
@@ -115,15 +112,6 @@ public class Einstellungen
 
   static
   {
-    Calendar cal = Calendar.getInstance();
-    cal.set(Calendar.YEAR, 1900);
-    cal.set(Calendar.MONTH, Calendar.JANUARY);
-    cal.set(Calendar.DAY_OF_MONTH, 1);
-    cal.set(Calendar.HOUR_OF_DAY, 0);
-    cal.set(Calendar.MINUTE, 0);
-    cal.set(Calendar.SECOND, 0);
-    cal.set(Calendar.MILLISECOND, 0);
-    NODATE.setTime(cal.getTimeInMillis());
     DECIMALFORMAT.setMinimumFractionDigits(2);
     DECIMALFORMAT.setMaximumFractionDigits(2);
   }

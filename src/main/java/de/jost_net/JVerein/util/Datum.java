@@ -22,7 +22,6 @@ import java.time.ZoneId;
 import java.util.Calendar;
 import java.util.Date;
 
-import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.Altermodel;
 
 public class Datum
@@ -203,8 +202,6 @@ public class Datum
   public final static Integer getAlter(Date geburtstag, Date referenzDatum)
   {
     if (null == geburtstag)
-      return null;
-    if (Einstellungen.NODATE == geburtstag)
       return null;
     Calendar heute = Calendar.getInstance();
     heute.setTime(referenzDatum);

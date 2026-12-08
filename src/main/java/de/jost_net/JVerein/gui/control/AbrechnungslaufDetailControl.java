@@ -49,6 +49,7 @@ import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
+import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.pseudo.PseudoIterator;
@@ -142,7 +143,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
       return datum;
     }
     datum = new LabelInput(
-        new JVDateFormatTTMMJJJJ().format(getAbrechnungslauf().getDatum()));
+        Datum.formatDate(getAbrechnungslauf().getDatum()));
     datum.setName("Datum");
     return datum;
   }
@@ -177,8 +178,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       return faelligkeit;
     }
-    faelligkeit = new LabelInput(new JVDateFormatTTMMJJJJ()
-        .format(getAbrechnungslauf().getFaelligkeit()));
+    faelligkeit = new LabelInput(
+        Datum.formatDate(getAbrechnungslauf().getFaelligkeit()));
     faelligkeit.setName("Fälligkeit");
     return faelligkeit;
   }
@@ -190,7 +191,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
       return astichtag;
     }
     astichtag = new LabelInput(
-        new JVDateFormatTTMMJJJJ().format(getAbrechnungslauf().getStichtag()));
+        Datum.formatDate(getAbrechnungslauf().getStichtag()));
     astichtag.setName("Stichtag");
     return astichtag;
   }
@@ -202,7 +203,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
       return eintrittsdatum;
     }
     Date ed = getAbrechnungslauf().getEintrittsdatum();
-    if (ed.equals(Einstellungen.NODATE))
+    if (ed == null)
       eintrittsdatum = new LabelInput(null);
     else
       eintrittsdatum = new LabelInput(new JVDateFormatTTMMJJJJ().format(ed));
@@ -217,7 +218,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
       return austrittsdatum;
     }
     Date ed = getAbrechnungslauf().getAustrittsdatum();
-    if (ed.equals(Einstellungen.NODATE))
+    if (ed == null)
       austrittsdatum = new LabelInput(null);
     else
       austrittsdatum = new LabelInput(new JVDateFormatTTMMJJJJ().format(ed));

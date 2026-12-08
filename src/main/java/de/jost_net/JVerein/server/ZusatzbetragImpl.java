@@ -118,14 +118,14 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
         {
           Mitglied m = getMitglied().getAbweichenderZahler();
           if (m.getIban().length() == 0
-              || m.getMandatDatum().equals(Einstellungen.NODATE))
+              || m.getMandatDatum() == null)
           {
             throw new ApplicationException(
                 "Beim abweichenden Zahler ist keine IBAN oder Mandatdatum hinterlegt.");
           }
         }
         else if (getMitglied().getIban().length() == 0
-            || getMitglied().getMandatDatum().equals(Einstellungen.NODATE))
+            || getMitglied().getMandatDatum() == null)
         {
           throw new ApplicationException(
               "Beim Mitglied ist keine IBAN oder Mandatdatum hinterlegt.");

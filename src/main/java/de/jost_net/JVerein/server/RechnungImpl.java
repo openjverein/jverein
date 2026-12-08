@@ -399,7 +399,7 @@ public class RechnungImpl extends AbstractJVereinDBObject
     setStaat(mitglied.getStaat());
     setGeschlecht(mitglied.getGeschlecht());
 
-    if (!mitglied.getMandatDatum().equals(Einstellungen.NODATE))
+    if (mitglied.getMandatDatum() != null)
     {
       setMandatDatum(mitglied.getMandatDatum());
     }

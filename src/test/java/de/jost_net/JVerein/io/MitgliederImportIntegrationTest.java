@@ -2,6 +2,7 @@ package de.jost_net.JVerein.io;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -241,6 +242,22 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     file.deleteOnExit();
     Files.write(file.toPath(), List.of(zeilen), StandardCharsets.UTF_8);
     return file;
+  }
+
+  @Test
+  void austrittOhneEintrittWirdImportiert() throws Exception
+  {
+    File file = csv("""
+        id;name;vorname;beitragsgruppe;austritt
+        ;Alt;Otto;Vollzahler;31.12.2020""");
+
+    importieren(file);
+
+    Mitglied otto = getMitgliedMitVorname("Otto");
+    assertNotNull(otto, "Mitglied ohne Eintritt wurde nicht importiert");
+    assertNull(otto.getEintritt());
+    assertNotNull(otto.getAustritt());
+    verify(monitor, never()).log(anyString());
   }
 
   // ---- Reihenfolge und lokale Verweise ----

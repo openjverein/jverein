@@ -138,13 +138,7 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   @Override
   public Date getStartDatum() throws RemoteException
   {
-    Date d = (Date) getAttribute(STARTDATUM);
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-
-    return d;
+    return (Date) getAttribute(STARTDATUM);
   }
 
   @Override
@@ -162,12 +156,7 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   @Override
   public Date getEndeDatum() throws RemoteException
   {
-    Date d = (Date) getAttribute(ENDEDATUM);
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute(ENDEDATUM);
   }
 
   @Override
