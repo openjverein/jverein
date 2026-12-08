@@ -93,9 +93,8 @@ public class BelegCheckAction implements Action
             new BelegCheckDialog(fehlerMap).open();
           }
         }
-        catch (OperationCanceledException e)
+        catch (OperationCanceledException ignore)
         {
-          throw e;
         }
         catch (Exception e)
         {

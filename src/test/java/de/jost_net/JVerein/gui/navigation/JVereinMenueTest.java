@@ -1,0 +1,75 @@
+package de.jost_net.JVerein.gui.navigation;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.gui.action.AbrechnungAction;
+import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
+import de.jost_net.JVerein.gui.action.NewAction;
+import de.willuhn.jameica.gui.Item;
+import de.willuhn.jameica.gui.MenuItem;
+import de.willuhn.jameica.system.Application;
+import de.willuhn.jameica.system.Config;
+import org.junit.jupiter.api.io.TempDir;
+
+class JVereinMenueTest
+{
+  @Test
+  void keepsNewEntryShortcutsWithoutNavigationShortcuts(@TempDir Path tempDir)
+      throws Exception
+  {
+    MenuItem root = mock(MenuItem.class);
+    Config config = mock(Config.class);
+    Mockito.when(config.getConfigDir()).thenReturn(tempDir.toString());
+    try (MockedStatic<Application> application = Mockito
+        .mockStatic(Application.class);
+        MockedStatic<Einstellungen> settings = Mockito
+            .mockStatic(Einstellungen.class))
+    {
+      application.when(Application::getConfig).thenReturn(config);
+      settings.when(() -> Einstellungen.getEinstellung(Mockito.any(Property.class)))
+          .thenReturn(false);
+
+      new JVereinMenue().extend(root);
+
+      ArgumentCaptor<Item> items = ArgumentCaptor.forClass(Item.class);
+      verify(root, Mockito.atLeastOnce()).addChild(items.capture());
+      // Liste aller in JVereinMenue definierten Shortcuts
+      Set<String> expectedShortcuts = Set.of("ALT+M", "ALT+B", "ALT+A");
+      Map<String, MenuItem> shortcuts = new HashMap<>();
+      for (Item child : items.getAllValues())
+      {
+        if (child instanceof MenuItem item)
+        {
+          String shortcut = item.getShortcut();
+          if(shortcut == null) continue;
+          if (expectedShortcuts.contains(shortcut))
+          {
+            assertNull(shortcuts.put(shortcut, item),
+                "Shortcut mehrfach vergeben: " + shortcut);
+          } else {
+              fail("Unerwarteter globaler Shortcut: " + shortcut);
+          }
+        }
+      }
+
+      assertEquals(expectedShortcuts, shortcuts.keySet());
+      assertInstanceOf(MitgliedDetailAction.class, shortcuts.get("ALT+M").getAction());
+      assertInstanceOf(NewAction.class, shortcuts.get("ALT+B").getAction());
+      assertInstanceOf(AbrechnungAction.class, shortcuts.get("ALT+A").getAction());
+    }
+  }
+}

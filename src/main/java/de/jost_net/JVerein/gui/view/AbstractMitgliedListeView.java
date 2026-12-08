@@ -26,6 +26,7 @@ import de.jost_net.JVerein.gui.action.MitgliederImportAction;
 import de.jost_net.JVerein.gui.control.MitgliedControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.NewButton;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.datasource.rmi.ResultSetExtractor;
@@ -71,9 +72,11 @@ public abstract class AbstractMitgliedListeView extends AbstractView
     }
 
     getFilter();
+    JVereinTablePart mainTable = null;
     if (anzahlbeitragsgruppe > 0)
     {
-      control.getTablePart(getDetailAction()).paint(getParent());
+      mainTable = control.getTablePart(getDetailAction());
+      mainTable.paint(getParent());
     }
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(getHilfeButton());
@@ -85,6 +88,10 @@ public abstract class AbstractMitgliedListeView extends AbstractView
       buttons.addButton(new NewButton(getDetailAction()));
     }
     buttons.paint(this.getParent());
+    if (mainTable != null)
+    {
+      mainTable.focusTable();
+    }
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));

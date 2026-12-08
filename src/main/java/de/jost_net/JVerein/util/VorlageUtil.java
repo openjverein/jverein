@@ -200,6 +200,9 @@ public class VorlageUtil
         case JAHRESVERGLEICH_BUCHUNGSARTEN_TITEL:
         case JAHRESVERGLEICH_PROJEKTE_DATEINAME:
         case JAHRESVERGLEICH_PROJEKTE_TITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_TITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL:
           map = new FilterMap().getMap((Map<Filter, String>) obj, map);
           break;
         case AUSWERTUNG_MITGLIED_DATEINAME:
@@ -796,6 +799,9 @@ public class VorlageUtil
         case AUSWERTUNG_JAHRGANGS_STATISTIK_DATEINAME:
         case AUSWERTUNG_JAHRGANGS_STATISTIK_TITEL:
         case AUSWERTUNG_JAHRGANGS_STATISTIK_SUBTITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_TITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL:
           set.add(Filter.JUBELJAHR);
           map = new FilterMap().getDummyMap(set, map);
           break;
