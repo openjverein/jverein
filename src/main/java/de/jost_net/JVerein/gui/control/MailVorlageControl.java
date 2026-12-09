@@ -17,6 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.Map;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -26,8 +27,6 @@ import de.jost_net.JVerein.gui.view.MailVorlageDetailView;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.MailVorlage;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.util.ApplicationException;
 
@@ -42,15 +41,15 @@ public class MailVorlageControl extends FilterControl
   }
 
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (mailvorlageList != null)
     {
       return mailvorlageList;
     }
-    DBService service = Einstellungen.getDBService();
-    DBIterator<MailVorlage> fdef = service.createList(MailVorlage.class);
-    mailvorlageList = new JVereinTablePart(fdef, null);
+    mailvorlageList = new JVereinTablePart(
+        Einstellungen.getList(MailVorlage.class, Map.of()), null);
     mailvorlageList.addColumn("Betreff", "betreff");
     mailvorlageList.setContextMenu(new MailVorlageMenu(mailvorlageList));
     mailvorlageList.setMulti(true);
@@ -59,12 +58,6 @@ public class MailVorlageControl extends FilterControl
 
     VorZurueckControl.setObjektListe(null, null);
     return mailvorlageList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

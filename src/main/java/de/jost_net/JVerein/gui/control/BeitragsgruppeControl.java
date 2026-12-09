@@ -17,6 +17,8 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.Map;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -33,8 +35,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
@@ -53,16 +53,15 @@ public class BeitragsgruppeControl extends FilterControl
   }
 
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (beitragsgruppeList != null)
     {
       return beitragsgruppeList;
     }
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Beitragsgruppe> beitragsgruppen = service
-        .createList(Beitragsgruppe.class);
-    beitragsgruppeList = new JVereinTablePart(beitragsgruppen, null);
+    beitragsgruppeList = new JVereinTablePart(
+        Einstellungen.getList(Beitragsgruppe.class, Map.of()), null);
     beitragsgruppeList.addColumn(getIdColumn(), false);
     beitragsgruppeList.addColumn(getGesperrtColumn(), false);
     beitragsgruppeList.addColumn("Bezeichnung", "bezeichnung");
@@ -156,12 +155,6 @@ public class BeitragsgruppeControl extends FilterControl
         new EditAction(BeitragsgruppeDetailView.class, beitragsgruppeList));
     VorZurueckControl.setObjektListe(null, null);
     return beitragsgruppeList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

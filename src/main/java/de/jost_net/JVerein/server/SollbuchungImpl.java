@@ -21,13 +21,17 @@ import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Queries.SollbuchungQuery;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Mitglied;
-import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Rechnung;
+import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.ObjectNotFoundException;
@@ -426,6 +430,19 @@ public class SollbuchungImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Sollbuchungen";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return SollbuchungQuery.getSupportedFilters();
+  }
+
+  @Override
+  public List<Sollbuchung> getList(Map<Filter, Object> filterMap)
+      throws RemoteException, ApplicationException
+  {
+    return new SollbuchungQuery(filterMap, false, null).get();
   }
 
   @Override

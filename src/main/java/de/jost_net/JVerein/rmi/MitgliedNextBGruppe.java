@@ -19,12 +19,10 @@ package de.jost_net.JVerein.rmi;
 import java.rmi.RemoteException;
 import java.util.Date;
 
-import de.willuhn.datasource.rmi.DBObject;
-
 /**
  * @author Rolf Mamat
  */
-public interface MitgliedNextBGruppe extends DBObject
+public interface MitgliedNextBGruppe extends JVereinDBObject
 {
   public static final String TABLE_NAME = "mitgliednextbgruppe";
 

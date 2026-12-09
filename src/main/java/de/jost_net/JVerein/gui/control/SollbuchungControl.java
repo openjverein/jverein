@@ -17,6 +17,8 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.List;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.Queries.SollbuchungQuery;
@@ -30,13 +32,13 @@ import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.GenericIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.logging.Logger;
+import de.willuhn.util.ApplicationException;
 
 public class SollbuchungControl extends FilterControl
 {
@@ -59,16 +61,14 @@ public class SollbuchungControl extends FilterControl
   }
 
   public JVereinTablePart getTablePart(Action action, boolean umwandeln,
-      boolean multi) throws RemoteException
+      boolean multi) throws RemoteException, ApplicationException
   {
     if (sollbuchungenList != null)
     {
       return sollbuchungenList;
     }
     this.umwandeln = umwandeln;
-    @SuppressWarnings("rawtypes")
-    GenericIterator sollbuchungen = new SollbuchungQuery(getFilter(), umwandeln,
-        null).get();
+    List<Sollbuchung> sollbuchungen = getSollbuchungen();
 
     sollbuchungenList = new BetragSummaryTablePart(sollbuchungen, null);
     sollbuchungenList.addColumn("Nr", "id-int");
@@ -119,24 +119,29 @@ public class SollbuchungControl extends FilterControl
     {
       try
       {
-        @SuppressWarnings("rawtypes")
-        GenericIterator sollbuchungen = new SollbuchungQuery(getFilter(),
-            umwandeln, null).get();
+        List<Sollbuchung> sollbuchungen = getSollbuchungen();
         sollbuchungenList.removeAll();
-        if (sollbuchungen != null)
+        for (Sollbuchung sollbuchung : sollbuchungen)
         {
-          while (sollbuchungen.hasNext())
-          {
-            sollbuchungenList.addItem(sollbuchungen.next());
-          }
+          sollbuchungenList.addItem(sollbuchung);
         }
         sollbuchungenList.sort();
       }
-      catch (RemoteException e)
+      catch (RemoteException | ApplicationException e)
       {
         Logger.error("Fehler beim Refresh der Tabelle", e);
       }
     }
+  }
+
+  private List<Sollbuchung> getSollbuchungen()
+      throws RemoteException, ApplicationException
+  {
+    if (umwandeln)
+    {
+      return new SollbuchungQuery(getFilter(), true, null).get();
+    }
+    return Einstellungen.getList(Sollbuchung.class, getFilter());
   }
 
   @Override

@@ -18,6 +18,7 @@ package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 import de.jost_net.JVerein.Einstellungen;
@@ -43,6 +44,7 @@ import de.willuhn.jameica.gui.input.CheckboxInput;
 import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.ContextMenu;
 import de.willuhn.logging.Logger;
+import de.willuhn.util.ApplicationException;
 
 public class SollbuchungAuswahlDialogControl extends FilterControl
 {
@@ -87,16 +89,15 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
   }
 
   public JVereinTablePart getTablePart(Action action, boolean umwandeln,
-      boolean multi) throws RemoteException
+      boolean multi) throws RemoteException, ApplicationException
   {
     if (sollbuchungenList != null)
     {
       return sollbuchungenList;
     }
     this.umwandeln = umwandeln;
-    @SuppressWarnings("rawtypes")
-    GenericIterator sollbuchungen = new SollbuchungQuery(getFilter(), umwandeln,
-        null).get();
+    List<Sollbuchung> sollbuchungen = new SollbuchungQuery(getFilter(),
+        umwandeln, null).get();
 
     sollbuchungenList = new BetragSummaryTablePart(sollbuchungen, null);
     sollbuchungenList.addColumn("Nr", "id-int");
@@ -234,20 +235,16 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
     {
       try
       {
-        @SuppressWarnings("rawtypes")
-        GenericIterator sollbuchungen = new SollbuchungQuery(getFilter(),
+        List<Sollbuchung> sollbuchungen = new SollbuchungQuery(getFilter(),
             umwandeln, null).get();
         sollbuchungenList.removeAll();
-        if (sollbuchungen != null)
+        for (Sollbuchung sollbuchung : sollbuchungen)
         {
-          while (sollbuchungen.hasNext())
-          {
-            sollbuchungenList.addItem(sollbuchungen.next());
-          }
+          sollbuchungenList.addItem(sollbuchung);
         }
         sollbuchungenList.sort();
       }
-      catch (RemoteException e)
+      catch (RemoteException | ApplicationException e)
       {
         Logger.error("Fehler beim Refresh der Tabelle", e);
       }

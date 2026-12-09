@@ -17,12 +17,18 @@
 package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.Map.Entry;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.StatusBuchungsart;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -585,4 +591,59 @@ public class BuchungsartImpl extends AbstractJVereinDBObject
     }
     return false;
   }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    Set<Filter> set = new HashSet<>();
+    set.add(Filter.BEZEICHNUNG);
+    set.add(Filter.NUMMER);
+    set.add(Filter.BUCHUNGSKLASSE);
+    set.add(Filter.BUCHUNGSARTART);
+    set.add(Filter.OHNE_DEAKTIVIERT);
+    return set;
+  }
+
+  @Override
+  public List<Buchungsart> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Buchungsart> buchungsarten = getList();
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case OHNE_DEAKTIVIERT:
+          if ((Boolean) value)
+          {
+            buchungsarten.addFilter("status != ?", StatusBuchungsart.INACTIVE);
+          }
+          break;
+        case NUMMER:
+          buchungsarten.addFilter("nummer like ?",
+              "%" + value.toString().toUpperCase() + "%");
+          break;
+        case BEZEICHNUNG:
+          buchungsarten.addFilter("UPPER(bezeichnung) like ?",
+              "%" + value.toString().toUpperCase() + "%");
+          break;
+        case BUCHUNGSARTART:
+          buchungsarten.addFilter("art = ?", ((ArtBuchungsart) value).getKey());
+          break;
+        case BUCHUNGSKLASSE:
+          buchungsarten.addFilter("buchungsklasse = ?",
+              ((Buchungsklasse) value).getID());
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    buchungsarten.setOrder("ORDER BY nummer");
+    return toList(buchungsarten);
+  }
+
 }

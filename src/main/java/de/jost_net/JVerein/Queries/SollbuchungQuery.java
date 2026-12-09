@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.stream.Collectors;
 
@@ -35,13 +36,23 @@ import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Sollbuchung;
-import de.willuhn.datasource.GenericIterator;
+import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.datasource.rmi.ResultSetExtractor;
+import de.willuhn.util.ApplicationException;
 
 public class SollbuchungQuery
 {
+
+  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(Filter.MITGLIED,
+      Filter.ZAHLER, Filter.MAIL, Filter.DIFFERENZ, Filter.DIFFERENZ_LIMIT,
+      Filter.OHNE_ABBUCHER, Filter.DATUM_VON, Filter.DATUM_BIS);
+
+  public static Set<Filter> getSupportedFilters()
+  {
+    return SUPPORTED_FILTERS;
+  }
 
   protected boolean umwandeln = false;
 
@@ -58,8 +69,18 @@ public class SollbuchungQuery
   }
 
   @SuppressWarnings("unchecked")
-  public GenericIterator<Sollbuchung> get() throws RemoteException
+  public List<Sollbuchung> get()
+      throws RemoteException, ApplicationException
   {
+    for (Filter key : filter.keySet())
+    {
+      if (!SUPPORTED_FILTERS.contains(key))
+      {
+        throw new ApplicationException(
+            "Filter nicht implementiert: " + key.getAnzeigeText());
+      }
+    }
+
     Date vd = (Date) filter.get(Filter.DATUM_VON);
     Date bd = (Date) filter.get(Filter.DATUM_BIS);
 
@@ -107,7 +128,7 @@ public class SollbuchungQuery
             Zahlungsweg.BASISLASTSCHRIFT);
       }
       sollbIt.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
-      return sollbIt;
+      return PseudoIterator.asList(sollbIt);
     }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -182,14 +203,15 @@ public class SollbuchungQuery
         String zahlerName = ((String) (filter.get(Filter.ZAHLER) == null ? ""
             : filter.get(Filter.ZAHLER))).toLowerCase();
         ArrayList<Long> namenids = getNamenIds(zahlerName);
-        if (namenids != null)
+        if (namenids == null || namenids.isEmpty())
         {
-          String namenidsJoined = namenids.stream().map(String::valueOf)
-              .collect(Collectors.joining(","));
-          sollbuchungen.addFilter(
-              "(" + Sollbuchung.T_ZAHLER + " in (" + namenidsJoined + ") OR "
-                  + Sollbuchung.T_MITGLIED + " in (" + namenidsJoined + "))");
+          return new ArrayList<>();
         }
+        String namenidsJoined = namenids.stream().map(String::valueOf)
+            .collect(Collectors.joining(","));
+        sollbuchungen.addFilter(
+            "(" + Sollbuchung.T_ZAHLER + " in (" + namenidsJoined + ") OR "
+                + Sollbuchung.T_MITGLIED + " in (" + namenidsJoined + "))");
       }
 
       if (vd != null)
@@ -207,7 +229,7 @@ public class SollbuchungQuery
             Zahlungsweg.BASISLASTSCHRIFT);
       }
       sollbuchungen.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
-      return sollbuchungen;
+      return PseudoIterator.asList(sollbuchungen);
     }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -371,7 +393,7 @@ public class SollbuchungQuery
 
     if (ids.size() == 0)
     {
-      return null;
+      return new ArrayList<>();
     }
     DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
         .createList(Sollbuchung.class);
@@ -380,7 +402,7 @@ public class SollbuchungQuery
         + ")");
     sollbIt.setOrder("ORDER BY " + Sollbuchung.T_DATUM + " desc");
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    return sollbIt;
+    return PseudoIterator.asList(sollbIt);
   }
 
   private ArrayList<Long> getNamenIds(final String suchname)
@@ -404,14 +426,12 @@ public class SollbuchungQuery
             // Only the entries with
             // score == maxScore will be shown.
             Integer maxScore = 0;
-            int count = 0;
             String name = reduceWord(suchname);
             Long mgid = null;
             String nachname = null;
             String vorname = null;
             while (rs.next())
             {
-              count++;
               // Nur die ids der Mitglieder speichern
               mgid = rs.getLong(1);
 
@@ -444,15 +464,7 @@ public class SollbuchungQuery
               }
               ergebnis.add(mgid);
             }
-            if (ergebnis.size() != count)
-            {
-              return ergebnis;
-            }
-            else
-            {
-              // Kein Match
-              return null;
-            }
+            return maxScore == 0 ? new ArrayList<Long>() : ergebnis;
           }
         });
     return mitgliedids;

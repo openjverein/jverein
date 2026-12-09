@@ -17,9 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.ArrayList;
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.formatter.JaNeinFormatter;
 import de.jost_net.JVerein.gui.menu.SpendenbescheinigungMenu;
@@ -36,7 +34,6 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class SpendenbescheinigungControl extends FilterControl
@@ -46,7 +43,7 @@ public class SpendenbescheinigungControl extends FilterControl
 
   public SpendenbescheinigungControl(AbstractView view)
   {
-    super(view);
+    super(view, Spendenbescheinigung.class);
   }
 
   @Override
@@ -58,7 +55,7 @@ public class SpendenbescheinigungControl extends FilterControl
       return spbList;
     }
     spbList = new BetragSummaryTablePart(
-        new SpendenbescheinigungQuery(getFilter()).get(), null);
+        Einstellungen.getList(Spendenbescheinigung.class, getFilter()), null);
     spbList.addColumn("Nr", "id-int");
     spbList.addColumn(getGesperrtColumn(), false);
     spbList.addColumn("Versanddatum", "versanddatum",
@@ -95,29 +92,6 @@ public class SpendenbescheinigungControl extends FilterControl
         new EditAction(SpendenbescheinigungDetailView.class, spbList));
     VorZurueckControl.setObjektListe(null, null);
     return spbList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (spbList != null)
-    {
-      try
-      {
-        ArrayList<Spendenbescheinigung> spbs = new SpendenbescheinigungQuery(
-            getFilter()).get();
-        spbList.removeAll();
-        for (Spendenbescheinigung spb : spbs)
-        {
-          spbList.addItem(spb);
-        }
-        spbList.sort();
-      }
-      catch (RemoteException e1)
-      {
-        Logger.error("Fehler beim Refresh der Tabelle", e1);
-      }
-    }
   }
 
   @Override

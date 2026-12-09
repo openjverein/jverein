@@ -17,9 +17,9 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.List;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.RechnungQuery;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.formatter.IBANFormatter;
 import de.jost_net.JVerein.gui.formatter.PersonenartFormatter;
@@ -32,12 +32,10 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.GenericIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class RechnungControl extends FilterControl
@@ -47,7 +45,7 @@ public class RechnungControl extends FilterControl
 
   public RechnungControl(AbstractView view)
   {
-    super(view);
+    super(view, Rechnung.class);
   }
 
   @Override
@@ -58,7 +56,8 @@ public class RechnungControl extends FilterControl
     {
       return rechnungList;
     }
-    GenericIterator<Rechnung> rechnungen = new RechnungQuery(getFilter()).get();
+    List<Rechnung> rechnungen = Einstellungen.getList(Rechnung.class,
+        getFilter());
     rechnungList = new BetragSummaryTablePart(rechnungen, null);
     rechnungList.addColumn(getIdColumn(), false);
     rechnungList.addColumn(getGesperrtColumn(), false);
@@ -125,29 +124,6 @@ public class RechnungControl extends FilterControl
         .setAction(new EditAction(RechnungDetailView.class, rechnungList));
     VorZurueckControl.setObjektListe(null, null);
     return rechnungList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (rechnungList != null)
-      {
-        rechnungList.removeAll();
-        GenericIterator<Rechnung> rechnungen = new RechnungQuery(getFilter())
-            .get();
-        while (rechnungen.hasNext())
-        {
-          rechnungList.addItem(rechnungen.next());
-        }
-        rechnungList.sort();
-      }
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override

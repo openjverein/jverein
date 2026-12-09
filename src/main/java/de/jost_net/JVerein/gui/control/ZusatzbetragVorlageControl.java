@@ -38,7 +38,6 @@ import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.logging.Logger;
-import de.willuhn.util.ApplicationException;
 
 public class ZusatzbetragVorlageControl extends FilterControl
 {
@@ -112,12 +111,6 @@ public class ZusatzbetragVorlageControl extends FilterControl
     VorZurueckControl.setObjektListe(null, null);
 
     return zusatzbetragVorlageList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

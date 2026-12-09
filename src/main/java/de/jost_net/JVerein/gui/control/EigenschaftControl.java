@@ -29,7 +29,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
-import de.willuhn.util.ApplicationException;
 
 public class EigenschaftControl extends FilterControl
 {
@@ -65,12 +64,6 @@ public class EigenschaftControl extends FilterControl
         new EditAction(EigenschaftDetailView.class, eigenschaftList));
     VorZurueckControl.setObjektListe(null, null);
     return eigenschaftList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

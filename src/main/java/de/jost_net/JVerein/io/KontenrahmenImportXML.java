@@ -21,6 +21,7 @@ import java.io.FileInputStream;
 import java.math.BigDecimal;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.Map;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
@@ -43,16 +44,13 @@ public class KontenrahmenImportXML implements Importer
   public void doImport(Object context, IOFormat format, File file,
       String encoding, ProgressMonitor monitor) throws Exception
   {
-    DBIterator<Buchungsklasse> it = Einstellungen.getDBService()
-        .createList(Buchungsklasse.class);
-    if (it.size() > 0)
+    if (Einstellungen.getList(Buchungsklasse.class, Map.of()).size() > 0)
     {
       throw new ApplicationException(
           "Import abgebrochen! Es sind bereits Buchungsklassen vorhanden.");
     }
 
-    it = Einstellungen.getDBService().createList(Buchungsart.class);
-    if (it.size() > 0)
+    if (Einstellungen.getList(Buchungsart.class, Map.of()).size() > 0)
     {
       throw new ApplicationException(
           "Import abgebrochen! Es sind bereits Buchungsarten vorhanden.");

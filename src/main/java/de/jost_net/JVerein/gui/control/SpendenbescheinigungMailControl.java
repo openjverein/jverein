@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
 import de.jost_net.JVerein.gui.parts.IJVereinPart;
 import de.jost_net.JVerein.io.SpendenbescheinigungAusgabe;
 import de.jost_net.JVerein.keys.Adressblatt;
@@ -141,8 +140,8 @@ public class SpendenbescheinigungMailControl extends DruckMailControl
           Arrays.asList((Spendenbescheinigung[]) object));
     }
 
-    ArrayList<Spendenbescheinigung> spblist = new SpendenbescheinigungQuery(
-        getFilter()).get();
+    ArrayList<Spendenbescheinigung> spblist = new ArrayList<>(
+        Einstellungen.getList(Spendenbescheinigung.class, getFilter()));
 
     if (spblist == null || spblist.size() == 0)
     {
@@ -258,12 +257,6 @@ public class SpendenbescheinigungMailControl extends DruckMailControl
   protected String getTableDateiname()
   {
     return null;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

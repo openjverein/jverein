@@ -19,11 +19,21 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+
 import de.jost_net.JVerein.io.IAdresse;
+import de.jost_net.JVerein.keys.Filter;
+import de.jost_net.JVerein.keys.MitgliedsArt;
 import de.jost_net.JVerein.keys.Staat;
+import de.jost_net.JVerein.keys.SuchVersand;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.rmi.Mitgliedstyp;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
@@ -447,6 +457,80 @@ public class LastschriftImpl extends AbstractJVereinDBObject
   {
     // Nur wegen Interface ILastschrift
     return null;
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.MITGLIEDART, Filter.NAME, Filter.ZWECK,
+        Filter.DATUM_FAELLIGKEI_VON, Filter.DATUM_FAELLIGKEI_BIS,
+        Filter.ABRECHNUNGSLAUF_AB, Filter.VERSAND);
+  }
+
+  @Override
+  public List<Lastschrift> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Lastschrift> lastschriften = getList();
+    lastschriften.join("abrechnungslauf");
+    lastschriften.addFilter("abrechnungslauf.id = lastschrift.abrechnungslauf");
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case MITGLIEDART:
+          lastschriften.join("mitglied");
+          lastschriften.addFilter("mitglied.id = lastschrift.mitglied");
+          if (((MitgliedsArt) value).equals(MitgliedsArt.MITGLIED))
+          {
+            lastschriften.addFilter(
+                Mitglied.MITGLIEDSTYP + " = " + Mitgliedstyp.MITGLIED);
+          }
+          else if (((MitgliedsArt) value).equals(MitgliedsArt.NICHT_MITGLIED))
+          {
+            lastschriften.addFilter(
+                Mitglied.MITGLIEDSTYP + " > " + Mitgliedstyp.MITGLIED);
+          }
+          break;
+        case NAME:
+          lastschriften.addFilter("(lower(lastschrift.name) like ?)",
+              value.toString() + "%");
+          break;
+        case ZWECK:
+          lastschriften.addFilter("(lower(verwendungszweck) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case DATUM_FAELLIGKEI_VON:
+          lastschriften.addFilter("faelligkeit >= ?", value);
+          break;
+        case DATUM_FAELLIGKEI_BIS:
+          lastschriften.addFilter("faelligkeit <= ?", value);
+          break;
+        case ABRECHNUNGSLAUF_AB:
+          lastschriften.addFilter("abrechnungslauf >= ?", value);
+          break;
+        case VERSAND:
+          switch ((SuchVersand) value)
+          {
+            case VERSAND:
+              lastschriften.addFilter("versanddatum IS NOT NULL");
+              break;
+            case NICHT_VERSAND:
+              lastschriften.addFilter("versanddatum IS NULL");
+              break;
+          }
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+
+    lastschriften.setOrder("ORDER BY name");
+    return toList(lastschriften);
   }
 
 }

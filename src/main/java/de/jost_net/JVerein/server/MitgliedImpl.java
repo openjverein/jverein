@@ -25,16 +25,19 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.mail.internet.AddressException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.Queries.MitgliedQuery;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.ArtBeitragsart;
 import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.BelegArt;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Datentyp;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
 import de.jost_net.JVerein.keys.Staat;
@@ -1686,6 +1689,20 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
     {
       return "Nicht-Mitglieder";
     }
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return MitgliedQuery.getSupportedFilters();
+  }
+
+  @Override
+  public List<Mitglied> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    return new MitgliedQuery(filter)
+        .get(MitgliedQuery.MitgliedAuswahl.ALLE, null);
   }
 
   @Override

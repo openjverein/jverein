@@ -18,6 +18,7 @@ package de.jost_net.JVerein.gui.boxes;
 
 import java.rmi.RemoteException;
 import java.util.List;
+import java.util.Map;
 
 import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.jameica.gui.parts.ButtonArea;
@@ -58,11 +59,10 @@ public class MitgliedNextBGruppeChecker extends AbstractBox
   {
     try
     {
-      DBIterator<MitgliedNextBGruppe> it = Einstellungen.getDBService()
-          .createList(MitgliedNextBGruppe.class);
-      while (it.hasNext())
+      List<MitgliedNextBGruppe> it = Einstellungen
+          .getList(MitgliedNextBGruppe.class, Map.of());
+      for (MitgliedNextBGruppe mnb : it)
       {
-        MitgliedNextBGruppe mnb = it.next();
         if (mnb.getMitglied() == null)
         {
           MitgliedNextBGruppe mnb2 = Einstellungen.getDBService()

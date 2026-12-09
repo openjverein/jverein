@@ -20,8 +20,16 @@ package de.jost_net.JVerein.server;
 import java.rmi.RemoteException;
 import java.sql.Clob;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.willuhn.datasource.db.AbstractDBObject;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.messaging.QueryMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
@@ -185,5 +193,51 @@ public abstract class AbstractJVereinDBObject extends AbstractDBObject
   {
     this.forcedUpdate = true;
     super.store();
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters() throws RemoteException
+  {
+    return Set.of();
+  }
+
+  @Override
+  public List<? extends JVereinDBObject> getList(
+      Map<Filter, Object> filter) throws RemoteException, ApplicationException
+  {
+    if (!filter.isEmpty())
+    {
+      throw new ApplicationException("Filter nicht implementiert: "
+          + filter.keySet().iterator().next().getAnzeigeText());
+    }
+    return toList(Einstellungen.getDBService().createList(getType()));
+  }
+
+  protected <T extends JVereinDBObject> List<T> toList(DBIterator<T> iterator)
+      throws RemoteException
+  {
+    List<T> result = new ArrayList<>();
+    while (iterator.hasNext())
+    {
+      result.add(iterator.next());
+    }
+    return result;
+  }
+
+  @Override
+  public Class<? extends JVereinDBObject> getType() throws RemoteException
+  {
+    for (Class<?> type = getClass(); type != null; type = type.getSuperclass())
+    {
+      for (Class<?> implementedInterface : type.getInterfaces())
+      {
+        if (JVereinDBObject.class.isAssignableFrom(implementedInterface))
+        {
+          return implementedInterface.asSubclass(JVereinDBObject.class);
+        }
+      }
+    }
+    throw new IllegalStateException(
+        "Keine JVereinDBObject-Schnittstelle für " + getClass().getName());
   }
 }

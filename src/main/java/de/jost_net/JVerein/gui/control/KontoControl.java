@@ -17,8 +17,6 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Date;
-import java.util.Map.Entry;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -29,19 +27,16 @@ import de.jost_net.JVerein.gui.menu.KontoMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.parts.NaturalOrderColumn;
 import de.jost_net.JVerein.gui.view.KontoDetailView;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Kontoart;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class KontoControl extends FilterControl
@@ -51,7 +46,7 @@ public class KontoControl extends FilterControl
 
   public KontoControl(AbstractView view)
   {
-    super(view);
+    super(view, Konto.class);
   }
 
   @Override
@@ -63,7 +58,8 @@ public class KontoControl extends FilterControl
       return kontenList;
     }
 
-    kontenList = new JVereinTablePart(getKonten(), null);
+    kontenList = new JVereinTablePart(
+        Einstellungen.getList(Konto.class, getFilter()), null);
     kontenList.addColumn(getIdColumn(), false);
     kontenList.addColumn(getGesperrtColumn(), false);
     if ((Boolean) Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
@@ -160,67 +156,6 @@ public class KontoControl extends FilterControl
   public void refreshTable() throws ApplicationException
   {
     TabRefresh();
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (kontenList == null)
-    {
-      return;
-    }
-    try
-    {
-      kontenList.removeAll();
-      DBIterator<Konto> konten = getKonten();
-      while (konten.hasNext())
-      {
-        kontenList.addItem(konten.next());
-      }
-      kontenList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
-  }
-
-  private DBIterator<Konto> getKonten()
-      throws RemoteException, ApplicationException
-  {
-    DBIterator<Konto> konten = Einstellungen.getDBService()
-        .createList(Konto.class);
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case KONTOART:
-          konten.addFilter("kontoart = ?", ((Kontoart) value).getKey());
-          break;
-        case NUR_AKTIVE_KONTEN:
-          if ((boolean) value)
-          {
-            konten.addFilter("(aufloesung IS NULL OR aufloesung > ?)",
-                new Date());
-          }
-          break;
-        case BEZEICHNUNG:
-          konten.addFilter("(lower(bezeichnung) like ?)",
-              "%" + ((String) value).toLowerCase() + "%");
-          break;
-        case NUMMER:
-          konten.addFilter("(lower(nummer) like ?)",
-              "%" + ((String) value).toLowerCase() + "%");
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    konten.setOrder("ORDER BY nummer");
-    return konten;
   }
 
   @Override

@@ -17,8 +17,6 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -29,15 +27,11 @@ import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.parts.NaturalOrderColumn;
 import de.jost_net.JVerein.gui.view.BuchungsartDetailView;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.StatusBuchungsart;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchungsart;
-import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Column;
@@ -50,7 +44,7 @@ public class BuchungsartControl extends FilterControl
 
   public BuchungsartControl(AbstractView view)
   {
-    super(view);
+    super(view, Buchungsart.class);
   }
 
   @Override
@@ -61,7 +55,8 @@ public class BuchungsartControl extends FilterControl
     {
       return buchungsartList;
     }
-    buchungsartList = new JVereinTablePart(getBuchungsarten(), null);
+    buchungsartList = new JVereinTablePart(
+        Einstellungen.getList(Buchungsart.class, getFilter()), null);
     buchungsartList.addColumn(getIdColumn(), false);
     buchungsartList.addColumn(getGesperrtColumn(), false);
     buchungsartList.addColumn(new NaturalOrderColumn("nummer", "Nummer"));
@@ -132,70 +127,6 @@ public class BuchungsartControl extends FilterControl
         new EditAction(BuchungsartDetailView.class, buchungsartList));
     VorZurueckControl.setObjektListe(null, null);
     return buchungsartList;
-  }
-
-  private DBIterator<Buchungsart> getBuchungsarten()
-      throws RemoteException, ApplicationException
-  {
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Buchungsart> buchungsarten = service
-        .createList(Buchungsart.class);
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case OHNE_DEAKTIVIERT:
-          if ((Boolean) value)
-          {
-            buchungsarten.addFilter("status != ?", StatusBuchungsart.INACTIVE);
-          }
-          break;
-        case NUMMER:
-          buchungsarten.addFilter("nummer like ?",
-              "%" + value.toString().toUpperCase() + "%");
-          break;
-        case BEZEICHNUNG:
-          buchungsarten.addFilter("UPPER(bezeichnung) like ?",
-              "%" + value.toString().toUpperCase() + "%");
-          break;
-        case BUCHUNGSARTART:
-          buchungsarten.addFilter("art = ?", ((ArtBuchungsart) value).getKey());
-          break;
-        case BUCHUNGSKLASSE:
-          buchungsarten.addFilter("buchungsklasse = ?",
-              ((Buchungsklasse) value).getID());
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    buchungsarten.setOrder("ORDER BY nummer");
-    return buchungsarten;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (buchungsartList != null)
-      {
-        buchungsartList.removeAll();
-        DBIterator<Buchungsart> buchungsarten = getBuchungsarten();
-        while (buchungsarten.hasNext())
-        {
-          buchungsartList.addItem(buchungsarten.next());
-        }
-        buchungsartList.sort();
-      }
-    }
-    catch (RemoteException e)
-    {
-      Logger.error("Fehler beim Refresh der Tabelle", e);
-    }
   }
 
   @Override

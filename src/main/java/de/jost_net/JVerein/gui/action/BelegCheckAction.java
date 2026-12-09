@@ -2,12 +2,11 @@ package de.jost_net.JVerein.gui.action;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.dialogs.BelegCheckDialog;
 import de.jost_net.JVerein.rmi.Beleg;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.dialogs.SimpleDialog;
 import de.willuhn.jameica.system.Application;
@@ -38,22 +37,20 @@ public class BelegCheckAction implements Action
       {
         try
         {
-          DBIterator<Beleg> it = Einstellungen.getDBService()
-              .createList(Beleg.class);
+          List<Beleg> list = Einstellungen.getList(Beleg.class, Map.of());
 
           Map<Beleg, FehlerArt> fehlerMap = new HashMap<>();
 
           monitor.log("Starte Prüfung");
           int i = 0;
-          while (it.hasNext())
+          for (Beleg beleg : list)
           {
-            monitor.setPercentComplete(i++ * 100 / it.size());
+            monitor.setPercentComplete(i++ * 100 / list.size());
 
             if (isInterrupted())
             {
               throw new OperationCanceledException();
             }
-            Beleg beleg = it.next();
             try
             {
               beleg.getFile();
@@ -83,7 +80,7 @@ public class BelegCheckAction implements Action
           {
             SimpleDialog dialog = new SimpleDialog(
                 SimpleDialog.POSITION_CENTER);
-            dialog.setText("Die Dateien aller " + it.size()
+            dialog.setText("Die Dateien aller " + list.size()
                 + " Belege sind vorhanden und haben korrekte Prüfsummen.");
             dialog.setTitle("Belege geprüft");
             dialog.open();

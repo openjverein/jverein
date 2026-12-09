@@ -19,10 +19,16 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
+import de.jost_net.JVerein.keys.Ausfuehrung;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.IntervallZusatzzahlung;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchungsart;
@@ -31,6 +37,7 @@ import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.util.Datum;
+import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
@@ -511,6 +518,88 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Zusatzbeträge";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.AUSFUEHRUNG, Filter.ENTHALTENER_TEXT,
+        Filter.AUSFUEHRUNG_BIS, Filter.AUSFUEHRUNG_VON, Filter.MITGLIED_SELECT,
+        Filter.BUCHUNGSART);
+  }
+
+  @Override
+  public List<Zusatzbetrag> getList(Map<Filter, Object> filterMap)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Zusatzbetrag> zusatzbetraege = getList();
+    if (!(Boolean) Einstellungen
+        .getEinstellung(Property.ZUSATZBETRAGAUSGETRETENE))
+    {
+      zusatzbetraege.join("mitglied");
+      zusatzbetraege.addFilter(Zusatzbetrag.T_MITGLIED + " = mitglied.id");
+      zusatzbetraege.addFilter(
+          "(mitglied.eintritt is null or mitglied.eintritt <= faelligkeit)");
+      zusatzbetraege.addFilter(
+          "(mitglied.austritt is null or mitglied.austritt > faelligkeit)");
+    }
+
+    for (Entry<Filter, Object> entry : filterMap.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case AUSFUEHRUNG:
+          switch ((Ausfuehrung) value)
+          {
+            case AKTIVE:
+              String filter = "(intervall = ? AND ausfuehrung IS NULL OR ";
+              filter += "intervall != ? AND (endedatum IS NULL OR faelligkeit < endedatum))";
+              zusatzbetraege.addFilter(filter, IntervallZusatzzahlung.KEIN,
+                  IntervallZusatzzahlung.KEIN);
+              break;
+            case UEBERFAELLIG:
+              filter = "((intervall = ? AND ausfuehrung IS NULL AND faelligkeit < ?) OR ";
+              filter += "(intervall != ? AND faelligkeit <= ? AND (endedatum IS NULL OR endedatum > faelligkeit)))";
+              zusatzbetraege.addFilter(filter, IntervallZusatzzahlung.KEIN,
+                  new Date(), IntervallZusatzzahlung.KEIN, new Date());
+              break;
+          }
+          break;
+        case ENTHALTENER_TEXT:
+          zusatzbetraege.addFilter("(lower(buchungstext) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        case AUSFUEHRUNG_VON:
+          zusatzbetraege.addFilter("ausfuehrung >= ?", value);
+          break;
+        case AUSFUEHRUNG_BIS:
+          zusatzbetraege.addFilter("ausfuehrung <= ?", value);
+          break;
+        case MITGLIED_SELECT:
+          zusatzbetraege.addFilter("mitglied.id = ?",
+              ((Mitglied) value).getID());
+          break;
+        case BUCHUNGSART:
+          Buchungsart buchungart = (Buchungsart) value;
+          if (buchungart == null || buchungart.getNummer() == null
+              || buchungart.getNummer().isEmpty())
+          {
+            zusatzbetraege.addFilter("buchungsart is null ");
+          }
+          else
+          {
+            zusatzbetraege.addFilter("buchungsart = ? ", buchungart.getID());
+          }
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    zusatzbetraege.setOrder("ORDER BY ausfuehrung DESC, faelligkeit DESC");
+    return toList(zusatzbetraege);
   }
 
   @Override

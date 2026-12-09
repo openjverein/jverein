@@ -22,6 +22,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.io.Suchbetrag;
@@ -43,6 +44,12 @@ import de.willuhn.util.ApplicationException;
 
 public class BuchungQuery
 {
+  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(
+      Filter.DATUM_VON, Filter.DATUM_BIS, Filter.KONTO, Filter.BUCHUNGSART,
+      Filter.PROJEKT, Filter.ENTHALTENER_TEXT, Filter.BETRAG,
+      Filter.MITGLIED_ZUGEORDNET, Filter.MITGLIED_NAME, Filter.SPLITBUCHUNG,
+      Filter.UNGEPRUEFT, Filter.STEUER);
+
   private List<Buchung> ergebnis;
 
   private boolean geldkonto;
@@ -56,9 +63,23 @@ public class BuchungQuery
     this.geldkonto = geldkonto;
   }
 
+  public static Set<Filter> getSupportedFilters()
+  {
+    return SUPPORTED_FILTERS;
+  }
+
   @SuppressWarnings("unchecked")
   public List<Buchung> get() throws RemoteException, ApplicationException
   {
+    for (Filter key : filter.keySet())
+    {
+      if (!SUPPORTED_FILTERS.contains(key))
+      {
+        throw new ApplicationException(
+            "Filter nicht implementiert: " + key.getAnzeigeText());
+      }
+    }
+
     final DBService service = Einstellungen.getDBService();
     DBIterator<Buchung> it = service.createList(Buchung.class);
 

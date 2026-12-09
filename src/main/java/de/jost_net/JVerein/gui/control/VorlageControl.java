@@ -31,7 +31,6 @@ import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.Vorlageart;
 import de.jost_net.JVerein.rmi.Vorlage;
 import de.jost_net.JVerein.server.VorlageImpl;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.parts.table.FeatureSummary;
@@ -49,7 +48,8 @@ public class VorlageControl extends FilterControl
   }
 
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (namenList != null)
     {
@@ -85,13 +85,14 @@ public class VorlageControl extends FilterControl
       }
       namenList.sort();
     }
-    catch (RemoteException e1)
+    catch (RemoteException | ApplicationException e1)
     {
       Logger.error("Fehler", e1);
     }
   }
 
-  private List<Vorlage> getVorlagenList() throws RemoteException
+  private List<Vorlage> getVorlagenList()
+      throws RemoteException, ApplicationException
   {
     Map<Filter, Object> filter = getFilter();
     String tmpSuchtext = "";
@@ -104,10 +105,8 @@ public class VorlageControl extends FilterControl
 
     // Vorhandene Vorlagen aus DB laden
     Map<String, DBObject> vorlagen = new HashMap<>();
-    DBIterator<?> it = Einstellungen.getDBService().createList(Vorlage.class);
-    while (it.hasNext())
+    for (Vorlage v : Einstellungen.getList(Vorlage.class, Map.of()))
     {
-      Vorlage v = (Vorlage) it.next();
       vorlagen.put(v.getKey(), v);
     }
 

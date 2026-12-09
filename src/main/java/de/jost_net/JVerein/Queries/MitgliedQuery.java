@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import de.jost_net.JVerein.Einstellungen;
@@ -57,8 +58,20 @@ import de.willuhn.util.Settings;
 
 public class MitgliedQuery
 {
+  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(
+      Filter.MITGLIEDSCHAFT_STATUS, Filter.MAIL, Filter.NAME,
+      Filter.GEBURTSDATUM_VON, Filter.GEBURTSDATUM_BIS,
+      Filter.STERBEDATUM_VON, Filter.STERBEDATUM_BIS, Filter.GESCHLECHT,
+      Filter.EINTRITT_VON, Filter.EINTRITT_BIS, Filter.AUSTRITT_VON,
+      Filter.AUSTRITT_BIS, Filter.EXTERNEMITGLIEDSNUMMER,
+      Filter.MITGLIEDSNUMMER, Filter.DIFFERENZ, Filter.BEITRAGSGRUPPE,
+      Filter.MITGLIEDSTYP, Filter.STICHTAG, Filter.DIFFERENZ_LIMIT,
+      Filter.DATUM_BIS, Filter.DATUM_VON, Filter.EIGENSCHAFTEN,
+      Filter.ZUSATZFELD);
 
   private FilterControl control;
+
+  private Map<Filter, Object> filterMap;
 
   private boolean and = false;
 
@@ -75,6 +88,16 @@ public class MitgliedQuery
     this.control = control;
   }
 
+  public MitgliedQuery(Map<Filter, Object> filterMap)
+  {
+    this.filterMap = filterMap;
+  }
+
+  public static Set<Filter> getSupportedFilters()
+  {
+    return SUPPORTED_FILTERS;
+  }
+
   public enum MitgliedAuswahl
   {
     ALLE,
@@ -88,19 +111,36 @@ public class MitgliedQuery
   {
 
     this.sort = sort;
-    zusatzfeld = control.getZusatzfeldPrefix();
-    zusatzfelder = control.getZusatzfelderPrefix();
+    Map<Filter, Object> filter;
+    Settings settings = null;
+    if (control == null)
+    {
+      filter = filterMap;
+    }
+    else
+    {
+      zusatzfeld = control.getZusatzfeldPrefix();
+      zusatzfelder = control.getZusatzfelderPrefix();
+      filter = control.getFilter();
+      settings = control.getSettings();
+    }
+
+    for (Filter key : filter.keySet())
+    {
+      if (!SUPPORTED_FILTERS.contains(key))
+      {
+        throw new ApplicationException(
+            "Filter nicht implementiert: " + key.getAnzeigeText());
+      }
+    }
 
     ArrayList<Object> bedingungen = new ArrayList<>();
 
     sql = "select distinct mitglied.*, ucase(name), ucase(vorname) ";
     sql += "from mitglied ";
 
-    Map<Filter, Object> filter = control.getFilter();
-
-    Settings settings = control.getSettings();
     char synonym = 'a';
-    if (settings.getInt(zusatzfelder + "selected", 0) > 0)
+    if (settings != null && settings.getInt(zusatzfelder + "selected", 0) > 0)
     {
       for (int i = 1; i <= settings.getInt(zusatzfelder + "counter", 0); i++)
       {

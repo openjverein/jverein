@@ -18,7 +18,6 @@ import java.io.File;
 import java.rmi.RemoteException;
 import java.util.Arrays;
 import java.util.Date;
-import java.util.Map.Entry;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
@@ -29,15 +28,10 @@ import de.jost_net.JVerein.gui.parts.AutoUpdateTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.BelegDetailView;
 import de.jost_net.JVerein.keys.BelegArt;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Beleg;
-import de.jost_net.JVerein.rmi.Beleggruppe;
-import de.jost_net.JVerein.rmi.Konto;
-import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
@@ -63,7 +57,8 @@ public class BelegControl extends FilterControl
     {
       return docsList;
     }
-    docsList = new AutoUpdateTablePart(getList(), null);
+    docsList = new AutoUpdateTablePart(
+        Einstellungen.getList(Beleg.class, getFilter()), null);
     docsList.setTableName("Belege");
     docsList.addColumn(getIdColumn(), false);
     docsList.addColumn(getAbgeschlossenColumn(), false);
@@ -139,86 +134,15 @@ public class BelegControl extends FilterControl
     }
   }
 
-  public DBIterator<Beleg> getList()
-      throws RemoteException, ApplicationException
-  {
-    boolean nichtzugeordnet = getFilterValue(Filter.NICHT_ZUGEORDNET) != null
-        ? (Boolean) getFilterValue(Filter.NICHT_ZUGEORDNET)
-        : false;
-    DBIterator<Beleg> docs = Einstellungen.getDBService()
-        .createList(Beleg.class);
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case DATUM_VON:
-          docs.addFilter("datum >= ?", value);
-          break;
-        case DATUM_BIS:
-          docs.addFilter("datum <= ?", value);
-          break;
-        case BELEGNUMMER:
-          docs.addFilter("(lower(belegnummer) like ?)",
-              "%" + ((String) value).toLowerCase() + "%");
-          break;
-        case BEMERKUNG:
-          docs.addFilter("(lower(bemerkung) like ?)",
-              "%" + ((String) value).toLowerCase() + "%");
-          break;
-        case NICHT_ZUGEORDNET:
-          if ((boolean) value)
-          {
-            docs.addFilter("NOT EXISTS " + "(SELECT * FROM belegbuchung "
-                + "WHERE belegbuchung.beleg = beleg.id)");
-            docs.addFilter("NOT EXISTS " + "(SELECT * FROM belegmitglied "
-                + "WHERE belegmitglied.beleg = beleg.id)");
-            docs.addFilter("NOT EXISTS " + "(SELECT * FROM belegkonto "
-                + "WHERE belegkonto.beleg = beleg.id)");
-          }
-          break;
-        case BELEG_ART:
-          docs.addFilter("belegart = ?", ((BelegArt) value).getKey());
-          break;
-        case BELEG_GRUPPE:
-          docs.addFilter("beleggruppe = ?", ((Beleggruppe) value).getID());
-          break;
-        case KONTO:
-          if (!nichtzugeordnet)
-          {
-            docs.join("belegkonto");
-            docs.addFilter("beleg.id = belegkonto.beleg");
-            docs.addFilter("belegkonto.referenz = ?", ((Konto) value).getID());
-          }
-          break;
-        case MITGLIED_SELECT:
-          if (!nichtzugeordnet)
-          {
-            docs.join("belegmitglied");
-            docs.addFilter("beleg.id = belegmitglied.beleg");
-            docs.addFilter("belegmitglied.referenz = ?",
-                ((Mitglied) value).getID());
-          }
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    docs.setOrder("ORDER BY datum desc");
-    return docs;
-  }
-
   @Override
   protected void TabRefresh() throws ApplicationException
   {
     try
     {
       docsList.removeAll();
-      DBIterator<Beleg> it = getList();
-      while (it.hasNext())
+      for (Beleg beleg : Einstellungen.getList(Beleg.class, getFilter()))
       {
-        docsList.addItem(it.next());
+        docsList.addItem(beleg);
       }
     }
     catch (RemoteException e1)
