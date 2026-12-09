@@ -45,9 +45,6 @@ public class DBSupportH2v2Impl extends DBSupport
     setJdbcBenutzer(JVereinDBService.SETTINGS
         .getString("database.driver.h2v2.username", "jverein"));
 
-    setJdbcPasswort(JVereinDBService.SETTINGS
-        .getString("database.driver.h2v2.password", "jverein"));
-
     setJdbcDatenbank("jverein-h2v2");
   }
 
@@ -129,9 +126,6 @@ public class DBSupportH2v2Impl extends DBSupport
   {
     JVereinDBService.SETTINGS.setAttribute("database.driver.h2v2.username",
         getJdbcUsername());
-
-    JVereinDBService.SETTINGS.setAttribute("database.driver.h2v2.password",
-        getJdbcPassword());
   }
 
   /**
