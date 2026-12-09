@@ -22,26 +22,28 @@ package de.jost_net.JVerein.server;
 import java.sql.Connection;
 
 import de.jost_net.JVerein.JVereinPlugin;
+import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.willuhn.jameica.system.Application;
-import de.willuhn.logging.Logger;
-import de.willuhn.util.ApplicationException;
 
 /**
  * Implementierung des Datenbank-Supports fuer H2-Database
  * (http://www.h2database.com).
  */
-public class DBSupportH2Impl extends AbstractDBSupportImpl
+public class DBSupportH2Impl extends DBSupport
 {
 
   private static final long serialVersionUID = 8429636916402991936L;
 
   public DBSupportH2Impl()
   {
-    // H2-Datenbank verwendet uppercase Identifier
-    Logger.info("switching dbservice to uppercase");
-    System.setProperty(JVereinDBServiceImpl.class.getName() + ".uppercase",
-        "true");
+    setJdbcBenutzer(JVereinDBService.SETTINGS
+        .getString("database.driver.h2.username", "jverein"));
+
+    setJdbcPasswort(JVereinDBService.SETTINGS
+        .getString("database.driver.h2.password", "jverein"));
+
+    setJdbcDatenbank("jverein");
   }
 
   @Override
@@ -51,17 +53,11 @@ public class DBSupportH2Impl extends AbstractDBSupportImpl
   }
 
   @Override
-  public String getJdbcPassword()
-  {
-    return "jverein";
-  }
-
-  @Override
   public String getJdbcUrl()
   {
     String url = "jdbc:h2:" + Application.getPluginLoader()
-        .getPlugin(JVereinPlugin.class).getResources().getWorkPath()
-        + "/h2db/jverein";
+        .getPlugin(JVereinPlugin.class).getResources().getWorkPath() + "/h2db/"
+        + getJdbcDatenbank();
 
     if (JVereinDBService.SETTINGS.getBoolean("database.driver.h2.auto_server",
         false))
@@ -72,45 +68,13 @@ public class DBSupportH2Impl extends AbstractDBSupportImpl
   }
 
   @Override
-  public String getJdbcUsername()
+  public void saveSettings()
   {
-    return "jverein";
-  }
+    JVereinDBService.SETTINGS.setAttribute("database.driver.h2.username",
+        getJdbcUsername());
 
-  @Override
-  public void checkConsistency(Connection conn) throws ApplicationException
-  {
-    if (!Application.inClientMode())
-    {
-      try
-      {
-        new JVereinUpdateProvider(this, conn,
-            Application.getCallback().getStartupMonitor());
-      }
-      catch (Exception e2)
-      {
-        Logger.error("Datenbankupdate kann nicht ausgeführt werden.", e2);
-        throw new ApplicationException(e2.getMessage(), e2);
-      }
-    }
-  }
-
-  /**
-   * @see de.willuhn.jameica.hbci.rmi.DBSupport#getSQLTimestamp(java.lang.String)
-   */
-  @Override
-  public String getSQLTimestamp(String content)
-  {
-    return content;
-  }
-
-  /**
-   * @see de.willuhn.jameica.hbci.rmi.DBSupport#getInsertWithID()
-   */
-  @Override
-  public boolean getInsertWithID()
-  {
-    return false;
+    JVereinDBService.SETTINGS.setAttribute("database.driver.h2.password",
+        getJdbcPassword());
   }
 
   /**
@@ -119,6 +83,12 @@ public class DBSupportH2Impl extends AbstractDBSupportImpl
   @Override
   public void checkConnection(Connection conn)
   {
-    // brauchen wir bei nicht, da Embedded
+    // brauchen wir bei H2 nicht, da Embedded
+  }
+
+  @Override
+  public boolean useUppercase()
+  {
+    return true;
   }
 }

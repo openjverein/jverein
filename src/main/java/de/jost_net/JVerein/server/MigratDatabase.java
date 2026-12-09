@@ -6,8 +6,8 @@ import java.rmi.RemoteException;
 import java.sql.Connection;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.rmi.DBSupport;
 import de.jost_net.JVerein.rmi.JVereinDBService;
-import de.willuhn.jameica.messaging.StatusBarMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
 import de.willuhn.jameica.system.Settings;
@@ -15,64 +15,53 @@ import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 
-public class MigratH2Database
+public class MigratDatabase
 {
-  public static void start() throws ApplicationException
+  public static void start(DBSupport target) throws ApplicationException
   {
-    String source = DBSupportH2Impl.class.getName();
-    String target = DBSupportH2v2Impl.class.getName();
-
     Application.getController().start(new BackgroundTask()
     {
       @Override
       public void run(ProgressMonitor monitor) throws ApplicationException
       {
-        JVereinDBServiceImpl sourceService = null;
-        JVereinDBServiceImpl targetService = null;
+        JVereinDBService sourceService = null;
+        JVereinDBService targetService = null;
         try
         {
-          sourceService = new JVereinDBServiceImpl(source);
-          sourceService.start();
+          sourceService = Einstellungen.getDBService();
+
+          if (sourceService.getDriver().isSameDatabase(target))
+          {
+            throw new ApplicationException(
+                "Quell- und Zieldatenbank sind identisch. Eine Migration ist nicht notwendig.");
+          }
 
           targetService = new JVereinDBServiceImpl(target);
           targetService.start();
 
-          // Macht das Update der DB, erstellt alle Tabellen etc.
-          // TODO (Warum auch immer diese Funktion...)
-          Logger.info("Erstelle neu Datenbank");
-          targetService.checkConsistency();
+          monitor.log("Erstelle neu Datenbank");
+          targetService.update();
 
-          Logger.info("Migriere Datenbank");
+          monitor.log("Migriere Datenbank");
           Class<?> c = Class.forName("de.willuhn.jameica.system.MigrateDB");
           Method method = c.getMethod("migrate", Connection.class,
               Connection.class, ProgressMonitor.class);
 
           method.invoke(null, sourceService.getConnection(),
               targetService.getConnection(), monitor);
-          Logger.info("Migration erfolgreich abgeschlossen");
 
           Logger.info("Neue Datenbankverbindung in Settings speichern");
           new Settings(JVereinDBService.class).setAttribute("database.driver",
-              target);
+              target.getClass().getName());
+          target.saveSettings();
 
-          try
-          {
-            // ALte Datenbank beenden, neue starten
-            Einstellungen.getDBService().stop(true);
-            Einstellungen.getDBService().setDriver(target);
-            Einstellungen.getDBService().start();
+          // ALte Datenbank beenden, neue starten
+          sourceService.stop(true);
+          sourceService.setDriver(target);
+          sourceService.start();
 
-            Logger.info("Server mit nuer Datenbank neu gestarte");
-
-            Application.getMessagingFactory()
-                .sendMessage(new StatusBarMessage(
-                    "Migration erfolgreich beendet, neue Datenbank gestartet.",
-                    StatusBarMessage.TYPE_SUCCESS));
-          }
-          catch (RemoteException e)
-          {
-            Logger.error("Fehler beim Neustarts des Services", e);
-          }
+          monitor.setStatusText("Server mit neuer Datenbank neu gestarte");
+          monitor.setStatus(ProgressMonitor.STATUS_DONE);
 
         }
         catch (ClassNotFoundException | NoSuchMethodException
@@ -95,17 +84,6 @@ public class MigratH2Database
         }
         finally
         {
-          if (sourceService != null)
-          {
-            try
-            {
-              sourceService.stop(true);
-            }
-            catch (Exception e)
-            {
-              Logger.error("error while closing old db service", e);
-            }
-          }
           if (targetService != null)
           {
             try

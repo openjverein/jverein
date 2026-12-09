@@ -10,7 +10,9 @@ import de.jost_net.JVerein.gui.action.BelegCheckAction;
 import de.jost_net.JVerein.gui.action.LizenzAction;
 import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
 import de.jost_net.JVerein.gui.action.NewAction;
+import de.jost_net.JVerein.gui.action.StartViewAction;
 import de.jost_net.JVerein.gui.view.BuchungDetailView;
+import de.jost_net.JVerein.gui.view.DBMigrationView;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.willuhn.jameica.gui.MenuItem;
 import de.willuhn.jameica.gui.extension.Extendable;
@@ -40,17 +42,19 @@ public class JVereinMenue implements Extension
           "emblem-documents.png", "ALT+B"));
       jverein.addChild(new JVereinMenueItem(jverein, "Neuer Abrechnungslauf",
           new AbrechnungAction(), "calculator.png", "ALT+A"));
+
+      JVereinMenueItem erweitert = new JVereinMenueItem(jverein, "Erweitert",
+          null, "wrench.png");
+      erweitert.addChild(new JVereinMenueItem(erweitert, "Datenbank migrieren",
+          new StartViewAction(DBMigrationView.class), "wrench.png"));
       if ((Boolean) Einstellungen
           .getEinstellung(Property.DOKUMENTENSPEICHERUNG))
       {
-        JVereinMenueItem erweitert = new JVereinMenueItem(jverein, "Erweitert",
-            null, "wrench.png");
-
         erweitert.addChild(new JVereinMenueItem(erweitert, "Belege prüfen",
             new BelegCheckAction(), "emblem-documents.png"));
-
-        jverein.addChild(erweitert);
       }
+      jverein.addChild(erweitert);
+
     }
     catch (RemoteException e)
     {
