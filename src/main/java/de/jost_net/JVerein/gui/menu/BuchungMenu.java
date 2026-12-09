@@ -33,6 +33,7 @@ import de.jost_net.JVerein.gui.action.BuchungKontoauszugZuordnungAction;
 import de.jost_net.JVerein.gui.action.BuchungProjektZuordnungAction;
 import de.jost_net.JVerein.gui.action.BuchungReportAction;
 import de.jost_net.JVerein.gui.action.BuchungSollbuchungZuordnungAction;
+import de.jost_net.JVerein.gui.action.ExportAction;
 import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
 import de.jost_net.JVerein.gui.action.SollbuchungEditAction;
 import de.jost_net.JVerein.gui.action.SpendenbescheinigungAnzeigenAction;
@@ -42,6 +43,7 @@ import de.jost_net.JVerein.gui.action.SplitbuchungBulkAufloesenAction;
 import de.jost_net.JVerein.gui.action.SyntaxExportAction;
 import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
+import de.jost_net.JVerein.gui.view.DokumentationUtil;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -173,6 +175,8 @@ public class BuchungMenu extends ContextMenu
       addItem(new CheckedContextMenuItem("In SynTAX übernehmen",
           new SyntaxExportAction(), "document-save.png"));
     }
+    addItem(new CheckedContextMenuItem("Exportieren",
+        new ExportAction(DokumentationUtil.BUCHUNGEN), "document-save.png"));
   }
 
   private static class SingleBuchungItem extends CheckedSingleContextMenuItem

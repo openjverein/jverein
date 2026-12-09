@@ -46,7 +46,8 @@ public interface Exporter extends IO
   public enum ExportOptionen
   {
     IS_ANLAGENKONTO,
-    IS_NICHTMITGLIEDER
+    IS_NICHTMITGLIEDER,
+    IS_SELECTION
   }
 
   default IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen bereich)
@@ -90,7 +91,6 @@ public interface Exporter extends IO
    * 
    * @param filterMap
    * @param objects
-   *          TODO
    * @param optionen
    * @return Titel
    */
@@ -105,7 +105,6 @@ public interface Exporter extends IO
    * 
    * @param filterMap
    * @param objects
-   *          TODO
    * @param optionen
    * @return Subtitle
    */
