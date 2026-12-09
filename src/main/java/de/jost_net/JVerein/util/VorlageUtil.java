@@ -492,7 +492,7 @@ public class VorlageUtil
         case MITGLIEDER_DATEINAME:
         case MITGLIEDER_TITEL:
         case MITGLIEDER_SUBTITEL:
-          set = Einstellungen.getSupportedFilters(Mitglied.class);
+          set.addAll(Einstellungen.getSupportedFilters(Mitglied.class));
           map = new FilterMap().getDummyMap(set, map);
           break;
         case AUSWERTUNG_NICHT_MITGLIED_DATEINAME:
