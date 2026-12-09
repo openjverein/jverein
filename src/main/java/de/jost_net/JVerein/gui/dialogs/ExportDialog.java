@@ -20,6 +20,7 @@ import java.io.File;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.eclipse.swt.SWT;
@@ -28,6 +29,7 @@ import org.eclipse.swt.widgets.DirectoryDialog;
 import org.eclipse.swt.widgets.FileDialog;
 
 import de.jost_net.JVerein.Queries.MitgliedQuery.MitgliedAuswahl;
+import de.jost_net.JVerein.Variable.FilterMap;
 import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.gui.control.FilterControl;
 import de.jost_net.JVerein.gui.control.MitgliedControl;
@@ -224,6 +226,13 @@ public class ExportDialog extends AbstractDialog<Object>
         {
           exportDialogOptions = exportDialogOptions
               & ~AbstractPartExportDialog.OPTION_FILTER_PARAMS;
+
+          // Leere FilterMap, damit im Dateinamen nicht der Filtername steht.
+          filterMap = new HashMap<>();
+          for (Filter filter : Filter.values())
+          {
+            filterMap.put(filter, "");
+          }
         }
         // Layout Parameter abfragen
         ExporterExportDialog d = new ExporterExportDialog(
