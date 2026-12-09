@@ -492,26 +492,7 @@ public class VorlageUtil
         case MITGLIEDER_DATEINAME:
         case MITGLIEDER_TITEL:
         case MITGLIEDER_SUBTITEL:
-          set.add(Filter.ZUSATZFELD);
-          set.add(Filter.BEITRAGSGRUPPE);
-          set.add(Filter.MITGLIEDSCHAFT_STATUS);
-          set.add(Filter.STICHTAG);
-          set.add(Filter.MAIL);
-          set.add(Filter.NAME);
-          set.add(Filter.GEBURTSDATUM_VON);
-          set.add(Filter.GEBURTSDATUM_BIS);
-          set.add(Filter.GESCHLECHT);
-          set.add(Filter.EINTRITT_VON);
-          set.add(Filter.EINTRITT_BIS);
-          set.add(Filter.AUSTRITT_VON);
-          set.add(Filter.AUSTRITT_BIS);
-          set.add(Filter.EXTERNEMITGLIEDSNUMMER);
-          set.add(Filter.MITGLIEDSNUMMER);
-          set.add(Filter.DIFFERENZ);
-          set.add(Filter.DIFFERENZ_LIMIT);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
-          set.add(Filter.EIGENSCHAFTEN);
+          set = Einstellungen.getSupportedFilters(Mitglied.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case AUSWERTUNG_NICHT_MITGLIED_DATEINAME:
@@ -673,19 +654,7 @@ public class VorlageUtil
         case SUMMENBUCHUNGEN_TITEL:
         case SUMMENBUCHUNGEN_SUBTITEL:
         case CSVBUCHUNGEN_DATEINAME:
-          set.add(Filter.KONTO_NR);
-          set.add(Filter.KONTO_BEZEICHNUNG);
-          set.add(Filter.BUCHUNGSART);
-          set.add(Filter.PROJEKT);
-          set.add(Filter.SPLITBUCHUNG);
-          set.add(Filter.BETRAG);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
-          set.add(Filter.UNGEPRUEFT);
-          set.add(Filter.ENTHALTENER_TEXT);
-          set.add(Filter.MITGLIED_ZUGEORDNET);
-          set.add(Filter.MITGLIED_NAME);
-          set.add(Filter.STEUER);
+          set = Einstellungen.getSupportedFilters(Buchung.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case ANLAGEN_BUCHUNGEN_DATEINAME:
@@ -762,13 +731,13 @@ public class VorlageUtil
         case ABWEICHENDE_ZAHLER_DATEINAME:
         case ABWEICHENDE_ZAHLER_SUBTITEL:
         case ABWEICHENDE_ZAHLER_TITEL:
-          set = Einstellungen.getSupportedFilters(Mitglied.class);
+          set.add(Filter.MITGLIEDSCHAFT_STATUS);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case FAMILIENVERBAND_DATEINAME:
         case FAMILIENVERBAND_SUBTITEL:
         case FAMILIENVERBAND_TITEL:
-          set = Einstellungen.getSupportedFilters(Mitglied.class);
+          set.add(Filter.MITGLIEDSCHAFT_STATUS);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case SPENDENBESCHEINIGUNG_DATEINAME:
