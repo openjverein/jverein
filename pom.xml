@@ -51,6 +51,7 @@
     <dep.plugin.license.version>2.10.1</dep.plugin.license.version>
     <dep.plugin.maven-antrun.version>3.2.0</dep.plugin.maven-antrun.version>
     <dep.plugin.maven-assembly.version>3.8.0</dep.plugin.maven-assembly.version>
+    <dep.plugin.maven-clean.version>3.5.0</dep.plugin.maven-clean.version>
     <dep.plugin.maven-compiler.version>3.16.0</dep.plugin.maven-compiler.version>
     <dep.plugin.maven-dependency.version>3.11.0</dep.plugin.maven-dependency.version>
     <dep.plugin.maven-enforcer.version>3.7.0</dep.plugin.maven-enforcer.version>
@@ -398,7 +399,7 @@
              Abhängigkeiten ohne "mvn clean" in assembly-lib liegen (siehe #1834) -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-clean-plugin</artifactId>
-        <version>3.5.0</version>
+        <version>${dep.plugin.maven-clean.version}</version>
         <executions>
           <execution>
             <!-- prepare-package, nicht initialize: das javadoc-Goal forkt den
