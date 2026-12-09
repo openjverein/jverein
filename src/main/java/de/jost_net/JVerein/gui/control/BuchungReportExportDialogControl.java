@@ -18,6 +18,8 @@ import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.Map;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.dialogs.BuchungReportExportDialog;
@@ -128,7 +130,8 @@ public class BuchungReportExportDialogControl
     return dateInput;
   }
 
-  public SelectInput getBelegGruppe() throws RemoteException
+  public SelectInput getBelegGruppe()
+      throws RemoteException, ApplicationException
   {
     if (beleggruppe != null)
     {
@@ -148,10 +151,8 @@ public class BuchungReportExportDialogControl
         // Dann nichts setzen
       }
     }
-    DBIterator<Beleggruppe> it = Einstellungen.getDBService()
-        .createList(Beleggruppe.class);
-    beleggruppe = new SelectInput(it != null ? PseudoIterator.asList(it) : null,
-        bg);
+    beleggruppe = new SelectInput(
+        Einstellungen.getList(Beleggruppe.class, Map.of()), bg);
     beleggruppe.setName("Beleggruppe");
     beleggruppe.setPleaseChoose(" ");
     return beleggruppe;
@@ -208,7 +209,8 @@ public class BuchungReportExportDialogControl
     return uebernehmenButton;
   }
 
-  private void storeBuchungsdokumente() throws RemoteException
+  private void storeBuchungsdokumente()
+      throws RemoteException, ApplicationException
   {
     Formular formular = (Formular) getFormular().getValue();
     Date date = (Date) getDatum().getValue();
@@ -321,7 +323,7 @@ public class BuchungReportExportDialogControl
     }
   }
 
-  private void saveSettings()
+  private void saveSettings() throws ApplicationException
   {
     {
       Formular f;

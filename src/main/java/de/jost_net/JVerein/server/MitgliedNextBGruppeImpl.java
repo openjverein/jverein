@@ -31,7 +31,7 @@ import de.willuhn.util.ApplicationException;
 /**
  * @author Rolf Mamat
  */
-public class MitgliedNextBGruppeImpl extends AbstractDBObject
+public class MitgliedNextBGruppeImpl extends AbstractJVereinDBObject
     implements MitgliedNextBGruppe
 {
   private static final long serialVersionUID = -3249102287706112933L;
@@ -204,6 +204,18 @@ public class MitgliedNextBGruppeImpl extends AbstractDBObject
       return gruppe.getBezeichnung();
     }
     return super.getAttribute(name);
+  }
+
+  @Override
+  public String getObjektName() throws RemoteException
+  {
+    return "Zukünftige Beitrragsgruppe";
+  }
+
+  @Override
+  public String getObjektNameMehrzahl() throws RemoteException
+  {
+    return "Zukünftige Beitrragsgruppen";
   }
 
 }

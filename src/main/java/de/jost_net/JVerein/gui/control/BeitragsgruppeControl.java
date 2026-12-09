@@ -17,6 +17,8 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.Map;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -40,6 +42,7 @@ import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.logging.Logger;
+import de.willuhn.util.ApplicationException;
 
 public class BeitragsgruppeControl extends FilterControl
 {
@@ -52,16 +55,15 @@ public class BeitragsgruppeControl extends FilterControl
   }
 
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (beitragsgruppeList != null)
     {
       return beitragsgruppeList;
     }
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Beitragsgruppe> beitragsgruppen = service
-        .createList(Beitragsgruppe.class);
-    beitragsgruppeList = new JVereinTablePart(beitragsgruppen, null);
+    beitragsgruppeList = new JVereinTablePart(
+        Einstellungen.getList(Beitragsgruppe.class, Map.of()), null);
     beitragsgruppeList.addColumn(getIdColumn(), false);
     beitragsgruppeList.addColumn(getGesperrtColumn(), false);
     beitragsgruppeList.addColumn("Bezeichnung", "bezeichnung");
