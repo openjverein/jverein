@@ -91,7 +91,6 @@ public interface Exporter extends IO
    * 
    * @param filterMap
    * @param objects
-   *          TODO
    * @param optionen
    * @return Titel
    */
@@ -106,7 +105,6 @@ public interface Exporter extends IO
    * 
    * @param filterMap
    * @param objects
-   *          TODO
    * @param optionen
    * @return Subtitle
    */

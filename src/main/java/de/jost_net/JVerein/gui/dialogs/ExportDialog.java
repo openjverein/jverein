@@ -211,27 +211,27 @@ public class ExportDialog extends AbstractDialog<Object>
         }
       }
 
-      // filterAusgabeMap wird für die Ausgabe der Filter Parameter gebraucht
-      if (filterAusgabeMap == null & (exporter.getExportDialogOptions()
-          & AbstractPartExportDialog.OPTION_FILTER_PARAMS) != 0)
-      {
-        throw new RuntimeException(
-            "Anzeige der Filterparameter ohne Filter nicht möglich!");
-      }
-
       ExportLayoutParam params;
 
       ExportOptionen bereich = getOptionen();
 
       if (pdfFormat)
       {
+        int exportDialogOptions = exporter.getExportDialogOptions();
+        // Wenn kein filterMap angegeben ist, können auch die Filter nicht
+        // ausgegeben werden
+        if (filterMap == null)
+        {
+          exportDialogOptions = exportDialogOptions
+              & ~AbstractPartExportDialog.OPTION_FILTER_PARAMS;
+        }
         // Layout Parameter abfragen
         ExporterExportDialog d = new ExporterExportDialog(
             exporter.hasColortable2(), prefix, ExportArt.PDF,
             exporter.getTitle(filterMap, objects, bereich),
             exporter.getSubtitle(filterMap, objects, bereich),
             exporter.getDateiname(filterMap, objects, bereich),
-            exporter.getExportDialogOptions());
+            exportDialogOptions);
         if (!d.open())
         {
           throw new OperationCanceledException();
