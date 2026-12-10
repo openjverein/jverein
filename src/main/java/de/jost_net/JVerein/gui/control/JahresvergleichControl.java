@@ -196,7 +196,7 @@ public class JahresvergleichControl extends AbstractJVereinControl
   @Override
   protected String getTableTitle()
   {
-    return VorlageUtil.getName(getVorlageTyp(Vorlagenfeld.TITEL));
+    return VorlageUtil.getName(getVorlageTyp(Vorlagenfeld.TITEL), this);
   }
 
   @Override
@@ -208,7 +208,7 @@ public class JahresvergleichControl extends AbstractJVereinControl
   @Override
   protected String getTableDateiname()
   {
-    return VorlageUtil.getName(getVorlageTyp(Vorlagenfeld.DATEINAME));
+    return VorlageUtil.getName(getVorlageTyp(Vorlagenfeld.DATEINAME), this);
   }
 
   private VorlageTyp getVorlageTyp(Vorlagenfeld feld)
@@ -569,9 +569,9 @@ public class JahresvergleichControl extends AbstractJVereinControl
       JahresvergleichPDF export = new JahresvergleichPDF(daten, abschnitte);
       JahresvergleichExportDialog dialog = new JahresvergleichExportDialog(
           export, projekte,
-          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL),
+          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_TITEL, this),
           VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_SUBTITEL, this),
-          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME));
+          VorlageUtil.getName(VorlageTyp.JAHRESVERGLEICH_DATEINAME, this));
       if (!dialog.open())
       {
         throw new OperationCanceledException();

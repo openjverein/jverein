@@ -86,12 +86,6 @@ public class VorlageUtil
       {
         map = new MitgliedMap().getMap(((IMitglied) obj).getMitglied(), map);
       }
-      if (obj instanceof JahresvergleichControl
-          && isJahresvergleichUntertitel(typ))
-      {
-        map = new JahresvergleichMap().getMap(
-            (JahresvergleichControl) obj, map);
-      }
       switch (typ)
       {
         case ABRECHNUNGSLAEUFE_DATEINAME:
@@ -192,6 +186,11 @@ public class VorlageUtil
         case AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME:
         case AUSWERTUNG_MITGLIEDER_STATISTIK_TITEL:
         case AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_TITEL:
+        case AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL:
+          map = new FilterMap().getMap((Map<Filter, String>) obj, map);
+          break;
         case JAHRESVERGLEICH_DATEINAME:
         case JAHRESVERGLEICH_TITEL:
         case JAHRESVERGLEICH_GESAMT_DATEINAME:
@@ -200,10 +199,15 @@ public class VorlageUtil
         case JAHRESVERGLEICH_BUCHUNGSARTEN_TITEL:
         case JAHRESVERGLEICH_PROJEKTE_DATEINAME:
         case JAHRESVERGLEICH_PROJEKTE_TITEL:
-        case AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME:
-        case AUSWERTUNG_GEBURTSTAGSLISTE_TITEL:
-        case AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL:
-          map = new FilterMap().getMap((Map<Filter, String>) obj, map);
+        case JAHRESVERGLEICH_SUBTITEL:
+        case JAHRESVERGLEICH_GESAMT_SUBTITEL:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL:
+        case JAHRESVERGLEICH_PROJEKTE_SUBTITEL:
+          if (obj instanceof JahresvergleichControl)
+          {
+            map = new JahresvergleichMap().getMap(
+                (JahresvergleichControl) obj, map);
+          }
           break;
         case AUSWERTUNG_MITGLIED_DATEINAME:
         case AUSWERTUNG_MITGLIED_TITEL:
@@ -849,6 +853,14 @@ public class VorlageUtil
           set.add(Filter.MITGLIEDSCHAFT_STATUS);
           map = new FilterMap().getDummyMap(set, map);
           break;
+        case JAHRESVERGLEICH_DATEINAME:
+        case JAHRESVERGLEICH_TITEL:
+        case JAHRESVERGLEICH_GESAMT_DATEINAME:
+        case JAHRESVERGLEICH_GESAMT_TITEL:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_DATEINAME:
+        case JAHRESVERGLEICH_BUCHUNGSARTEN_TITEL:
+        case JAHRESVERGLEICH_PROJEKTE_DATEINAME:
+        case JAHRESVERGLEICH_PROJEKTE_TITEL:
         case JAHRESVERGLEICH_SUBTITEL:
         case JAHRESVERGLEICH_GESAMT_SUBTITEL:
         case JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL:
@@ -869,14 +881,6 @@ public class VorlageUtil
         case WIRTSCHAFTSPLAN_MEHRERE_DATEINAME:
         case WIRTSCHAFTSPLAN_MEHRERE_TITEL:
         case WIRTSCHAFTSPLAN_MEHRERE_SUBTITEL:
-        case JAHRESVERGLEICH_DATEINAME:
-        case JAHRESVERGLEICH_TITEL:
-        case JAHRESVERGLEICH_GESAMT_DATEINAME:
-        case JAHRESVERGLEICH_GESAMT_TITEL:
-        case JAHRESVERGLEICH_BUCHUNGSARTEN_DATEINAME:
-        case JAHRESVERGLEICH_BUCHUNGSARTEN_TITEL:
-        case JAHRESVERGLEICH_PROJEKTE_DATEINAME:
-        case JAHRESVERGLEICH_PROJEKTE_TITEL:
         case BUCHUNGSKLASSEN_DATEINAME:
         case BUCHUNGSKLASSEN_TITEL:
         case BUCHUNGSKLASSEN_SUBTITEL:
@@ -953,20 +957,6 @@ public class VorlageUtil
       //
     }
     return map;
-  }
-
-  private static boolean isJahresvergleichUntertitel(VorlageTyp typ)
-  {
-    switch (typ)
-    {
-      case JAHRESVERGLEICH_SUBTITEL:
-      case JAHRESVERGLEICH_GESAMT_SUBTITEL:
-      case JAHRESVERGLEICH_BUCHUNGSARTEN_SUBTITEL:
-      case JAHRESVERGLEICH_PROJEKTE_SUBTITEL:
-        return true;
-      default:
-        return false;
-    }
   }
 
   public static String translate(Map<String, Object> map, String inString,
