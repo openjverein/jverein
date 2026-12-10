@@ -54,6 +54,7 @@ import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.BuchungsartAnzeige;
 import de.jost_net.JVerein.keys.BuchungsartSort;
 import de.jost_net.JVerein.keys.FormularArt;
+import de.jost_net.JVerein.keys.JahresvergleichHorizont;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
 import de.jost_net.JVerein.keys.Staat;
 import de.jost_net.JVerein.keys.Zahlungsrhythmus;
@@ -346,6 +347,8 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput leerespalte;
 
+  private SelectInput jahresvergleichHorizont;
+
   private IntegerInput qrcodesize;
 
   private TextInput qrcodetext;
@@ -371,6 +374,8 @@ public class EinstellungControl extends AbstractControl
   private CheckboxInput verbindlichkeitenforderungen;
 
   private CheckboxInput mittelverwendung;
+
+  private CheckboxInput jahresvergleichAnzeigen;
 
   private CheckboxInput projekte;
 
@@ -2249,6 +2254,23 @@ public class EinstellungControl extends AbstractControl
     return leerespalte;
   }
 
+  public SelectInput getJahresvergleichHorizont() throws RemoteException
+  {
+    if (jahresvergleichHorizont != null)
+    {
+      return jahresvergleichHorizont;
+    }
+    int wert = (Integer) Einstellungen
+        .getEinstellung(Property.JAHRESVERGLEICHHORIZONT);
+    if (!JahresvergleichHorizont.isValid(wert))
+    {
+      wert = JahresvergleichHorizont.JAHRE_10;
+    }
+    jahresvergleichHorizont = new SelectInput(
+        JahresvergleichHorizont.getList(), new JahresvergleichHorizont(wert));
+    return jahresvergleichHorizont;
+  }
+
   public BigDecimalInput getAfaRestwert() throws RemoteException
   {
     if (afarestwert != null)
@@ -2441,6 +2463,16 @@ public class EinstellungControl extends AbstractControl
     mittelverwendung = new CheckboxInput(
         (Boolean) Einstellungen.getEinstellung(Property.MITTELVERWENDUNG));
     return mittelverwendung;
+  }
+
+  public CheckboxInput getJahresvergleichAnzeigen() throws RemoteException
+  {
+    if (jahresvergleichAnzeigen == null)
+    {
+      jahresvergleichAnzeigen = new CheckboxInput((Boolean) Einstellungen
+          .getEinstellung(Property.JAHRESVERGLEICHANZEIGEN));
+    }
+    return jahresvergleichAnzeigen;
   }
 
   public CheckboxInput getProjekte() throws RemoteException
@@ -2671,6 +2703,10 @@ public class EinstellungControl extends AbstractControl
           (Boolean) summenAnlagenkonto.getValue());
       Einstellungen.setEinstellung(Property.LEERESPALTE,
           (Boolean) leerespalte.getValue());
+      JahresvergleichHorizont horizont = (JahresvergleichHorizont) jahresvergleichHorizont
+          .getValue();
+      Einstellungen.setEinstellung(Property.JAHRESVERGLEICHHORIZONT,
+          horizont.getKey());
       Altermodel amValue = (Altermodel) altersmodel.getValue();
       Einstellungen.setEinstellung(Property.ALTERSMODEL, amValue.getKey());
       AbstractInputAuswahl bbaAuswahl = (AbstractInputAuswahl) buchungBuchungsartAuswahl
@@ -2700,6 +2736,8 @@ public class EinstellungControl extends AbstractControl
           (Boolean) verbindlichkeitenforderungen.getValue());
       Einstellungen.setEinstellung(Property.MITTELVERWENDUNG,
           (Boolean) mittelverwendung.getValue());
+      Einstellungen.setEinstellung(Property.JAHRESVERGLEICHANZEIGEN,
+          (Boolean) jahresvergleichAnzeigen.getValue());
       Einstellungen.setEinstellung(Property.PROJEKTEANZEIGEN,
           (Boolean) projekte.getValue());
       Einstellungen.setEinstellung(Property.SPENDENBESCHEINIGUNGENANZEIGEN,

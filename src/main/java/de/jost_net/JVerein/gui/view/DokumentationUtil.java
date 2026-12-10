@@ -110,6 +110,8 @@ public class DokumentationUtil
 
   public static final String JAHRESABSCHLUSS = BUCHF + "jahresabschluss";
 
+  public static final String JAHRESVERGLEICH = BUCHF + "jahresvergleich";
+
   public static final String KONTEN = BUCHF + "konten";
 
   public static final String JAHRESSALDO = BUCHF + "kontensaldo";
