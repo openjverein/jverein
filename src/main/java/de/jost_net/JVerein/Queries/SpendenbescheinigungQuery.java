@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
@@ -33,6 +34,13 @@ public class SpendenbescheinigungQuery
   public SpendenbescheinigungQuery(Map<Filter, Object> filter)
   {
     this.filter = filter;
+  }
+
+  public static Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.DATUM_SPENDE_VON, Filter.DATUM_SPENDE_BIS,
+        Filter.DATUM_BESCHEINIGUNG_VON, Filter.DATUM_BESCHEINIGUNG_BIS,
+        Filter.ZEILE2, Filter.MAIL, Filter.SPENDENART, Filter.VERSAND);
   }
 
   public DBIterator<Spendenbescheinigung> getIterator()

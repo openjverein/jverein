@@ -208,13 +208,13 @@ public class MitgliedNextBGruppeImpl extends AbstractJVereinDBObject
   @Override
   public String getObjektName() throws RemoteException
   {
-    return "Zukünftige Beitrragsgruppe";
+    return "Zukünftige Beitragsgruppe";
   }
 
   @Override
   public String getObjektNameMehrzahl() throws RemoteException
   {
-    return "Zukünftige Beitrragsgruppen";
+    return "Zukünftige Beitragsgruppen";
   }
 
 }

@@ -585,14 +585,12 @@ public class SpendenbescheinigungImpl extends AbstractJVereinDBObject
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    return Set.of(Filter.DATUM_SPENDE_VON, Filter.DATUM_SPENDE_BIS,
-        Filter.DATUM_BESCHEINIGUNG_VON, Filter.DATUM_BESCHEINIGUNG_BIS,
-        Filter.ZEILE2, Filter.MAIL, Filter.SPENDENART, Filter.VERSAND);
+    return SpendenbescheinigungQuery.getSupportedFilters();
   }
 
   @Override
-  public List<Spendenbescheinigung> getList(
-      Map<Filter, Object> filter) throws RemoteException, ApplicationException
+  public List<Spendenbescheinigung> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
   {
     for (Filter key : filter.keySet())
     {
