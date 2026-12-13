@@ -592,14 +592,6 @@ public class SpendenbescheinigungImpl extends AbstractJVereinDBObject
   public List<Spendenbescheinigung> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    for (Filter key : filter.keySet())
-    {
-      if (!getSupportedFilters().contains(key))
-      {
-        throw new ApplicationException(
-            "Filter nicht implementiert: " + key.getAnzeigeText());
-      }
-    }
     return new SpendenbescheinigungQuery(filter).get();
   }
 }
