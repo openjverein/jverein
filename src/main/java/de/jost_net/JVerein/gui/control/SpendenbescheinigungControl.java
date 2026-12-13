@@ -637,13 +637,43 @@ public class SpendenbescheinigungControl extends DruckMailControl
       sql += "left join buchung on (spendenbescheinigung.id = buchung.spendenbescheinigung) ";
     }
 
+    if (suchSpendenart != null)
+    {
+      switch ((SuchSpendenart) suchSpendenart)
+      {
+        case GELDSPENDE:
+          addCondition("spendenart = ?");
+          bedingungen.add(Spendenart.GELDSPENDE);
+          break;
+        case SACHSPENDE:
+          addCondition("spendenart = ?");
+          bedingungen.add(Spendenart.SACHSPENDE);
+          break;
+        case ERSTATTUNGSVERZICHT:
+          addCondition("buchung.verzicht = 1");
+          break;
+        case GELDSPENDE_ECHT:
+          addCondition(
+              "(buchung.verzicht != 1 or buchung.verzicht is null) AND spendenart = ?");
+          bedingungen.add(Spendenart.GELDSPENDE);
+          break;
+        case SACHSPENDE_ERSTATTUNGSVERZICHT:
+          addCondition("(buchung.verzicht = 1 OR spendenart = ?)");
+          bedingungen.add(Spendenart.SACHSPENDE);
+          break;
+        default:
+          break;
+      }
+    }
+
     for (Entry<Filter, Object> entry : getFilter().entrySet())
     {
-      Object value = entry.getValue();
       if (entry.getKey() == Filter.SPENDENART)
       {
-        value = suchSpendenart;
+        continue;
       }
+
+      Object value = entry.getValue();
       switch (entry.getKey())
       {
         case MAIL:
@@ -654,33 +684,6 @@ public class SpendenbescheinigungControl extends DruckMailControl
               break;
             case MIT:
               addCondition("(email is not null and length(email) > 0) ");
-          }
-          break;
-        case SPENDENART:
-          switch ((SuchSpendenart) value)
-          {
-            case GELDSPENDE:
-              addCondition("spendenart = ?");
-              bedingungen.add(Spendenart.GELDSPENDE);
-              break;
-            case SACHSPENDE:
-              addCondition("spendenart = ?");
-              bedingungen.add(Spendenart.SACHSPENDE);
-              break;
-            case ERSTATTUNGSVERZICHT:
-              addCondition("buchung.verzicht = 1");
-              break;
-            case GELDSPENDE_ECHT:
-              addCondition(
-                  "(buchung.verzicht != 1 or buchung.verzicht is null) AND spendenart = ?");
-              bedingungen.add(Spendenart.GELDSPENDE);
-              break;
-            case SACHSPENDE_ERSTATTUNGSVERZICHT:
-              addCondition("(buchung.verzicht = 1 OR spendenart = ?)");
-              bedingungen.add(Spendenart.SACHSPENDE);
-              break;
-            default:
-              break;
           }
           break;
         case ZEILE2:
