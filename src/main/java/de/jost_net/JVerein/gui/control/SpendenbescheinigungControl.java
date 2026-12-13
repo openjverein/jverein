@@ -631,9 +631,8 @@ public class SpendenbescheinigungControl extends DruckMailControl
     {
       sql += "left join mitglied on (spendenbescheinigung.mitglied = mitglied.id) ";
     }
-    Object spart = getFilter().get(Filter.SPENDENART);
-    if (spart != null && spart != SuchSpendenart.GELDSPENDE
-        && spart != SuchSpendenart.SACHSPENDE)
+    if (suchSpendenart != null && suchSpendenart != SuchSpendenart.GELDSPENDE
+        && suchSpendenart != SuchSpendenart.SACHSPENDE)
     {
       sql += "left join buchung on (spendenbescheinigung.id = buchung.spendenbescheinigung) ";
     }
@@ -641,6 +640,10 @@ public class SpendenbescheinigungControl extends DruckMailControl
     for (Entry<Filter, Object> entry : getFilter().entrySet())
     {
       Object value = entry.getValue();
+      if (entry.getKey() == Filter.SPENDENART)
+      {
+        value = suchSpendenart;
+      }
       switch (entry.getKey())
       {
         case MAIL:
