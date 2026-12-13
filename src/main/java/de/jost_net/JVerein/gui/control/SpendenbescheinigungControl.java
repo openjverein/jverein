@@ -668,11 +668,6 @@ public class SpendenbescheinigungControl extends DruckMailControl
 
     for (Entry<Filter, Object> entry : getFilter().entrySet())
     {
-      if (entry.getKey() == Filter.SPENDENART)
-      {
-        continue;
-      }
-
       Object value = entry.getValue();
       switch (entry.getKey())
       {
@@ -685,6 +680,9 @@ public class SpendenbescheinigungControl extends DruckMailControl
             case MIT:
               addCondition("(email is not null and length(email) > 0) ");
           }
+          break;
+        case SPENDENART:
+          // Spendenart kommt nicht aus dem Filter
           break;
         case ZEILE2:
           addCondition("(lower(zeile2) like ?)");
