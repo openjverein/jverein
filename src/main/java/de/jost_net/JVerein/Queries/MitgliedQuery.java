@@ -60,14 +60,13 @@ public class MitgliedQuery
 {
   private static final Set<Filter> SUPPORTED_FILTERS = Set.of(
       Filter.MITGLIEDSCHAFT_STATUS, Filter.MAIL, Filter.NAME,
-      Filter.GEBURTSDATUM_VON, Filter.GEBURTSDATUM_BIS,
-      Filter.STERBEDATUM_VON, Filter.STERBEDATUM_BIS, Filter.GESCHLECHT,
-      Filter.EINTRITT_VON, Filter.EINTRITT_BIS, Filter.AUSTRITT_VON,
-      Filter.AUSTRITT_BIS, Filter.EXTERNEMITGLIEDSNUMMER,
-      Filter.MITGLIEDSNUMMER, Filter.DIFFERENZ, Filter.BEITRAGSGRUPPE,
-      Filter.MITGLIEDSTYP, Filter.STICHTAG, Filter.DIFFERENZ_LIMIT,
-      Filter.DATUM_BIS, Filter.DATUM_VON, Filter.EIGENSCHAFTEN,
-      Filter.ZUSATZFELD);
+      Filter.GEBURTSDATUM_VON, Filter.GEBURTSDATUM_BIS, Filter.STERBEDATUM_VON,
+      Filter.STERBEDATUM_BIS, Filter.GESCHLECHT, Filter.EINTRITT_VON,
+      Filter.EINTRITT_BIS, Filter.AUSTRITT_VON, Filter.AUSTRITT_BIS,
+      Filter.EXTERNEMITGLIEDSNUMMER, Filter.MITGLIEDSNUMMER, Filter.DIFFERENZ,
+      Filter.BEITRAGSGRUPPE, Filter.MITGLIEDSTYP, Filter.STICHTAG,
+      Filter.DIFFERENZ_LIMIT, Filter.DATUM_BIS, Filter.DATUM_VON,
+      Filter.EIGENSCHAFTEN, Filter.ZUSATZFELD);
 
   private FilterControl control;
 
@@ -123,15 +122,6 @@ public class MitgliedQuery
       zusatzfelder = control.getZusatzfelderPrefix();
       filter = control.getFilter();
       settings = control.getSettings();
-    }
-
-    for (Filter key : filter.keySet())
-    {
-      if (!SUPPORTED_FILTERS.contains(key))
-      {
-        throw new ApplicationException(
-            "Filter nicht implementiert: " + key.getAnzeigeText());
-      }
     }
 
     ArrayList<Object> bedingungen = new ArrayList<>();

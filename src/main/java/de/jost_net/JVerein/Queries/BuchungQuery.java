@@ -44,13 +44,11 @@ import de.willuhn.util.ApplicationException;
 
 public class BuchungQuery
 {
-  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(
-      Filter.DATUM_VON, Filter.DATUM_BIS, Filter.KONTO, Filter.BUCHUNGSART,
-      Filter.PROJEKT, Filter.ENTHALTENER_TEXT, Filter.BETRAG,
-      Filter.MITGLIED_ZUGEORDNET, Filter.MITGLIED_NAME, Filter.SPLITBUCHUNG,
-      Filter.UNGEPRUEFT, Filter.STEUER);
-
-  private List<Buchung> ergebnis;
+  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(Filter.DATUM_VON,
+      Filter.DATUM_BIS, Filter.KONTO, Filter.BUCHUNGSART, Filter.PROJEKT,
+      Filter.ENTHALTENER_TEXT, Filter.BETRAG, Filter.MITGLIED_ZUGEORDNET,
+      Filter.MITGLIED_NAME, Filter.SPLITBUCHUNG, Filter.UNGEPRUEFT,
+      Filter.STEUER);
 
   private boolean geldkonto;
 
@@ -71,26 +69,8 @@ public class BuchungQuery
   @SuppressWarnings("unchecked")
   public List<Buchung> get() throws RemoteException, ApplicationException
   {
-    for (Filter key : filter.keySet())
-    {
-      if (!SUPPORTED_FILTERS.contains(key))
-      {
-        throw new ApplicationException(
-            "Filter nicht implementiert: " + key.getAnzeigeText());
-      }
-    }
-
     final DBService service = Einstellungen.getDBService();
     DBIterator<Buchung> it = service.createList(Buchung.class);
-
-    Date von = (Date) filter.get(Filter.DATUM_VON);
-    Date bis = (Date) filter.get(Filter.DATUM_BIS);
-    if (von == null || bis == null || von.after(bis))
-    {
-      // Diese Filter müssen gesetzt sein und DATUM_BIS darf nicht nach
-      // DATUM_VON sein!
-      return new ArrayList<Buchung>();
-    }
 
     if (!geldkonto && filter.get(Filter.KONTO) == null)
     {
@@ -116,7 +96,8 @@ public class BuchungQuery
           break;
         case BUCHUNGSART:
           Buchungsart buchungart = (Buchungsart) value;
-          if (buchungart.getNummer().isEmpty())
+          if (buchungart == null || buchungart.getNummer() == null
+              || buchungart.getNummer().isEmpty())
           {
             it.addFilter("buchung.buchungsart is null ");
           }
@@ -266,18 +247,20 @@ public class BuchungQuery
       }
     }
 
-    this.ergebnis = it != null ? PseudoIterator.asList(it) : null;
-    return ergebnis;
+    Date von = (Date) filter.get(Filter.DATUM_VON);
+    Date bis = (Date) filter.get(Filter.DATUM_BIS);
+    if (von == null || bis == null || von.after(bis))
+    {
+      // Diese Filter müssen gesetzt sein und DATUM_BIS darf nicht nach
+      // DATUM_VON sein!
+      return new ArrayList<Buchung>();
+    }
+
+    return it != null ? PseudoIterator.asList(it) : null;
   }
 
   public Buchungsart getBuchungsart()
   {
     return (Buchungsart) filter.get(Filter.BUCHUNGSART);
   }
-
-  public int getSize()
-  {
-    return ergebnis.size();
-  }
-
 }

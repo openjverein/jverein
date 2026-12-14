@@ -30,12 +30,10 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
 import de.jost_net.JVerein.gui.dialogs.EigenschaftenAuswahlParameter;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
@@ -52,23 +50,20 @@ public class TestFilter extends AbstractJVereinTest
   @Test
   void testSupportedFiltersMatchGetList() throws Exception
   {
-    try (MockedConstruction<SpendenbescheinigungQuery> queryConstruction = Mockito
-        .mockConstruction(SpendenbescheinigungQuery.class, (mock, context) -> {
-          when(mock.get()).thenReturn(new ArrayList<>());
-        }); MockedStatic<Einstellungen> einstellungen = Mockito
-            .mockStatic(Einstellungen.class))
+    try (MockedStatic<Einstellungen> einstellungen = Mockito
+        .mockStatic(Einstellungen.class))
     {
       einstellungen.when(() -> Einstellungen.getEinstellung(any()))
-          .thenAnswer(invocation -> invocation.getArgument(0)
-              == Einstellungen.Property.BEITRAGSMODEL ? 1 : true);
+          .thenAnswer(invocation -> invocation
+              .getArgument(0) == Einstellungen.Property.BEITRAGSMODEL ? 1
+                  : true);
 
       JVereinDBService dbService = mock(JVereinDBService.class);
       Mockito.doAnswer(invocation -> mock(DBIterator.class)).when(dbService)
           .createList(any());
       when(dbService.execute(anyString(), any(Object[].class),
           any(ResultSetExtractor.class))).thenReturn(new ArrayList<Long>());
-      einstellungen.when(Einstellungen::getDBService)
-          .thenReturn(dbService);
+      einstellungen.when(Einstellungen::getDBService).thenReturn(dbService);
 
       Class<? extends JVereinDBObject>[] classes = getJVereinDBObjectClasses();
 

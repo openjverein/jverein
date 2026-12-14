@@ -69,8 +69,7 @@ public class SollbuchungQuery
   }
 
   @SuppressWarnings("unchecked")
-  public List<Sollbuchung> get()
-      throws RemoteException, ApplicationException
+  public List<Sollbuchung> get() throws RemoteException, ApplicationException
   {
     for (Filter key : filter.keySet())
     {

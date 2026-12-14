@@ -92,15 +92,6 @@ public class SpendenbescheinigungQuery
   public ArrayList<Spendenbescheinigung> get()
       throws RemoteException, ApplicationException
   {
-    for (Filter key : filter.keySet())
-    {
-      if (!getSupportedFilters().contains(key))
-      {
-        throw new ApplicationException(
-            "Filter nicht implementiert: " + key.getAnzeigeText());
-      }
-    }
-
     return (ArrayList<Spendenbescheinigung>) PseudoIterator
         .asList(getIterator());
   }
