@@ -23,12 +23,9 @@ import java.util.StringTokenizer;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.SollbuchungQuery;
-import de.jost_net.JVerein.gui.action.EditAction;
-import de.jost_net.JVerein.gui.menu.SollbuchungMenu;
+import de.jost_net.JVerein.Queries.SollbuchungScoreQuery;
 import de.jost_net.JVerein.gui.parts.BetragSummaryTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
-import de.jost_net.JVerein.gui.view.SollbuchungDetailView;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Sollbuchung;
@@ -56,8 +53,6 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
   private TextInput suchname2 = null;
 
   private CheckboxInput spezialsuche = null;
-
-  private boolean umwandeln;
 
   public SollbuchungAuswahlDialogControl(AbstractView view)
   {
@@ -88,18 +83,16 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
     return suchname2;
   }
 
-  public JVereinTablePart getTablePart(Action action, boolean umwandeln,
-      boolean multi) throws RemoteException, ApplicationException
+  public JVereinTablePart getTablePart(Action action, boolean multi)
+      throws RemoteException, ApplicationException
   {
     if (sollbuchungenList != null)
     {
       return sollbuchungenList;
     }
-    this.umwandeln = umwandeln;
-    List<Sollbuchung> sollbuchungen = new SollbuchungQuery(getFilter(),
-        umwandeln, null).get();
 
-    sollbuchungenList = new BetragSummaryTablePart(sollbuchungen, null);
+    sollbuchungenList = new BetragSummaryTablePart(
+        new SollbuchungScoreQuery(getFilter()).get(), null);
     sollbuchungenList.addColumn("Nr", "id-int");
     sollbuchungenList.addColumn(getAbgeschlossenColumn(), false);
     sollbuchungenList.addColumn("Datum", Sollbuchung.DATUM,
@@ -126,17 +119,7 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
       sollbuchungenList.addColumn("Rechnung", "rechnung.nummer");
     }
     sollbuchungenList.setMulti(multi);
-    if (action == null)
-    {
-      sollbuchungenList.setContextMenu(new SollbuchungMenu(sollbuchungenList));
-      sollbuchungenList.setAction(
-          new EditAction(SollbuchungDetailView.class, sollbuchungenList));
-      VorZurueckControl.setObjektListe(null, null);
-    }
-    else
-    {
-      sollbuchungenList.setAction(action);
-    }
+    sollbuchungenList.setAction(action);
 
     return sollbuchungenList;
   }
@@ -235,8 +218,8 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
     {
       try
       {
-        List<Sollbuchung> sollbuchungen = new SollbuchungQuery(getFilter(),
-            umwandeln, null).get();
+        List<Sollbuchung> sollbuchungen = new SollbuchungScoreQuery(getFilter())
+            .get();
         sollbuchungenList.removeAll();
         for (Sollbuchung sollbuchung : sollbuchungen)
         {

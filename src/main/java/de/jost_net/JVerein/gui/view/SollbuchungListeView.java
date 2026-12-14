@@ -47,8 +47,8 @@ public class SollbuchungListeView extends AbstractView
     ColumnLayout cl = new ColumnLayout(group.getComposite(), 3);
 
     SimpleContainer left = new SimpleContainer(cl.getComposite());
-    left.addInput(control.getFilterInput(Filter.ZAHLER));
-    left.addInput(control.getFilterInput(Filter.MITGLIED));
+    left.addInput(control.getFilterInput(Filter.ZAHLER_SELECT));
+    left.addInput(control.getFilterInput(Filter.MITGLIED_SELECT));
     left.addLabelPair("Zahler Mail", control.getFilterInput(Filter.MAIL));
 
     SimpleContainer middle = new SimpleContainer(cl.getComposite());
@@ -75,7 +75,7 @@ public class SollbuchungListeView extends AbstractView
     zurueck.setToolTipText("Datumsbereich zurück");
     vor.setToolTipText("Datumsbereich vowärts");
 
-    control.getTablePart(null, false, true).paint(this.getParent());
+    control.getTablePart().paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
     buttons

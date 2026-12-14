@@ -17,11 +17,8 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.List;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Queries.SollbuchungQuery;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.menu.SollbuchungMenu;
 import de.jost_net.JVerein.gui.parts.BetragSummaryTablePart;
@@ -33,11 +30,9 @@ import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.jameica.gui.AbstractView;
-import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class SollbuchungControl extends FilterControl
@@ -45,32 +40,22 @@ public class SollbuchungControl extends FilterControl
 
   private BetragSummaryTablePart sollbuchungenList;
 
-  private boolean umwandeln;
-
   public SollbuchungControl(AbstractView view)
   {
-    super(view);
+    super(view, Sollbuchung.class);
   }
 
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
-  {
-    // dieser Aufruf wird nur für den Spalten-PanelButton gebraucht, da muss die
-    // Tabelle schon existieren
-    return sollbuchungenList;
-  }
-
-  public JVereinTablePart getTablePart(Action action, boolean umwandeln,
-      boolean multi) throws RemoteException, ApplicationException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (sollbuchungenList != null)
     {
       return sollbuchungenList;
     }
-    this.umwandeln = umwandeln;
-    List<Sollbuchung> sollbuchungen = getSollbuchungen();
 
-    sollbuchungenList = new BetragSummaryTablePart(sollbuchungen, null);
+    sollbuchungenList = new BetragSummaryTablePart(
+        Einstellungen.getList(Sollbuchung.class, getFilter()), null);
     sollbuchungenList.addColumn("Nr", "id-int");
     sollbuchungenList.addColumn(getAbgeschlossenColumn(), false);
     sollbuchungenList.addColumn("Datum", Sollbuchung.DATUM,
@@ -96,52 +81,14 @@ public class SollbuchungControl extends FilterControl
     {
       sollbuchungenList.addColumn("Rechnung", "rechnung.nummer");
     }
-    sollbuchungenList.setMulti(multi);
-    if (action == null)
-    {
-      sollbuchungenList.setContextMenu(new SollbuchungMenu(sollbuchungenList));
-      sollbuchungenList.setAction(
-          new EditAction(SollbuchungDetailView.class, sollbuchungenList));
-      VorZurueckControl.setObjektListe(null, null);
-    }
-    else
-    {
-      sollbuchungenList.setAction(action);
-    }
+    sollbuchungenList.setMulti(true);
+
+    sollbuchungenList.setContextMenu(new SollbuchungMenu(sollbuchungenList));
+    sollbuchungenList.setAction(
+        new EditAction(SollbuchungDetailView.class, sollbuchungenList));
+    VorZurueckControl.setObjektListe(null, null);
 
     return sollbuchungenList;
-  }
-
-  @Override
-  protected void TabRefresh()
-  {
-    if (sollbuchungenList != null)
-    {
-      try
-      {
-        List<Sollbuchung> sollbuchungen = getSollbuchungen();
-        sollbuchungenList.removeAll();
-        for (Sollbuchung sollbuchung : sollbuchungen)
-        {
-          sollbuchungenList.addItem(sollbuchung);
-        }
-        sollbuchungenList.sort();
-      }
-      catch (RemoteException | ApplicationException e)
-      {
-        Logger.error("Fehler beim Refresh der Tabelle", e);
-      }
-    }
-  }
-
-  private List<Sollbuchung> getSollbuchungen()
-      throws RemoteException, ApplicationException
-  {
-    if (umwandeln)
-    {
-      return new SollbuchungQuery(getFilter(), true, null).get();
-    }
-    return Einstellungen.getList(Sollbuchung.class, getFilter());
   }
 
   @Override
