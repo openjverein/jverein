@@ -59,6 +59,15 @@ public class SollbuchungScoreQuery
   @SuppressWarnings("unchecked")
   public List<Sollbuchung> get() throws RemoteException, ApplicationException
   {
+    for (Filter key : filter.keySet())
+    {
+      if (!SUPPORTED_FILTERS.contains(key))
+      {
+        throw new ApplicationException(
+            "Filter nicht implementiert: " + key.getAnzeigeText());
+      }
+    }
+
     String zahlerName = (String) filter.get(Filter.ZAHLER);
     if (zahlerName == null || zahlerName.isEmpty())
     {
