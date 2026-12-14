@@ -228,12 +228,6 @@ public class FreieFormulareControl extends DruckMailControl
   }
 
   @Override
-  protected void TabRefresh()
-  {
-    // Nichts tun, hier ist keine Tabelle implementiert
-  }
-
-  @Override
   public JVereinTablePart getTablePart() throws RemoteException
   {
     // Nichts tun, hier ist keine Tabelle implementiert

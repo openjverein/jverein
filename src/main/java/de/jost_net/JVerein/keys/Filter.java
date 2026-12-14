@@ -22,6 +22,7 @@ import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Beleggruppe;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
+import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.Veranstaltungsart;
 import de.jost_net.JVerein.rmi.Lehrgangsart;
@@ -29,7 +30,6 @@ import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Steuer;
-import de.willuhn.datasource.rmi.DBObject;
 
 /**
  * enum mit allen Filtern die in Views verwendet werden können.
@@ -214,7 +214,7 @@ public enum Filter
 
   private KeyEnum[] array;
 
-  private Class<? extends DBObject> dbObject;
+  private Class<? extends JVereinDBObject> dbObject;
 
   public enum FilterArt
   {
@@ -252,7 +252,7 @@ public enum Filter
   }
 
   Filter(String setting, String anzeigeText, String defaultValue, FilterArt art,
-      Class<? extends DBObject> dbObject)
+      Class<? extends JVereinDBObject> dbObject)
   {
     this.setting = setting;
     this.anzeigeText = anzeigeText;
@@ -303,7 +303,7 @@ public enum Filter
     return null;
   }
 
-  public Class<? extends DBObject> getDbObject()
+  public Class<? extends JVereinDBObject> getDbObject()
   {
     return dbObject;
   }

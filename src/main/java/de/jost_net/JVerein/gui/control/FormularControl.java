@@ -31,7 +31,6 @@ import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.util.ApplicationException;
 
 public class FormularControl extends FilterControl
 {
@@ -84,12 +83,6 @@ public class FormularControl extends FilterControl
       }
       formularList.sort();
     }
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

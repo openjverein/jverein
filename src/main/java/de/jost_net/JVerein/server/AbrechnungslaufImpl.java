@@ -18,8 +18,15 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
@@ -385,6 +392,47 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
     it.addFilter("bis >= ?", new Object[] { getFaelligkeit() });
     it.setLimit(1);
     return it.hasNext();
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.DATUM_VON, Filter.DATUM_BIS,
+        Filter.ABRECHNUNGSLAUF_MODUS, Filter.ENTHALTENER_TEXT);
+  }
+
+  @Override
+  public List<Abrechnungslauf> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Abrechnungslauf> abrechnungslaeufe = getList();
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case DATUM_VON:
+          abrechnungslaeufe.addFilter("datum >= ?", value);
+          break;
+        case DATUM_BIS:
+          abrechnungslaeufe.addFilter("datum <= ?", value);
+          break;
+        case ABRECHNUNGSLAUF_MODUS:
+          abrechnungslaeufe.addFilter("modus = ?",
+              ((Abrechnungsmodi) value).getKey());
+          break;
+        case ENTHALTENER_TEXT:
+          abrechnungslaeufe.addFilter("(lower(zahlungsgrund) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    abrechnungslaeufe.setOrder("ORDER BY datum DESC");
+    return toList(abrechnungslaeufe);
   }
 
 }
