@@ -17,7 +17,6 @@
 package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -595,13 +594,8 @@ public class BuchungsartImpl extends AbstractJVereinDBObject
   @Override
   public Set<Filter> getSupportedFilters()
   {
-    Set<Filter> set = new HashSet<>();
-    set.add(Filter.BEZEICHNUNG);
-    set.add(Filter.NUMMER);
-    set.add(Filter.BUCHUNGSKLASSE);
-    set.add(Filter.BUCHUNGSARTART);
-    set.add(Filter.OHNE_DEAKTIVIERT);
-    return set;
+    return Set.of(Filter.BEZEICHNUNG, Filter.NUMMER, Filter.BUCHUNGSKLASSE,
+        Filter.BUCHUNGSARTART, Filter.OHNE_DEAKTIVIERT);
   }
 
   @Override

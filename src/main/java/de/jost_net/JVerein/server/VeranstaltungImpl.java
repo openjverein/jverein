@@ -17,10 +17,15 @@ package de.jost_net.JVerein.server;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Veranstaltung;
 import de.jost_net.JVerein.rmi.Veranstaltungsart;
 import de.jost_net.JVerein.rmi.Teilnehmer;
@@ -240,4 +245,59 @@ public class VeranstaltungImpl extends AbstractJVereinDBObject
     }
     return mitglieder;
   }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.VERANSTALTUNG_ART, Filter.VERANSTALTER,
+        Filter.BEZEICHNUNG, Filter.KOMMENTAR, Filter.DATUM_VON,
+        Filter.DATUM_BIS);
+  }
+
+  @Override
+  public List<Veranstaltung> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Veranstaltung> veranstaltungen = getList();
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case VERANSTALTUNG_ART:
+          veranstaltungen.addFilter("art = ?",
+              ((Veranstaltungsart) value).getID());
+          break;
+        case VERANSTALTER:
+          veranstaltungen.addFilter("lower(veranstalter) like ? ",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case BEZEICHNUNG:
+          veranstaltungen.addFilter("lower(bezeichnung) like ? ",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case KOMMENTAR:
+          veranstaltungen.addFilter("lower(kommentar) like ? ",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case DATUM_VON:
+          // Auch Veranstaltungen die nach Von Datum enden, also auch teilweise
+          // in das Von/Bis Fenster fallen
+          veranstaltungen.addFilter("bis >= ?)", value);
+          break;
+        case DATUM_BIS:
+          // Auch Veranstaltungen die nach Bis Datum enden, aber noch im Von/Bis
+          // Fenster beginnen
+          veranstaltungen.addFilter("von <= ?", value);
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    return toList(veranstaltungen);
+  }
+
 }

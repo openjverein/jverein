@@ -15,24 +15,18 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.menu.VeranstaltungMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.VeranstaltungDetailView;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Veranstaltung;
-import de.jost_net.JVerein.rmi.Veranstaltungsart;
 import de.jost_net.JVerein.server.VeranstaltungsartImpl;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class VeranstaltungControl extends FilterControl
@@ -42,52 +36,7 @@ public class VeranstaltungControl extends FilterControl
 
   public VeranstaltungControl(AbstractView view)
   {
-    super(view);
-  }
-
-  private DBIterator<Veranstaltung> getIterator()
-      throws RemoteException, ApplicationException
-  {
-    DBIterator<Veranstaltung> veranstaltungen = Einstellungen.getDBService()
-        .createList(Veranstaltung.class);
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case VERANSTALTUNG_ART:
-          veranstaltungen.addFilter("art = ?",
-              ((Veranstaltungsart) value).getID());
-          break;
-        case VERANSTALTER:
-          veranstaltungen.addFilter("lower(veranstalter) like ? ",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case BEZEICHNUNG:
-          veranstaltungen.addFilter("lower(bezeichnung) like ? ",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case KOMMENTAR:
-          veranstaltungen.addFilter("lower(kommentar) like ? ",
-              "%" + value.toString().toLowerCase() + "%");
-          break;
-        case DATUM_VON:
-          // Auch Veranstaltungen die nach Von Datum enden, also auch teilweise
-          // in das Von/Bis Fenster fallen
-          veranstaltungen.addFilter("bis >= ?)", value);
-          break;
-        case DATUM_BIS:
-          // Auch Veranstaltungen die nach Bis Datum enden, aber noch im Von/Bis
-          // Fenster beginnen
-          veranstaltungen.addFilter("von <= ?", value);
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    return veranstaltungen;
+    super(view, Veranstaltung.class);
   }
 
   @Override
@@ -98,8 +47,8 @@ public class VeranstaltungControl extends FilterControl
     {
       return veranstaltungList;
     }
-    DBIterator<Veranstaltung> veranstaltungen = getIterator();
-    veranstaltungList = new JVereinTablePart(veranstaltungen, null);
+    veranstaltungList = new JVereinTablePart(
+        Einstellungen.getList(Veranstaltung.class, getFilter()), null);
     veranstaltungList.addColumn(getIdColumn(), false);
     if (VeranstaltungsartImpl.existierenArten())
     {
@@ -120,29 +69,6 @@ public class VeranstaltungControl extends FilterControl
     VorZurueckControl.setObjektListe(null, null);
 
     return veranstaltungList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    try
-    {
-      if (veranstaltungList == null)
-      {
-        return;
-      }
-      veranstaltungList.removeAll();
-      DBIterator<Veranstaltung> veranstaltungen = getIterator();
-      while (veranstaltungen.hasNext())
-      {
-        veranstaltungList.addItem(veranstaltungen.next());
-      }
-      veranstaltungList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
   }
 
   @Override
