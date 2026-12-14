@@ -21,8 +21,11 @@ import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-
+import java.util.Map;
+import java.util.Set;
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Queries.SpendenbescheinigungQuery;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.Spendenart;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -577,5 +580,18 @@ public class SpendenbescheinigungImpl extends AbstractJVereinDBObject
   public String getObjektNameMehrzahl()
   {
     return "Spendenbescheinigungen";
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return SpendenbescheinigungQuery.getSupportedFilters();
+  }
+
+  @Override
+  public List<Spendenbescheinigung> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    return new SpendenbescheinigungQuery(filter).get();
   }
 }

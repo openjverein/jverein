@@ -116,6 +116,7 @@ public class DeleteAction implements Action
 
     YesNoCancelDialog d = new YesNoCancelDialog(YesNoDialog.POSITION_CENTER,
         mitNo);
+    d.setCancelDefault(true);
     d.setTitle((objekte.length > 1 ? namen : name) + " löschen");
     d.setText(text);
     if (image != null)

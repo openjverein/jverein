@@ -18,7 +18,6 @@ package de.jost_net.JVerein.gui.dialogs;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
-
 import de.willuhn.jameica.gui.dialogs.AbstractDialog;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.Container;
@@ -34,6 +33,8 @@ public class YesNoCancelDialog extends AbstractDialog<Integer>
   private String text = null;
 
   private boolean mitNo = false;
+
+  private boolean cancelDefault = false;
 
   public static final Integer YES = 1;
 
@@ -61,6 +62,11 @@ public class YesNoCancelDialog extends AbstractDialog<Integer>
     this.text = text;
   }
 
+  public void setCancelDefault(boolean cancelDefault)
+  {
+    this.cancelDefault = cancelDefault;
+  }
+
   @Override
   protected void paint(Composite parent) throws Exception
   {
@@ -71,7 +77,7 @@ public class YesNoCancelDialog extends AbstractDialog<Integer>
     buttons.addButton("Ja", context -> {
       selection = YES;
       close();
-    }, null, true, "ok.png");
+    }, null, !cancelDefault, "ok.png");
     if (mitNo)
     {
       buttons.addButton("Nein", context -> {
@@ -82,7 +88,7 @@ public class YesNoCancelDialog extends AbstractDialog<Integer>
     buttons.addButton("Abbrechen", context -> {
       selection = CANCEL;
       close();
-    }, null, false, "process-stop.png");
+    }, null, cancelDefault, "process-stop.png");
 
     container.addButtonArea(buttons);
     getShell().setMinimumSize(400, SWT.DEFAULT);

@@ -75,5 +75,15 @@ public interface Abrechnungslauf extends JVereinDBObject
 
   public void setBemerkung(String bemerkung) throws RemoteException;
 
+  /**
+   * @return die ID des Auftrags, der für den Abrechnungslauf in Hibiscus
+   *         angelegt wurde (bei Gutschriften eine Sammelüberweisung, sonst
+   *         eine Sammellastschrift), oder null, wenn keiner angelegt wurde
+   */
+  public Long getHibiscusAuftragId() throws RemoteException;
+
+  public void setHibiscusAuftragId(Long hibiscusAuftragId)
+      throws RemoteException;
+
   boolean isJahrAbgeschlossen() throws RemoteException;
 }

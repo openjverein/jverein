@@ -29,7 +29,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
-import de.willuhn.util.ApplicationException;
 
 public class BuchungsklasseControl extends FilterControl
 {
@@ -64,12 +63,6 @@ public class BuchungsklasseControl extends FilterControl
         new EditAction(BuchungsklasseDetailView.class, buchungsklassenList));
     VorZurueckControl.setObjektListe(null, null);
     return buchungsklassenList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override
