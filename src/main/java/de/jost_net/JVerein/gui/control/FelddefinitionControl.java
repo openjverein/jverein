@@ -17,6 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.Map;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.formatter.DatentypFormatter;
@@ -26,8 +27,6 @@ import de.jost_net.JVerein.gui.view.ZusatzfeldDetailView;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Felddefinition;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.util.ApplicationException;
@@ -43,15 +42,15 @@ public class FelddefinitionControl extends FilterControl
   }
 
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (felddefinitionList != null)
     {
       return felddefinitionList;
     }
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Felddefinition> fdef = service.createList(Felddefinition.class);
-    felddefinitionList = new JVereinTablePart(fdef, null);
+    felddefinitionList = new JVereinTablePart(
+        Einstellungen.getList(Felddefinition.class, Map.of()), null);
     felddefinitionList.addColumn(getIdColumn(), false);
     felddefinitionList.addColumn(getGesperrtColumn(), false);
     felddefinitionList.addColumn("Name", "name");
@@ -66,12 +65,6 @@ public class FelddefinitionControl extends FilterControl
     felddefinitionList.setMulti(true);
     VorZurueckControl.setObjektListe(null, null);
     return felddefinitionList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

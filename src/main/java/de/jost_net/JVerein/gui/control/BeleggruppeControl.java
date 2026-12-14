@@ -27,7 +27,6 @@ import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
-import de.willuhn.util.ApplicationException;
 
 public class BeleggruppeControl extends FilterControl
 {
@@ -60,12 +59,6 @@ public class BeleggruppeControl extends FilterControl
         new EditAction(BeleggruppeDetailView.class, beleggruppenList));
     VorZurueckControl.setObjektListe(null, null);
     return beleggruppenList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

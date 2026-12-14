@@ -14,7 +14,6 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
-import java.util.Map.Entry;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -24,18 +23,13 @@ import de.jost_net.JVerein.gui.menu.AbrechnungslaufMenu;
 import de.jost_net.JVerein.gui.parts.AutoUpdateTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.AbrechnungslaufDetailView;
-import de.jost_net.JVerein.keys.Abrechnungsmodi;
-import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.Column;
-import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class AbrechnungslaufControl extends FilterControl
@@ -45,7 +39,7 @@ public class AbrechnungslaufControl extends FilterControl
 
   public AbrechnungslaufControl(AbstractView view)
   {
-    super(view);
+    super(view, Abrechnungslauf.class);
   }
 
   @Override
@@ -57,7 +51,8 @@ public class AbrechnungslaufControl extends FilterControl
       return abrechnungslaufList;
     }
 
-    abrechnungslaufList = new AutoUpdateTablePart(getAbrechnungslaeufe(),
+    abrechnungslaufList = new AutoUpdateTablePart(
+        Einstellungen.getList(Abrechnungslauf.class, getFilter()),
         new EditAction(AbrechnungslaufDetailView.class));
     abrechnungslaufList.addColumn("Nr", "id-int");
     if ((Boolean) Einstellungen.getEinstellung(Property.ABRLABSCHLIESSEN))
@@ -91,64 +86,6 @@ public class AbrechnungslaufControl extends FilterControl
     VorZurueckControl.setObjektListe(null, null);
 
     return abrechnungslaufList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    if (abrechnungslaufList == null)
-    {
-      return;
-    }
-    try
-    {
-      DBIterator<Abrechnungslauf> abrechnungslaeufe = getAbrechnungslaeufe();
-      abrechnungslaufList.removeAll();
-      while (abrechnungslaeufe.hasNext())
-      {
-        abrechnungslaufList.addItem(abrechnungslaeufe.next());
-      }
-      abrechnungslaufList.sort();
-    }
-    catch (RemoteException e1)
-    {
-      Logger.error("Fehler", e1);
-    }
-  }
-
-  private DBIterator<Abrechnungslauf> getAbrechnungslaeufe()
-      throws RemoteException, ApplicationException
-  {
-    DBService service = Einstellungen.getDBService();
-    DBIterator<Abrechnungslauf> abrechnungslaeufe = service
-        .createList(Abrechnungslauf.class);
-
-    for (Entry<Filter, Object> entry : getFilter().entrySet())
-    {
-      Object value = entry.getValue();
-      switch (entry.getKey())
-      {
-        case DATUM_VON:
-          abrechnungslaeufe.addFilter("datum >= ?", value);
-          break;
-        case DATUM_BIS:
-          abrechnungslaeufe.addFilter("datum <= ?", value);
-          break;
-        case ABRECHNUNGSLAUF_MODUS:
-          abrechnungslaeufe.addFilter("modus = ?",
-              ((Abrechnungsmodi) value).getKey());
-          break;
-        case ENTHALTENER_TEXT:
-          abrechnungslaeufe.addFilter("(lower(zahlungsgrund) like ?)",
-              "%" + ((String) value).toLowerCase() + "%");
-          break;
-        default:
-          throw new ApplicationException(
-              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
-      }
-    }
-    abrechnungslaeufe.setOrder("ORDER BY datum DESC");
-    return abrechnungslaeufe;
   }
 
   @Override

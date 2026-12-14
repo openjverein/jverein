@@ -44,11 +44,22 @@ import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.Vorlageart;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
-import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.Lastschrift;
+import de.jost_net.JVerein.rmi.Anfangsbestand;
+import de.jost_net.JVerein.rmi.Arbeitseinsatz;
 import de.jost_net.JVerein.rmi.Beleg;
+import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.rmi.Buchungsart;
+import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.rmi.Lehrgang;
+import de.jost_net.JVerein.rmi.Lastschrift;
+import de.jost_net.JVerein.rmi.Mail;
+import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Rechnung;
+import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
+import de.jost_net.JVerein.rmi.Wiedervorlage;
+import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.Vorlage;
 import de.jost_net.JVerein.rmi.Wirtschaftsplan;
 import de.jost_net.JVerein.server.IMitglied;
@@ -422,97 +433,55 @@ public class VorlageUtil
         case BELEGE_TITEL:
         case BELEGE_SUBTITEL:
         case BELEGE_DATEINAME:
-          set = new HashSet<>();
-          set.add(Filter.NUMMER);
-          set.add(Filter.BEZEICHNUNG);
-          set.add(Filter.NICHT_ZUGEORDNET);
-          set.add(Filter.BELEG_ART);
+          set = Einstellungen.getSupportedFilters(Beleg.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case ABRECHNUNGSLAEUFE_DATEINAME:
         case ABRECHNUNGSLAEUFE_SUBTITEL:
         case ABRECHNUNGSLAEUFE_TITEL:
-          set = new HashSet<>();
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
+          set = Einstellungen.getSupportedFilters(Abrechnungslauf.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case ANFANGSBESTAENDE_DATEINAME:
         case ANFANGSBESTAENDE_SUBTITEL:
         case ANFANGSBESTAENDE_TITEL:
-          set = new HashSet<>();
-          set.add(Filter.BEZEICHNUNG);
-          set.add(Filter.NUMMER);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
+          set = Einstellungen.getSupportedFilters(Anfangsbestand.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case KONTEN_DATEINAME:
         case KONTEN_SUBTITEL:
         case KONTEN_TITEL:
-          set.add(Filter.BEZEICHNUNG);
-          set.add(Filter.NUMMER);
-          set.add(Filter.KONTOART);
-          set.add(Filter.NUR_AKTIVE_KONTEN);
+          set = Einstellungen.getSupportedFilters(Konto.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case LASTSCHRIFTEN_DATEINAME:
         case LASTSCHRIFTEN_SUBTITEL:
         case LASTSCHRIFTEN_TITEL:
-          set.add(Filter.MITGLIEDART);
-          set.add(Filter.NAME);
-          set.add(Filter.ZWECK);
-          set.add(Filter.DATUM_FAELLIGKEI_VON);
-          set.add(Filter.DATUM_FAELLIGKEI_BIS);
-          set.add(Filter.ABRECHNUNGSLAUF_AB);
-          set.add(Filter.VERSAND);
+          set = Einstellungen.getSupportedFilters(Lastschrift.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case LEHRGAENGE_DATEINAME:
         case LEHRGAENGE_SUBTITEL:
         case LEHRGAENGE_TITEL:
-          set.add(Filter.NAME);
-          set.add(Filter.VERANSTALTER);
-          set.add(Filter.BEZEICHNUNG);
-          set.add(Filter.LEHRGANGSART);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
+          set = Einstellungen.getSupportedFilters(Lehrgang.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case MAILS_DATEINAME:
         case MAILS_SUBTITEL:
         case MAILS_TITEL:
-          set.add(Filter.MAIL_EMPFAENGER);
-          set.add(Filter.BETREFF);
-          set.add(Filter.DATUM_BEARBEITUNG_BIS);
-          set.add(Filter.DATUM_BEARBEITUNG_VON);
-          set.add(Filter.DATUM_VERSAND_VON);
-          set.add(Filter.DATUM_VERSAND_BIS);
+          set = Einstellungen.getSupportedFilters(Mail.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case RECHNUNGEN_DATEINAME:
         case RECHNUNGEN_SUBTITEL:
         case RECHNUNGEN_TITEL:
-          set.add(Filter.VERSAND);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
-          set.add(Filter.NAME);
-          set.add(Filter.MAIL);
-          set.add(Filter.OHNE_ABBUCHER);
-          set.add(Filter.DIFFERENZ);
-          set.add(Filter.DIFFERENZ_LIMIT);
+          set = Einstellungen.getSupportedFilters(Rechnung.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case WIEDERVORLAGEN_DATEINAME:
         case WIEDERVORLAGEN_SUBTITEL:
         case WIEDERVORLAGEN_TITEL:
-          set.add(Filter.NAME);
-          set.add(Filter.VERMERK);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
-          set.add(Filter.OHNE_ERLEDIGUNG);
-          set.add(Filter.DATUM_ERLEDIGUNG_VON);
-          set.add(Filter.DATUM_ERLEDIGUNG_BIS);
+          set = Einstellungen.getSupportedFilters(Wiedervorlage.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case SPENDENBESCHEINIGUNG_MITGLIED_DATEINAME:
@@ -526,26 +495,7 @@ public class VorlageUtil
         case MITGLIEDER_DATEINAME:
         case MITGLIEDER_TITEL:
         case MITGLIEDER_SUBTITEL:
-          set.add(Filter.ZUSATZFELD);
-          set.add(Filter.BEITRAGSGRUPPE);
-          set.add(Filter.MITGLIEDSCHAFT_STATUS);
-          set.add(Filter.STICHTAG);
-          set.add(Filter.MAIL);
-          set.add(Filter.NAME);
-          set.add(Filter.GEBURTSDATUM_VON);
-          set.add(Filter.GEBURTSDATUM_BIS);
-          set.add(Filter.GESCHLECHT);
-          set.add(Filter.EINTRITT_VON);
-          set.add(Filter.EINTRITT_BIS);
-          set.add(Filter.AUSTRITT_VON);
-          set.add(Filter.AUSTRITT_BIS);
-          set.add(Filter.EXTERNEMITGLIEDSNUMMER);
-          set.add(Filter.MITGLIEDSNUMMER);
-          set.add(Filter.DIFFERENZ);
-          set.add(Filter.DIFFERENZ_LIMIT);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
-          set.add(Filter.EIGENSCHAFTEN);
+          set.addAll(Einstellungen.getSupportedFilters(Mitglied.class));
           map = new FilterMap().getDummyMap(set, map);
           break;
         case AUSWERTUNG_NICHT_MITGLIED_DATEINAME:
@@ -673,42 +623,25 @@ public class VorlageUtil
         case SOLLBUCHUNGEN_DATEINAME:
         case SOLLBUCHUNGEN_TITEL:
         case SOLLBUCHUNGEN_SUBTITEL:
-          set.add(Filter.MITGLIED);
-          set.add(Filter.ZAHLER);
-          set.add(Filter.MAIL);
-          set.add(Filter.DIFFERENZ);
-          set.add(Filter.DIFFERENZ_LIMIT);
-          set.add(Filter.OHNE_ABBUCHER);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
+          set = Einstellungen.getSupportedFilters(Sollbuchung.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case ZUSATZBETRAEGE_DATEINAME:
         case ZUSATZBETRAEGE_TITEL:
         case ZUSATZBETRAEGE_SUBTITEL:
-          set.add(Filter.AUSFUEHRUNG);
+          set = Einstellungen.getSupportedFilters(Zusatzbetrag.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case ARBEITSEINSAETZE_DATEINAME:
         case ARBEITSEINSAETZE_TITEL:
         case ARBEITSEINSAETZE_SUBTITEL:
-          set.add(Filter.NAME);
-          set.add(Filter.BEMERKUNG);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
+          set = Einstellungen.getSupportedFilters(Arbeitseinsatz.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case SPENDENBESCHEINIGUNGEN_DATEINAME:
         case SPENDENBESCHEINIGUNGEN_TITEL:
         case SPENDENBESCHEINIGUNGEN_SUBTITEL:
-          set.add(Filter.DATUM_SPENDE_VON);
-          set.add(Filter.DATUM_SPENDE_BIS);
-          set.add(Filter.DATUM_BESCHEINIGUNG_VON);
-          set.add(Filter.DATUM_BESCHEINIGUNG_BIS);
-          set.add(Filter.ZEILE2);
-          set.add(Filter.MAIL);
-          set.add(Filter.SPENDENART);
-          set.add(Filter.VERSAND);
+          set = Einstellungen.getSupportedFilters(Spendenbescheinigung.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case BUCHUNGEN_DATEINAME:
@@ -724,19 +657,7 @@ public class VorlageUtil
         case SUMMENBUCHUNGEN_TITEL:
         case SUMMENBUCHUNGEN_SUBTITEL:
         case CSVBUCHUNGEN_DATEINAME:
-          set.add(Filter.KONTO_NR);
-          set.add(Filter.KONTO_BEZEICHNUNG);
-          set.add(Filter.BUCHUNGSART);
-          set.add(Filter.PROJEKT);
-          set.add(Filter.SPLITBUCHUNG);
-          set.add(Filter.BETRAG);
-          set.add(Filter.DATUM_VON);
-          set.add(Filter.DATUM_BIS);
-          set.add(Filter.UNGEPRUEFT);
-          set.add(Filter.ENTHALTENER_TEXT);
-          set.add(Filter.MITGLIED_ZUGEORDNET);
-          set.add(Filter.MITGLIED_NAME);
-          set.add(Filter.STEUER);
+          set = Einstellungen.getSupportedFilters(Buchung.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case ANLAGEN_BUCHUNGEN_DATEINAME:
@@ -799,11 +720,7 @@ public class VorlageUtil
         case BUCHUNGSARTEN_DATEINAME:
         case BUCHUNGSARTEN_TITEL:
         case BUCHUNGSARTEN_SUBTITEL:
-          set.add(Filter.BEZEICHNUNG);
-          set.add(Filter.NUMMER);
-          set.add(Filter.BUCHUNGSKLASSE);
-          set.add(Filter.BUCHUNGSARTART);
-          set.add(Filter.OHNE_DEAKTIVIERT);
+          set = Einstellungen.getSupportedFilters(Buchungsart.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case WIRTSCHAFTSPLAN_DATEINAME:
@@ -814,11 +731,7 @@ public class VorlageUtil
         case PROJEKTE_DATEINAME:
         case PROJEKTE_TITEL:
         case PROJEKTE_SUBTITEL:
-          set.add(Filter.BEZEICHNUNG);
-          set.add(Filter.DATUM_ENDE_VON);
-          set.add(Filter.DATUM_ENDE_BIS);
-          set.add(Filter.DATUM_START_VON);
-          set.add(Filter.DATUM_START_BIS);
+          set = Einstellungen.getSupportedFilters(Projekt.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case ABWEICHENDE_ZAHLER_DATEINAME:

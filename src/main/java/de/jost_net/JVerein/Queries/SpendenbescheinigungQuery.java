@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
@@ -35,8 +36,14 @@ public class SpendenbescheinigungQuery
     this.filter = filter;
   }
 
-  @SuppressWarnings("unchecked")
-  public ArrayList<Spendenbescheinigung> get()
+  public static Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.DATUM_SPENDE_VON, Filter.DATUM_SPENDE_BIS,
+        Filter.DATUM_BESCHEINIGUNG_VON, Filter.DATUM_BESCHEINIGUNG_BIS,
+        Filter.ZEILE2, Filter.MAIL, Filter.SPENDENART, Filter.VERSAND);
+  }
+
+  public DBIterator<Spendenbescheinigung> getIterator()
       throws RemoteException, ApplicationException
   {
     SuchSpendenart suchSpendenart = (SuchSpendenart) filter
@@ -65,19 +72,28 @@ public class SpendenbescheinigungQuery
       ids = queryIds;
     }
 
-    if (ids.size() == 0)
-      return new ArrayList<Spendenbescheinigung>();
-
     DBIterator<Spendenbescheinigung> list = Einstellungen.getDBService()
         .createList(Spendenbescheinigung.class);
-    list.addFilter("id in ("
-        + ids.stream().map(String::valueOf).collect(Collectors.joining(","))
-        + ")");
+    if (ids.isEmpty())
+    {
+      list.addFilter("1 = 0");
+    }
+    else
+    {
+      list.addFilter("id in ("
+          + ids.stream().map(String::valueOf).collect(Collectors.joining(","))
+          + ")");
+    }
     list.setOrder(" ORDER BY bescheinigungsdatum desc, spendedatum desc ");
-    ArrayList<Spendenbescheinigung> spendenbescheinigungen = list != null
-        ? (ArrayList<Spendenbescheinigung>) PseudoIterator.asList(list)
-        : null;
-    return spendenbescheinigungen;
+    return list;
+  }
+
+  @SuppressWarnings("unchecked")
+  public ArrayList<Spendenbescheinigung> get()
+      throws RemoteException, ApplicationException
+  {
+    return (ArrayList<Spendenbescheinigung>) PseudoIterator
+        .asList(getIterator());
   }
 
   @SuppressWarnings("unchecked")
