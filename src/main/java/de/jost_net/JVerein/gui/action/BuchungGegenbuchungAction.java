@@ -17,7 +17,6 @@
 package de.jost_net.JVerein.gui.action;
 
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.keys.Kontenfilter;
 import de.jost_net.JVerein.gui.dialogs.KontoAuswahlDialog;
 import de.jost_net.JVerein.gui.view.BuchungDetailView;
@@ -33,13 +32,6 @@ import de.willuhn.util.ApplicationException;
 
 public class BuchungGegenbuchungAction implements Action
 {
-
-  private BuchungsControl control;
-
-  public BuchungGegenbuchungAction(BuchungsControl control)
-  {
-    this.control = control;
-  }
 
   @Override
   public void handleAction(Object context) throws ApplicationException
@@ -128,7 +120,6 @@ public class BuchungGegenbuchungAction implements Action
           text += ", bei " + skip + " Buchungen kein Gegenkonto ermittelbar.";
         }
         GUI.getStatusBar().setSuccessText(text);
-        control.refreshBuchungsList();
       }
     }
     catch (OperationCanceledException oce)

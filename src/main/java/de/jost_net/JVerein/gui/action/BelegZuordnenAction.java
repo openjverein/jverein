@@ -17,7 +17,6 @@
 package de.jost_net.JVerein.gui.action;
 
 import de.jost_net.JVerein.DBTools.DBTransaction;
-import de.jost_net.JVerein.gui.control.FilterControl;
 import de.jost_net.JVerein.gui.dialogs.BelegAuswahlDialog;
 import de.jost_net.JVerein.gui.parts.BelegPart;
 import de.jost_net.JVerein.rmi.AbstractBelegDBObject;
@@ -35,12 +34,9 @@ public class BelegZuordnenAction implements Action
 {
   private BelegPart belegPart;
 
-  private FilterControl control;
-
-  public BelegZuordnenAction(BelegPart belegPart, FilterControl control)
+  public BelegZuordnenAction(BelegPart belegPart)
   {
     this.belegPart = belegPart;
-    this.control = control;
   }
 
   /**
@@ -79,13 +75,11 @@ public class BelegZuordnenAction implements Action
         if (objects.length == 1 && belege.length == 1)
         {
           ((AbstractBelegDBObject) objects[0]).addBeleg(belege[0]);
+          // Store nur damit die storeMessage versendet wird
+          objects[0].store();
           if (belegPart != null)
           {
             belegPart.refreshDocsList();
-          }
-          else if (control != null)
-          {
-            control.refresh();
           }
           GUI.getStatusBar().setSuccessText("Beleg zugeordnet");
         }
@@ -109,6 +103,8 @@ public class BelegZuordnenAction implements Action
                     try
                     {
                       ob.addBeleg(b);
+                      // Store nur damit die storeMessage versendet wird
+                      ob.store();
                       monitor.setStatusText("Beleg " + b.getBelegnummer()
                           + ": Bei " + ob.getObjektName() + " " + ob.getID()
                           + " zugeordnet.");
@@ -141,10 +137,6 @@ public class BelegZuordnenAction implements Action
                 if (belegPart != null)
                 {
                   belegPart.refreshDocsList();
-                }
-                else if (control != null)
-                {
-                  control.refresh();
                 }
               });
 

@@ -674,6 +674,11 @@ public abstract class FilterControl extends AbstractListeControl
     }
   }
 
+  public Class<? extends JVereinDBObject> getObjectClass()
+  {
+    return objectClass;
+  }
+
   protected void TabRefresh() throws ApplicationException
   {
     if (objectClass == null)
@@ -694,8 +699,7 @@ public abstract class FilterControl extends AbstractListeControl
             "Der Tabellenpart unterstützt keinen Listen-Refresh");
       }
 
-      Iterable<?> items = Einstellungen.getList(objectClass,
-          getFilter());
+      Iterable<?> items = Einstellungen.getList(objectClass, getFilter());
       table.removeAll();
       for (Object item : items)
       {

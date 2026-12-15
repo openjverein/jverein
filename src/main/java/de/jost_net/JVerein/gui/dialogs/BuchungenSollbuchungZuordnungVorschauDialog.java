@@ -179,7 +179,6 @@ public class BuchungenSollbuchungZuordnungVorschauDialog
         SplitbuchungUtil.autoSplit(b, s, true);
       }
 
-      GUI.getCurrentView().reload();
       GUI.getStatusBar().setSuccessText(buchungList.getItems().size()
           + " Buchungen wurden erfolgreich zugeordnet.");
 

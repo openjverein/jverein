@@ -20,7 +20,6 @@ import java.rmi.RemoteException;
 import java.util.HashMap;
 import java.util.Map;
 
-import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.server.SplitBuchung;
 import de.willuhn.jameica.gui.Action;
@@ -35,13 +34,6 @@ import de.willuhn.util.ProgressMonitor;
 
 public class SplitbuchungBulkAufloesenAction implements Action
 {
-  private BuchungsControl control;
-
-  public SplitbuchungBulkAufloesenAction(BuchungsControl control)
-  {
-    this.control = control;
-  }
-
   @Override
   public void handleAction(Object context) throws ApplicationException
   {
@@ -100,7 +92,6 @@ public class SplitbuchungBulkAufloesenAction implements Action
         try
         {
           new SplitBuchung(splitbuchungIds.get(id)).aufloesen(false);
-          control.refreshBuchungsList();
           GUI.getStatusBar()
               .setSuccessText("Splitbuchung " + id + " aufgelöst.");
         }
@@ -160,16 +151,6 @@ public class SplitbuchungBulkAufloesenAction implements Action
               monitor.setPercentComplete(
                   100 * (count + skip) / splitbuchungIds.size());
             }
-            GUI.getDisplay().syncExec(() -> {
-              try
-              {
-                control.refreshBuchungsList();
-              }
-              catch (ApplicationException e)
-              {
-                Logger.error("Fehler beim neuladen der Liste.", e);
-              }
-            });
             String text = String.format(
                 "%d Splitbuchung" + (count != 1 ? "en" : "") + " aufgelöst.",
                 count);

@@ -19,7 +19,6 @@ import org.eclipse.swt.widgets.Composite;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.control.BuchungReportExportDialogControl;
-import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.willuhn.jameica.gui.dialogs.AbstractDialog;
 import de.willuhn.jameica.gui.parts.ButtonArea;
@@ -32,12 +31,11 @@ public class BuchungReportExportDialog extends AbstractDialog<Object>
 
   private BuchungReportExportDialogControl control;
 
-  public BuchungReportExportDialog(int position, Buchung[] buchungen,
-      BuchungsControl bcontrol)
+  public BuchungReportExportDialog(int position, Buchung[] buchungen)
   {
     super(position);
     setTitle("Buchungsreport");
-    control = new BuchungReportExportDialogControl(this, buchungen, bcontrol);
+    control = new BuchungReportExportDialogControl(this, buchungen);
   }
 
   @Override

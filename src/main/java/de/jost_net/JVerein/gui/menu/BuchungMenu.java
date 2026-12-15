@@ -80,12 +80,12 @@ public class BuchungMenu extends ContextMenu
     if (geldkonto)
     {
       addItem(new GegenBuchungItem("Gegenbuchung",
-          new BuchungGegenbuchungAction(control), "edit-copy.png"));
+          new BuchungGegenbuchungAction(), "edit-copy.png"));
     }
     addItem(new SplitBuchungItem("Splitbuchung", new SplitBuchungAction(),
         "edit-copy.png"));
-    addItem(new AufloesenItem("Auflösen",
-        new SplitbuchungBulkAufloesenAction(control), "unlocked.png"));
+    addItem(new AufloesenItem("Auflösen", new SplitbuchungBulkAufloesenAction(),
+        "unlocked.png"));
     addItem(new DeleteMenueItem(new BuchungDeleteAction()));
 
     addItem(ContextMenuItem.SEPARATOR);
@@ -137,7 +137,7 @@ public class BuchungMenu extends ContextMenu
     if (geldkonto)
     {
       addItem(new CheckedContextMenuItem("Sollbuchung zuordnen",
-          new BuchungSollbuchungZuordnungAction(control), "calculator.png"));
+          new BuchungSollbuchungZuordnungAction(), "calculator.png"));
     }
     try
     {
@@ -159,10 +159,10 @@ public class BuchungMenu extends ContextMenu
     if ((Boolean) Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
     {
       addItem(new CheckedContextMenuItem("Beleg zuordnen",
-          new BelegZuordnenAction(null, control), "emblem-documents.png"));
+          new BelegZuordnenAction(null), "emblem-documents.png"));
     }
     addItem(new CheckedContextMenuItem("Buchungsreport",
-        new BuchungReportAction(control), "file-pdf.png"));
+        new BuchungReportAction(), "file-pdf.png"));
 
     Plugin syntax = Application.getPluginLoader()
         .getPlugin("de.willuhn.jameica.fibu.Fibu");

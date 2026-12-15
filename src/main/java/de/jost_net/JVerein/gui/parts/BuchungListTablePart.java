@@ -23,6 +23,7 @@ import java.util.List;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.gui.control.FilterControl;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Konto;
 import de.willuhn.jameica.gui.Action;
@@ -44,7 +45,13 @@ public class BuchungListTablePart extends AutoUpdateTablePart
 
   public BuchungListTablePart(List<Buchung> list, Action action)
   {
-    super(list, action);
+    this(null, list, action);
+  }
+
+  public BuchungListTablePart(FilterControl control, List<Buchung> list,
+      Action action)
+  {
+    super(control, list, action);
 
     // ChangeListener für die Summe der ausgewählten Buchungen anhängen.
     addSelectionListener(e -> featureEvent(
