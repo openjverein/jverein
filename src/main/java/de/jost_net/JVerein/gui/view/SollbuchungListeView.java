@@ -62,6 +62,7 @@ public class SollbuchungListeView extends AbstractView
     right.addInput(von);
     Input bis = control.getFilterInput(Filter.DATUM_BIS);
     right.addInput(bis);
+    control.setInitVonBis(true);
 
     ButtonArea fbuttons = new ButtonArea();
     ToolTipButton zurueck = control.getZurueckButton(von, bis);

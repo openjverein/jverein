@@ -569,10 +569,6 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       return geburtsdatum;
     }
     Date d = getMitglied().getGeburtsdatum();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     this.geburtsdatum = new DateInput(d, new JVDateFormatTTMMJJJJ());
     this.geburtsdatum.setName("Geburtsdatum");
     this.geburtsdatum.setTitle("Geburtsdatum");
@@ -910,10 +906,6 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     }
 
     Date d = getMitglied().getMandatDatum();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     this.mandatdatum = new DateInput(d, new JVDateFormatTTMMJJJJ());
     this.mandatdatum.setTitle("Datum des Mandats");
     this.mandatdatum.setName("Datum des Mandats");
@@ -1055,10 +1047,6 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
     }
 
     Date d = getMitglied().getEintritt();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     this.eintritt = new DateInput(d, new JVDateFormatTTMMJJJJ());
     this.eintritt.setTitle("Eintrittsdatum");
     this.eintritt.setName("Eintrittsdatum");
