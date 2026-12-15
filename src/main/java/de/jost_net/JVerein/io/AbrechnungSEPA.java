@@ -519,7 +519,7 @@ public class AbrechnungSEPA extends SEPASupport
         }
         new BIC(zahler.getBic()); // Prüfung des BIC
         zahler.setMandatid(mZahler.getMandatID());
-        zahler.setMandatdatum(mZahler.getMandatDatum());
+        zahler.setMandatdatum(getMandatDatum(mZahler));
         zahler.setMandatsequence(MandatSequence.RCUR);
       }
       zahler.setFaelligkeit(param.faelligkeit);
@@ -633,7 +633,7 @@ public class AbrechnungSEPA extends SEPASupport
             zahler.setBic(mZahler.getBic());
             zahler.setIban(mZahler.getIban());
             zahler.setMandatid(mZahler.getMandatID());
-            zahler.setMandatdatum(mZahler.getMandatDatum());
+            zahler.setMandatdatum(getMandatDatum(mZahler));
             zahler.setMandatsequence(MandatSequence.RCUR);
           }
           zahler.setFaelligkeit(param.faelligkeit);
@@ -1105,6 +1105,26 @@ public class AbrechnungSEPA extends SEPASupport
       }
     }
     return zweck;
+  }
+
+  /**
+   * Liefert das Mandatsdatum des Zahlers einer Lastschrift.
+   * 
+   * @throws ApplicationException
+   *           wenn beim Zahler kein Mandatsdatum eingetragen ist. Ohne dieses
+   *           Datum kann keine Lastschrift erzeugt werden.
+   */
+  private Date getMandatDatum(Mitglied zahler)
+      throws RemoteException, ApplicationException
+  {
+    Date mandatdatum = zahler.getMandatDatum();
+    if (mandatdatum == null)
+    {
+      throw new ApplicationException(
+          "Für die Lastschrift fehlt das Mandat-Datum des Zahlers "
+              + Adressaufbereitung.getNameVorname(zahler) + ".");
+    }
+    return mandatdatum;
   }
 
   private void checkSEPA(AbrechnungSEPAParam param, Mitglied m,
