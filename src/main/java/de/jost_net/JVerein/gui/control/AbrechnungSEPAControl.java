@@ -39,6 +39,7 @@ import de.jost_net.JVerein.rmi.SekundaereBeitragsgruppe;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.server.Bug;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
+import de.jost_net.JVerein.util.ZusatzbetragUtil;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.input.CheckboxInput;
 import de.willuhn.jameica.gui.input.SelectInput;
@@ -340,34 +341,16 @@ public class AbrechnungSEPAControl extends AbstractAbrechnungControl
       // Zusatzbeträge prüfen
       if (param.zusatzbetraege)
       {
-        List<Zusatzbetrag> zusatzbetraege = AbrechnungSEPA
-            .getAbrechnenZusatzbetragList(param);
+        List<Zusatzbetrag> zusatzbetraege = ZusatzbetragUtil
+            .getAbrechnenList(param.stichtag);
         Date stichtag = param.stichtag != null ? param.stichtag : new Date();
 
         for (Zusatzbetrag z : zusatzbetraege)
         {
           if (z.isAktiv(stichtag))
           {
-            Mitglied m = z.getMitglied();
-            Mitglied mZahler;
-            if (z.getMitgliedzahltSelbst())
-            {
-              mZahler = m;
-            }
-            else
-            {
-              mZahler = m.getZahler();
-            }
-            Integer zahlungsweg;
-            if (z.getZahlungsweg() != null
-                && z.getZahlungsweg().getKey() != Zahlungsweg.STANDARD)
-            {
-              zahlungsweg = z.getZahlungsweg().getKey();
-            }
-            else
-            {
-              zahlungsweg = mZahler.getZahlungsweg();
-            }
+            Mitglied mZahler = ZusatzbetragUtil.getZahler(z);
+            Integer zahlungsweg = ZusatzbetragUtil.getZahlungsweg(z, mZahler);
 
             if (zahlungsweg == Zahlungsweg.BASISLASTSCHRIFT)
             {
