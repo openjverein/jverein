@@ -32,7 +32,7 @@ import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
-import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
+import de.jost_net.JVerein.util.Datum;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -149,12 +149,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getDatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("datum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("datum");
   }
 
   @Override
@@ -179,12 +174,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getFaelligkeit() throws RemoteException
   {
-    Date d = (Date) getAttribute("faelligkeit");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("faelligkeit");
   }
 
   @Override
@@ -197,12 +187,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getStichtag() throws RemoteException
   {
-    Date d = (Date) getAttribute("stichtag");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("stichtag");
   }
 
   @Override
@@ -214,12 +199,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getEintrittsdatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("eingabedatum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("eingabedatum");
   }
 
   @Override
@@ -231,12 +211,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getAustrittsdatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("austrittsdatum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("austrittsdatum");
   }
 
   @Override
@@ -307,7 +282,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
       prefix = "\uD83D\uDD12 ";
     }
     return prefix + getID() + " " + "vom" + " "
-        + new JVDateFormatTTMMJJJJ().format(getDatum()) + " ("
+        + Datum.formatDate(getDatum()) + " ("
         + getZahlungsgrund() + ")";
   }
 

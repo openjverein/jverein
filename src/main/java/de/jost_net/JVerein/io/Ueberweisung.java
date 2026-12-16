@@ -154,8 +154,12 @@ public class Ueberweisung
           "NOTPROVIDED");
       ls_properties.setProperty(SepaUtil.insertIndex("mandateid", counter),
           StringTool.trimToEmpty(ls.getMandatID()));
-      ls_properties.setProperty(SepaUtil.insertIndex("manddateofsig", counter),
-          ISO_DATE.format(ls.getMandatDatum()));
+      if (ls.getMandatDatum() != null)
+      {
+        ls_properties.setProperty(
+            SepaUtil.insertIndex("manddateofsig", counter),
+            ISO_DATE.format(ls.getMandatDatum()));
+      }
       counter += 1;
     }
     final OutputStream os = Files.newOutputStream(file.toPath());

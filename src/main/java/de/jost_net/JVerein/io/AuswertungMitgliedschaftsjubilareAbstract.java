@@ -190,9 +190,9 @@ public abstract class AuswertungMitgliedschaftsjubilareAbstract
 
     private int eintrittsJahr;
 
-    private int geburtsJahr;
+    private Integer geburtsJahr;
 
-    private int alterBeiEintritt;
+    private Integer alterBeiEintritt;
 
     private int jahreImVerein;
 
@@ -204,6 +204,11 @@ public abstract class AuswertungMitgliedschaftsjubilareAbstract
     public boolean hatMitgliedJubileum(final int jubilaeum)
         throws RemoteException
     {
+      if (mitglied.getEintritt() == null)
+      {
+        // Ohne Eintrittsdatum kein Jubiläum
+        return false;
+      }
       ermittlenEintrittsJahr();
       ermittlenGeburtsJahr();
       ermittlenAlterBeiEintritt();
@@ -215,6 +220,9 @@ public abstract class AuswertungMitgliedschaftsjubilareAbstract
     private void passeEintrittsJahrAnWennZuJung()
     {
       if (jubilarStartAlter < 1)
+        return;
+      // Ohne Geburtsdatum wird das Eintrittsjahr nicht angepasst
+      if (alterBeiEintritt == null)
         return;
       if (alterBeiEintritt >= jubilarStartAlter)
         return;
@@ -234,12 +242,15 @@ public abstract class AuswertungMitgliedschaftsjubilareAbstract
 
     private void ermittlenGeburtsJahr() throws RemoteException
     {
-      geburtsJahr = gibJahrVonDatum(mitglied.getGeburtsdatum());
+      Date geburtsdatum = mitglied.getGeburtsdatum();
+      geburtsJahr = geburtsdatum == null ? null
+          : gibJahrVonDatum(geburtsdatum);
     }
 
     private void ermittlenAlterBeiEintritt()
     {
-      alterBeiEintritt = eintrittsJahr - geburtsJahr;
+      alterBeiEintritt = geburtsJahr == null ? null
+          : eintrittsJahr - geburtsJahr;
     }
 
     private int gibJahrVonDatum(Date datum)
