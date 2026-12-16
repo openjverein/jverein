@@ -195,6 +195,7 @@ public class VorlageUtil
         case AUSWERTUNG_MITGLIEDER_STATISTIK_DATEINAME:
         case AUSWERTUNG_MITGLIEDER_STATISTIK_TITEL:
         case AUSWERTUNG_MITGLIEDER_STATISTIK_SUBTITEL:
+        case IDEA_DATEINAME:
         case AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME:
         case AUSWERTUNG_GEBURTSTAGSLISTE_TITEL:
         case AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL:
@@ -517,6 +518,10 @@ public class VorlageUtil
           set.add(Filter.DATUM_VON);
           set.add(Filter.DATUM_BIS);
           set.add(Filter.EIGENSCHAFTEN);
+          map = new FilterMap().getDummyMap(set, map);
+          break;
+        case IDEA_DATEINAME:
+          set.add(Filter.JAHR);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case RECHNUNG_MITGLIED_DATEINAME:
