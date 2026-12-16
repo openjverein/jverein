@@ -124,8 +124,7 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
             && getMitglied().getAbweichenderZahlerID() != null)
         {
           Mitglied m = getMitglied().getAbweichenderZahler();
-          if (m.getIban().length() == 0
-              || m.getMandatDatum() == null)
+          if (m.getIban().length() == 0 || m.getMandatDatum() == null)
           {
             throw new ApplicationException(
                 "Beim abweichenden Zahler ist keine IBAN oder Mandatdatum hinterlegt.");
@@ -578,8 +577,7 @@ public class ZusatzbetragImpl extends AbstractJVereinDBObject
           zusatzbetraege.addFilter("ausfuehrung <= ?", value);
           break;
         case MITGLIED_SELECT:
-          zusatzbetraege.addFilter("mitglied.id = ?",
-              ((Mitglied) value).getID());
+          zusatzbetraege.addFilter("mitglied = ?", ((Mitglied) value).getID());
           break;
         case BUCHUNGSART:
           Buchungsart buchungart = (Buchungsart) value;
