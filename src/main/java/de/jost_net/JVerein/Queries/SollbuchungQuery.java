@@ -30,7 +30,6 @@ import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.MailAuswahl;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.server.ExtendedDBIterator;
 import de.jost_net.JVerein.server.PseudoDBObject;
@@ -41,10 +40,9 @@ import de.willuhn.util.ApplicationException;
 public class SollbuchungQuery
 {
 
-  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(
-      Filter.MITGLIED_SELECT, Filter.ZAHLER_SELECT, Filter.MAIL,
-      Filter.DIFFERENZ, Filter.DIFFERENZ_LIMIT, Filter.OHNE_ABBUCHER,
-      Filter.DATUM_VON, Filter.DATUM_BIS);
+  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(Filter.MITGLIED,
+      Filter.ZAHLER, Filter.MAIL, Filter.DIFFERENZ, Filter.DIFFERENZ_LIMIT,
+      Filter.OHNE_ABBUCHER, Filter.DATUM_VON, Filter.DATUM_BIS);
 
   public static Set<Filter> getSupportedFilters()
   {
@@ -64,44 +62,59 @@ public class SollbuchungQuery
     DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
         .createList(Sollbuchung.class);
 
-    boolean joinMitglied = false;
+    boolean joinZahler = false;
     for (Entry<Filter, Object> entry : filter.entrySet())
     {
       Object value = entry.getValue();
 
       switch (entry.getKey())
       {
-        case MITGLIED_SELECT:
-          sollbIt.addFilter("mitglied = ?", ((Mitglied) value).getID());
+        case MITGLIED:
+          String mitgliedName = ((String) filter.get(Filter.MITGLIED))
+              .toLowerCase() + "%";
+          sollbIt.join("mitglied dasMitglied");
+          sollbIt.addFilter("dasMitglied.id = " + Sollbuchung.T_MITGLIED);
+          sollbIt.addFilter(
+              "((lower(dasMitglied.name) like ?)"
+                  + " OR (lower(dasMitglied.vorname) like ?))",
+              new Object[] { mitgliedName, mitgliedName });
+
           break;
-        case ZAHLER_SELECT:
-          sollbIt.addFilter("zahler = ?", ((Mitglied) value).getID());
+        case ZAHLER:
+          joinZahler = true;
+          String zahlerName = ((String) filter.get(Filter.ZAHLER)).toLowerCase()
+              + "%";
+          sollbIt.addFilter(
+              "((lower(derZahler.name) like ?)"
+                  + " OR (lower(derZahler.vorname) like ?))",
+              new Object[] { zahlerName, zahlerName });
           break;
         case MAIL:
           switch ((MailAuswahl) value)
           {
             case OHNE:
-              joinMitglied = true;
+              joinZahler = true;
               sollbIt.addFilter(
-                  "(mitglied.email is null or length(mitglied.email) = 0)");
+                  "(derZahler.email is null or length(derZahler.email) = 0)");
               break;
             case MIT:
-              joinMitglied = true;
+              joinZahler = true;
               sollbIt.addFilter(
-                  "(mitglied.email is not null and length(mitglied.email) > 0)");
+                  "(derZahler.email is not null and length(c.email) > 0)");
               break;
           }
           break;
         case DATUM_VON:
-          sollbIt.addFilter("datum >= ?", value);
+          sollbIt.addFilter(Sollbuchung.T_DATUM + " >= ?", value);
           break;
         case DATUM_BIS:
-          sollbIt.addFilter("datum <= ?", value);
+          sollbIt.addFilter(Sollbuchung.T_DATUM + " <= ?", value);
           break;
         case OHNE_ABBUCHER:
           if ((boolean) value)
           {
-            sollbIt.addFilter("zahlungsweg <> ?", Zahlungsweg.BASISLASTSCHRIFT);
+            sollbIt.addFilter(Sollbuchung.T_ZAHLUNGSWEG + " <> ?",
+                Zahlungsweg.BASISLASTSCHRIFT);
           }
           break;
         case DIFFERENZ:
@@ -165,10 +178,10 @@ public class SollbuchungQuery
       }
     }
 
-    if (joinMitglied)
+    if (joinZahler)
     {
-      sollbIt.join("mitglied");
-      sollbIt.addFilter("mitglied.id = sollbuchung.zahler");
+      sollbIt.join("mitglied derZahler");
+      sollbIt.addFilter("derZahler.id = " + Sollbuchung.T_ZAHLER);
     }
 
     return PseudoIterator.asList(sollbIt);

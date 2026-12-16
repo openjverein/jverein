@@ -188,8 +188,6 @@ public enum Filter
   VORLAGEART("filter_vorlagenart", "Vorlagenart", "Titel", FilterArt.SELECT,
       Vorlageart.values()),
   ZAHLER("filter_zahler", "Zahler", "Text", FilterArt.TEXT),
-  ZAHLER_SELECT("filter_zahler_select", "Zahler", "Meier", FilterArt.MITGLIED,
-      Mitglied.class),
   ZEILE2("filter_zeile2", "Zeile 2", "Meier", FilterArt.TEXT),
   ZUSATZFELD("filter_zusatzfelder", "Zusatzfelder", "Zusatzfeld",
       FilterArt.ZUSATZFELD),
