@@ -18,10 +18,13 @@ package de.jost_net.JVerein.gui.view;
 
 import de.jost_net.JVerein.gui.control.BuchungSplitDetailControl;
 import de.jost_net.JVerein.gui.control.Savable;
+import de.jost_net.JVerein.gui.input.HibiscusUmsatzLink;
 import de.jost_net.JVerein.gui.parts.HelpButton;
+import de.jost_net.JVerein.rmi.Buchung;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.parts.InfoPanel;
+import de.willuhn.jameica.gui.util.SimpleContainer;
 
 public class SplitbuchungDetailView extends AbstractDetailView
 {
@@ -44,6 +47,17 @@ public class SplitbuchungDetailView extends AbstractDetailView
       info.setIcon("gtk-info.png");
       info.paint(getParent());
     }
+    if (anzahl == 1)
+    {
+      Buchung master = control.getSplitBuchung().getMaster();
+      Integer umsatzId = master.getUmsatzid();
+      if (umsatzId != null && umsatzId > 0)
+      {
+        new SimpleContainer(getParent()).addLabelPair("Umsatz-ID",
+            HibiscusUmsatzLink.create(master, umsatzId));
+      }
+    }
+
     control.getSplitBuchungsList().paint(getParent());
 
     ButtonArea buttons = new ButtonArea();
