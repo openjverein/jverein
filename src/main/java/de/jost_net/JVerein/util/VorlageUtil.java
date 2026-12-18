@@ -29,6 +29,7 @@ import de.jost_net.JVerein.Variable.BelegMap;
 import de.jost_net.JVerein.Variable.BuchungMap;
 import de.jost_net.JVerein.Variable.FilterMap;
 import de.jost_net.JVerein.Variable.JahresabschlussListeFilterMap;
+import de.jost_net.JVerein.Variable.VeranstaltungMap;
 import de.jost_net.JVerein.Variable.LastschriftMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
@@ -44,14 +45,15 @@ import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.Vorlageart;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
+import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Anfangsbestand;
 import de.jost_net.JVerein.rmi.Arbeitseinsatz;
 import de.jost_net.JVerein.rmi.Beleg;
-import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.Lehrgang;
-import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mail;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Projekt;
@@ -112,6 +114,9 @@ public class VorlageUtil
         case LEHRGAENGE_DATEINAME:
         case LEHRGAENGE_SUBTITEL:
         case LEHRGAENGE_TITEL:
+        case VERANSTALTUNGEN_TITEL:
+        case VERANSTALTUNGEN_SUBTITEL:
+        case VERANSTALTUNGEN_DATEINAME:
         case ZUSATZBETRAEGE_DATEINAME:
         case ZUSATZBETRAEGE_TITEL:
         case ZUSATZBETRAEGE_SUBTITEL:
@@ -239,6 +244,9 @@ public class VorlageUtil
         case MITGLIED_LEHRGAENGE_DATEINAME:
         case MITGLIED_LEHRGAENGE_TITEL:
         case MITGLIED_LEHRGAENGE_SUBTITEL:
+        case MITGLIED_VERANSTALTUNGEN_DATEINAME:
+        case MITGLIED_VERANSTALTUNGEN_TITEL:
+        case MITGLIED_VERANSTALTUNGEN_SUBTITEL:
         case MITGLIED_LESEFELDER_DATEINAME:
         case MITGLIED_LESEFELDER_TITEL:
         case MITGLIED_LESEFELDER_SUBTITEL:
@@ -361,6 +369,9 @@ public class VorlageUtil
         case LEHRGANGSARTEN_DATEINAME:
         case LEHRGANGSARTEN_TITEL:
         case LEHRGANGSARTEN_SUBTITEL:
+        case VERANSTALTUNGSARTEN_DATEINAME:
+        case VERANSTALTUNGSARTEN_TITEL:
+        case VERANSTALTUNGSARTEN_SUBTITEL:
         case MITGLIEDSTYPEN_DATEINAME:
         case MITGLIEDSTYPEN_TITEL:
         case MITGLIEDSTYPEN_SUBTITEL:
@@ -402,6 +413,11 @@ public class VorlageUtil
         case BELEG_KONTEN_SUBTITEL:
         case BELEG_KONTEN_TITEL:
           map = new BelegMap().getMap((Beleg) obj, map);
+          break;
+        case VERANSTALTUNG_TEILNEHMER_DATEINAME:
+        case VERANSTALTUNG_TEILNEHMER_TITEL:
+        case VERANSTALTUNG_TEILNEHMER_SUBTITEL:
+          map = new VeranstaltungMap().getMap((Veranstaltung) obj, map);
           break;
       }
     }
@@ -464,6 +480,17 @@ public class VorlageUtil
         case LEHRGAENGE_SUBTITEL:
         case LEHRGAENGE_TITEL:
           set = Einstellungen.getSupportedFilters(Lehrgang.class);
+          map = new FilterMap().getDummyMap(set, map);
+          break;
+        case VERANSTALTUNGEN_TITEL:
+        case VERANSTALTUNGEN_SUBTITEL:
+        case VERANSTALTUNGEN_DATEINAME:
+          set.add(Filter.VERANSTALTUNG_ART);
+          set.add(Filter.VERANSTALTER);
+          set.add(Filter.BEZEICHNUNG);
+          set.add(Filter.KOMMENTAR);
+          set.add(Filter.DATUM_VON);
+          set.add(Filter.DATUM_BIS);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case MAILS_DATEINAME:
@@ -548,6 +575,9 @@ public class VorlageUtil
         case MITGLIED_LEHRGAENGE_TITEL:
         case MITGLIED_LEHRGAENGE_SUBTITEL:
         case MITGLIED_LESEFELDER_DATEINAME:
+        case MITGLIED_VERANSTALTUNGEN_DATEINAME:
+        case MITGLIED_VERANSTALTUNGEN_TITEL:
+        case MITGLIED_VERANSTALTUNGEN_SUBTITEL:
         case MITGLIED_LESEFELDER_TITEL:
         case MITGLIED_LESEFELDER_SUBTITEL:
         case MITGLIED_ARBEITSEINSAETZE_DATEINAME:
@@ -787,6 +817,9 @@ public class VorlageUtil
         case LEHRGANGSARTEN_DATEINAME:
         case LEHRGANGSARTEN_TITEL:
         case LEHRGANGSARTEN_SUBTITEL:
+        case VERANSTALTUNGSARTEN_DATEINAME:
+        case VERANSTALTUNGSARTEN_TITEL:
+        case VERANSTALTUNGSARTEN_SUBTITEL:
         case MITGLIEDSTYPEN_DATEINAME:
         case MITGLIEDSTYPEN_TITEL:
         case MITGLIEDSTYPEN_SUBTITEL:
@@ -828,6 +861,11 @@ public class VorlageUtil
         case BELEG_KONTEN_SUBTITEL:
         case BELEG_KONTEN_TITEL:
           map = new BelegMap().getMap(null, map);
+          break;
+        case VERANSTALTUNG_TEILNEHMER_DATEINAME:
+        case VERANSTALTUNG_TEILNEHMER_TITEL:
+        case VERANSTALTUNG_TEILNEHMER_SUBTITEL:
+          map = VeranstaltungMap.getDummyMap(map);
           break;
       }
     }

@@ -23,9 +23,12 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.action;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 
 import de.jost_net.JVerein.gui.dialogs.ForderungDialog;
+import de.jost_net.JVerein.rmi.Veranstaltung;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Lehrgang;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.willuhn.jameica.gui.Action;
@@ -41,6 +44,10 @@ import de.willuhn.util.ApplicationException;
 public class ForderungAction implements Action
 {
   private Mitglied[] mitglieder = null;
+
+  private String zweck;
+
+  private BigDecimal betrag;
 
   @Override
   public void handleAction(Object context) throws ApplicationException
@@ -78,16 +85,83 @@ public class ForderungAction implements Action
           throw new ApplicationException("Keine Lehrgänge ausgewählt!");
         }
       }
+      else if (context instanceof Veranstaltung veranstaltung)
+      {
+        mitglieder = veranstaltung.getMitglieder();
+        if (mitglieder == null || mitglieder.length == 0)
+        {
+          throw new ApplicationException(
+              "Die Veranstaltung hat keine Teilnehmer!");
+        }
+        zweck = veranstaltung.getBezeichnung();
+        betrag = veranstaltung.getBetrag();
+      }
+      else if (context instanceof Veranstaltung[] veranstaltungen)
+      {
+        ArrayList<Mitglied> list = new ArrayList<>();
+        for (Veranstaltung veranstaltung : veranstaltungen)
+        {
+          for (Mitglied m : veranstaltung.getMitglieder())
+          {
+            list.add(m);
+          }
+        }
+        if (list.size() > 0)
+        {
+          mitglieder = new Mitglied[list.size()];
+          list.toArray(mitglieder);
+        }
+        else
+        {
+          throw new ApplicationException(
+              "Die Veranstaltungen haben keine Teilnehmer!!");
+        }
+        zweck = veranstaltungen[0].getBezeichnung();
+        betrag = veranstaltungen[0].getBetrag();
+      }
+      else if (context instanceof Teilnehmer tln)
+      {
+        mitglieder = new Mitglied[] { tln.getMitglied() };
+        Veranstaltung veranstaltung = tln.getVeranstaltung();
+        if (veranstaltung != null)
+        {
+          zweck = veranstaltung.getBezeichnung();
+          betrag = veranstaltung.getBetrag();
+        }
+      }
+      else if (context instanceof Teilnehmer[] tlner)
+      {
+        ArrayList<Mitglied> list = new ArrayList<>();
+        for (Teilnehmer tln : tlner)
+        {
+          list.add(tln.getMitglied());
+        }
+        if (list.size() > 0)
+        {
+          mitglieder = new Mitglied[list.size()];
+          list.toArray(mitglieder);
+          Veranstaltung veranstaltung = tlner[0].getVeranstaltung();
+          if (veranstaltung != null)
+          {
+            zweck = veranstaltung.getBezeichnung();
+            betrag = veranstaltung.getBetrag();
+          }
+        }
+        else
+        {
+          throw new ApplicationException("Keine Teilnehmer ausgewählt!");
+        }
+      }
       else
       {
         throw new ApplicationException("Keine Mitglieder ausgewählt!");
       }
 
       ForderungDialog dialog = new ForderungDialog(
-          AbstractDialog.POSITION_CENTER, mitglieder);
+          AbstractDialog.POSITION_CENTER, mitglieder, zweck, betrag);
       dialog.open();
     }
-    catch (OperationCanceledException oce)
+    catch (OperationCanceledException | ApplicationException oce)
     {
       throw oce;
     }

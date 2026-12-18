@@ -25,6 +25,7 @@ import de.jost_net.JVerein.gui.view.NichtMitgliedDetailView;
 import de.jost_net.JVerein.gui.view.MitgliedDetailView;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.rmi.Teilnehmer;
 import de.jost_net.JVerein.rmi.Arbeitseinsatz;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
@@ -87,6 +88,10 @@ public class MitgliedDetailAction implements Action
       {
         Lehrgang l = (Lehrgang) context;
         mitglied = l.getMitglied();
+      }
+      else if (context instanceof Teilnehmer t)
+      {
+        mitglied = t.getMitglied();
       }
       else if (context instanceof Lastschrift)
       {
