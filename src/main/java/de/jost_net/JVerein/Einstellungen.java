@@ -324,10 +324,10 @@ public class Einstellungen
         Boolean.class, "1"),
     KONTONUMMERINBUCHUNGSLISTE("kontonummer_in_buchungsliste", Boolean.class,
         "0"),
-    OPTIERT("optiert", Boolean.class, "0"),
-    OPTIERTPFLICHT("optiertpflicht", Boolean.class, "0"),
-    STEUERINBUCHUNG("steuerinbuchung", Boolean.class, "0"),
-    BUCHUNGSKLASSEINBUCHUNG("bkinbuchung", Boolean.class, "0"),
+    OPTIERT("optiert", Boolean.class, "0", true),
+    OPTIERTPFLICHT("optiertpflicht", Boolean.class, "0", true),
+    STEUERINBUCHUNG("steuerinbuchung", Boolean.class, "0", true),
+    BUCHUNGSKLASSEINBUCHUNG("bkinbuchung", Boolean.class, "0", true),
     SPLITPOSITIONZWECK("splitpositionzweck", Boolean.class, "0"),
     GEPRUEFTSYNCHRONISIEREN("geprueftsynchronisieren", Boolean.class, "0"),
 
@@ -394,11 +394,20 @@ public class Einstellungen
 
     private final String defaultValue;
 
+    private boolean geschaeftsjahrabhaengig;
+
     Property(String key, Class<?> type, String defaultValue)
+    {
+      this(key, type, defaultValue, false);
+    }
+
+    Property(String key, Class<?> type, String defaultValue,
+        boolean geschaeftsjahrabhaengig)
     {
       this.key = key;
       this.type = type;
       this.defaultValue = defaultValue;
+      this.geschaeftsjahrabhaengig = geschaeftsjahrabhaengig;
     }
 
     public String getKey()
@@ -414,6 +423,11 @@ public class Einstellungen
     public String getDefault()
     {
       return defaultValue;
+    }
+
+    public boolean isGeschaeftsjahrabhaengig()
+    {
+      return geschaeftsjahrabhaengig;
     }
 
     public static Property getByKey(String key)
@@ -446,13 +460,47 @@ public class Einstellungen
    */
   public static Object getEinstellung(Property prop) throws RemoteException
   {
+    return getEinstellung(prop, null);
+  }
+
+  /**
+   * Holt eine Einstellung
+   * 
+   * @param prop
+   *          die Einstellung
+   * @param jahr
+   * @return Eigenschaft vom typ String, Integer, Double, Boolean oder Date (Wie
+   *         in der Einstellung-Property definiert)
+   * @throws RemoteException
+   */
+  public static Object getEinstellung(Property prop, Integer jahr)
+      throws RemoteException
+  {
     // Nach dem Timeout einstellungen neu laden. So werden auch Änderungen von
     // Außerhalb gelesen.
     if (System.currentTimeMillis() > loadtime + TIMEOUT * 1000)
     {
       loadEinstellungen();
     }
-    String value = cache.get(prop.getKey());
+
+    String value = null;
+
+    if (jahr != null && prop.isGeschaeftsjahrabhaengig())
+    {
+      String key = prop.getKey() + "_" + jahr;
+      value = cache.get(key);
+
+      // Vorjahre durchsuchen
+      for (int j = jahr - 1; value == null && j >= 1900; j--)
+      {
+        value = cache.get(prop.getKey() + "_" + j);
+      }
+    }
+
+    if (value == null)
+    {
+      value = cache.get(prop.getKey());
+    }
     if (value == null)
     {
       value = prop.getDefault();
@@ -546,18 +594,31 @@ public class Einstellungen
   public static void setEinstellung(Property prop, Object value)
       throws ApplicationException, RemoteException
   {
+    setEinstellung(prop, value, prop.getKey());
+  }
+
+  public static void setEinstellung(Property prop, Object value, int jahr)
+      throws ApplicationException, RemoteException
+  {
+    String key = prop.getKey() + "_" + jahr;
+
+    setEinstellung(prop, value, key);
+  }
+
+  private static void setEinstellung(Property prop, Object value, String key)
+      throws ApplicationException, RemoteException
+  {
     if (value != null && !value.getClass().isAssignableFrom(prop.getType()))
     {
-      String text = "Einstellung hat den falschen Type. Eigenschaft: "
-          + prop.getKey() + " Type:" + value.getClass() + " Statt Type:"
-          + prop.getType();
+      String text = "Einstellung hat den falschen Type. Eigenschaft: " + key
+          + " Type:" + value.getClass() + " Statt Type:" + prop.getType();
       Logger.error(text);
       throw new ApplicationException(text);
     }
 
     DBIterator<Einstellung> einstellungIt = getDBService()
         .createList(Einstellung.class);
-    einstellungIt.addFilter("name = ?", prop.getKey());
+    einstellungIt.addFilter("name = ?", key);
     Einstellung e;
     if (einstellungIt.hasNext())
     {
@@ -567,7 +628,7 @@ public class Einstellungen
     {
       // Neue Einstellung erstellen
       e = (Einstellung) getDBService().createObject(Einstellung.class, null);
-      e.setKey(prop.getKey());
+      e.setKey(key);
     }
     if (value instanceof Date)
     {
@@ -577,7 +638,7 @@ public class Einstellungen
     e.store();
 
     // Cache aktualisieren
-    cache.put(prop.getKey(), value == null ? null : value.toString());
+    cache.put(key, value == null ? null : value.toString());
   }
 
   /**
@@ -610,6 +671,8 @@ public class Einstellungen
    */
   public static void loadEinstellungen() throws RemoteException
   {
+    cache.clear();
+
     DBIterator<DBObject> einstellungen = getDBService()
         .createList(Einstellung.class);
     while (einstellungen.hasNext())
