@@ -60,7 +60,7 @@
     <dep.plugin.maven-javadoc.version>3.12.0</dep.plugin.maven-javadoc.version>
     <dep.plugin.maven-resources.version>3.5.0</dep.plugin.maven-resources.version>
     <dep.plugin.maven-source.version>3.4.0</dep.plugin.maven-source.version>
-    <dep.plugin.maven-surefire.version>3.6.1</dep.plugin.maven-surefire.version>
+    <dep.plugin.maven-surefire.version>3.7.0</dep.plugin.maven-surefire.version>
   </properties>
 
   <dependencies>
