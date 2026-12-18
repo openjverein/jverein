@@ -690,7 +690,9 @@ public abstract class AbstractAbrechnungControl
         try
         {
           AbrechnungSEPA abrechnung = new AbrechnungSEPA();
-          abrechnung.abrechnen(param, monitor, this);
+          abrechnung.abrechnen(param, monitor, this, abrl -> {
+            // TODO VOrschau Dialog anzeigen
+          });
 
           monitor.setPercentComplete(100);
           monitor.setStatus(ProgressMonitor.STATUS_DONE);

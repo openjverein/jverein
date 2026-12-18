@@ -17,29 +17,30 @@
 package de.jost_net.JVerein.io;
 
 import java.io.File;
-import java.io.IOException;
+import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.rmi.RemoteException;
 import java.text.DateFormat;
+import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Properties;
 
 import org.kapott.hbci.GV.SepaUtil;
 import org.kapott.hbci.GV.generators.ISEPAGenerator;
 import org.kapott.hbci.GV.generators.SEPAGeneratorFactory;
 
-import com.itextpdf.text.DocumentException;
-
+import com.itextpdf.text.BaseColor;
+import com.itextpdf.text.Element;
+import com.itextpdf.text.Paragraph;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -59,7 +60,6 @@ import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -76,14 +76,6 @@ import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
 import de.jost_net.JVerein.util.SplitbuchungUtil;
 import de.jost_net.JVerein.util.StringTool;
-import de.jost_net.OBanToo.SEPA.BIC;
-import de.jost_net.OBanToo.SEPA.IBAN;
-import de.jost_net.OBanToo.SEPA.SEPAException;
-import de.jost_net.OBanToo.SEPA.Basislastschrift.Basislastschrift;
-import de.jost_net.OBanToo.SEPA.Basislastschrift.Basislastschrift2Pdf;
-import de.jost_net.OBanToo.SEPA.Basislastschrift.MandatSequence;
-import de.jost_net.OBanToo.SEPA.Basislastschrift.Zahler;
-import de.jost_net.OBanToo.StringLatin.Zeichen;
 import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.hbci.HBCIProperties;
@@ -94,6 +86,7 @@ import de.willuhn.jameica.hbci.rmi.SepaSammelLastBuchung;
 import de.willuhn.jameica.hbci.rmi.SepaSammelLastschrift;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
+import de.willuhn.jameica.system.OperationCanceledException;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -104,16 +97,19 @@ public class AbrechnungSEPA extends SEPASupport
 
   private BackgroundTask interrupt;
 
-  private HashMap<String, ArrayList<JVereinZahler>> zahlermap = new HashMap<>();
-
   private File pdfDatei = null;
 
   // Die in Hibiscus angelegte Sammellastschrift
   private SepaSammelLastschrift hibiscusAuftrag = null;
 
+  public interface AbrechnungCallback
+  {
+    void confirm(Abrechnungslauf abrechnungslauf) throws ApplicationException;
+  }
+
   /**
-   * Führt die Abrechnung in einer Datenbank-Transaktion aus. Läuft bereits
-   * eine Transaktion, wird diese mitbenutzt und hier abgeschlossen oder
+   * Führt die Abrechnung in einer Datenbank-Transaktion aus. Läuft bereits eine
+   * Transaktion, wird diese mitbenutzt und hier abgeschlossen oder
    * zurückgenommen. Schlägt die Abrechnung fehl oder wird sie abgebrochen,
    * werden die Änderungen in der JVerein-Datenbank zurückgenommen und ein schon
    * angelegter Hibiscus-Auftrag wieder gelöscht. Schon geschriebene Dateien
@@ -125,25 +121,32 @@ public class AbrechnungSEPA extends SEPASupport
    * @param monitor
    *          erhält Fortschritt und Meldungen
    * @param task
-   *          wird gefragt, ob die Abrechnung abgebrochen werden soll. Darf
-   *          null sein; dann lässt sich die Abrechnung nicht abbrechen.
+   *          wird gefragt, ob die Abrechnung abgebrochen werden soll. Darf null
+   *          sein; dann lässt sich die Abrechnung nicht abbrechen.
    * @throws ApplicationException
    *           wenn die Abrechnung fehlschlägt oder abgebrochen wird
    */
   public void abrechnen(AbrechnungSEPAParam param, ProgressMonitor monitor,
-      BackgroundTask task) throws ApplicationException
+      BackgroundTask task, AbrechnungCallback callback)
+      throws ApplicationException
   {
     try
     {
       DBTransaction.starten();
-      doAbrechnungSEPA(param, monitor, task);
+      Abrechnungslauf abrl = doAbrechnungSEPA(param, monitor, task);
+
+      // Aufrufer zeigt die Vorschau und wirft bei Abbruch eine Exception
+      callback.confirm(abrl);
+
+      erstelleAusgaben(param, monitor, abrl);
+
       DBTransaction.commit();
     }
-    catch (ApplicationException ae)
+    catch (ApplicationException | OperationCanceledException e)
     {
       DBTransaction.rollback();
       loescheHibiscusAuftrag(monitor);
-      throw ae;
+      throw e;
     }
     catch (Exception e)
     {
@@ -193,7 +196,7 @@ public class AbrechnungSEPA extends SEPASupport
     return interrupt != null && interrupt.isInterrupted();
   }
 
-  private void doAbrechnungSEPA(AbrechnungSEPAParam param,
+  private Abrechnungslauf doAbrechnungSEPA(AbrechnungSEPAParam param,
       ProgressMonitor monitor, BackgroundTask backgroundTask) throws Exception
   {
     interrupt = backgroundTask;
@@ -201,221 +204,232 @@ public class AbrechnungSEPA extends SEPASupport
     Abrechnungslauf abrl = getAbrechnungslauf(param);
 
     Konto konto = getKonto();
-    ArrayList<JVereinZahler> zahlerarray = new ArrayList<>();
 
-    // Mitglieder abrechnen und zahlerMap füllen
-    abrechnenMitglieder(param, monitor);
+    // Mitgliedsbeiträge abrechnen
+    List<Sollbuchung> sollbuchungen = abrechnenMitglieder(param, abrl, konto,
+        monitor);
 
+    // Zusatzbeträge abrechnen
     if (param.zusatzbetraege || param.zusatzbetraegeList != null)
     {
-      // Zusatzbetraege abrechnen und zahlerMap füllen
-      abbuchenZusatzbetraege(param, abrl, monitor);
+      sollbuchungen.addAll(abbuchenZusatzbetraege(param, abrl, monitor));
     }
 
-    Iterator<Entry<String, ArrayList<JVereinZahler>>> iterator = zahlermap
-        .entrySet().iterator();
-
-    monitor.setStatusText("Sollbuchungen erstellen");
-    double count = 0;
-    while (iterator.hasNext())
+    // Sollbuchungen zusammenfassen
+    if (param.sollbuchungenzusammenfassen)
     {
-      monitor.setPercentComplete(
-          (int) (count++ / (double) zahlermap.size() * 100d));
-      if (isInterrupted())
-      {
-        throw new ApplicationException("Abrechnung abgebrochen");
-      }
-      ArrayList<JVereinZahler> zahlerList = iterator.next().getValue();
-
-      // Nach Mitglied und Betrag sortieren damit auch erstattungen
-      // funktionieren und bei Vollzahler erst die Positionen des Vollzahler
-      // eingetragen werden
-      zahlerList.sort((z1, z2) -> {
-        try
-        {
-          if (z1.getMitglied().equals(z2.getMitglied()))
-            return z2.getBetrag().compareTo(z1.getBetrag());
-          else
-            return z1.getPersonId().equals(z1.getMitglied().getID()) ? -1 : 1;
-        }
-        catch (SEPAException | RemoteException e)
-        {
-          return 0;
-        }
-      });
-
-      ArrayList<String> verwendungszwecke = new ArrayList<>();
-      if (!param.sollbuchungenzusammenfassen)
-      {
-        for (JVereinZahler zahler : zahlerList)
-        {
-          // Für jede Buchung eine Sollbuchung mit einer Sollbuchungsposition.
-          ArrayList<SollbuchungPosition> spArray = new ArrayList<>();
-          spArray.add(getSollbuchungPosition(zahler));
-
-          verwendungszwecke
-              .add(writeSollbuchung(Long.parseLong(zahler.getPersonId()),
-                  zahler.getZahlungsweg().getKey(), zahler.getMitglied(),
-                  spArray, param.faelligkeit, abrl, konto, param, null));
-
-          // Ohne kompakte Abbuchung zahlerarray direkt füllen
-          if (!param.kompakteabbuchung && zahler.getZahlungsweg()
-              .getKey() == Zahlungsweg.BASISLASTSCHRIFT)
-          {
-            zahlerarray.add(zahler);
-          }
-        }
-      }
-      else
-      {
-        // Pro Zahlungsweg und Mitglied eine Sollbuchung
-        HashMap<String, ArrayList<SollbuchungPosition>> spMap = new HashMap<>();
-        HashMap<String, Mitglied> mitgliedMap = new HashMap<>();
-        HashMap<String, String> zahlerIdMap = new HashMap<>();
-        for (JVereinZahler zahler : zahlerList)
-        {
-          mitgliedMap.put(zahler.getMitglied().getID(), zahler.getMitglied());
-          zahlerIdMap.put(zahler.getMitglied().getID(), zahler.getPersonId());
-
-          String key = zahler.getZahlungsweg().getKey()
-              + zahler.getMitglied().getID();
-          ArrayList<SollbuchungPosition> spArray = spMap.getOrDefault(key,
-              new ArrayList<>());
-
-          spArray.add(getSollbuchungPosition(zahler));
-          spMap.put(key, spArray);
-        }
-
-        for (Entry<String, ArrayList<SollbuchungPosition>> entry : spMap
-            .entrySet())
-        {
-          // Zahlungsweg und Mitglied holen wir aus derm Key
-          // (ZahlungswegID MitgliedID)
-          String mapKey = entry.getKey().substring(1);
-          verwendungszwecke
-              .add(writeSollbuchung(Long.parseLong(zahlerIdMap.get(mapKey)),
-                  Integer.parseInt(entry.getKey().substring(0, 1)),
-                  mitgliedMap.get(mapKey), entry.getValue(), param.faelligkeit,
-                  abrl, konto, param, null));
-        }
-      }
-
-      // Bei kompakter Abbuchung Zahler zusammenfassen.
-      if (param.kompakteabbuchung || param.sollbuchungenzusammenfassen)
-      {
-        JVereinZahler gesamtZahler = null;
-        for (JVereinZahler zahler : zahlerList)
-        {
-          if (zahler.getZahlungsweg().getKey() == Zahlungsweg.BASISLASTSCHRIFT)
-          {
-            if (!zahler.getMitglied().getID().equals(zahler.getPersonId()))
-            {
-              zahler.setVerwendungszweck(zahler.getVerwendungszweck() + " "
-                  + zahler.getMitglied().getName() + ", "
-                  + zahler.getMitglied().getVorname());
-            }
-            if (gesamtZahler == null)
-            {
-              gesamtZahler = zahler;
-            }
-            else
-            {
-              try
-              {
-                gesamtZahler.add(zahler);
-              }
-              catch (SEPAException se)
-              {
-                throw new ApplicationException(
-                    "Ungültiger Betrag: " + zahler.getBetrag());
-              }
-            }
-          }
-        }
-        if (gesamtZahler != null)
-        {
-          if (param.rechnung && verwendungszwecke.size() > 0)
-          {
-            gesamtZahler
-                .setVerwendungszweck(String.join(", ", verwendungszwecke));
-          }
-          zahlerarray.add(gesamtZahler);
-        }
-      }
+      sollbuchungen = sollbuchungenZusammenfassen(sollbuchungen);
     }
 
-    if (zahlerarray.size() > 0)
+    // Rechnungen erstellen
+    if (param.rechnung)
     {
-      monitor.setStatusText("Lastschriften erstellen");
+      erstelleRechnungen(sollbuchungen, param);
+    }
 
-      Basislastschrift lastschrift = new Basislastschrift();
-      // Vorbereitung: Allgemeine Informationen einstellen
-      lastschrift.setBIC((String) Einstellungen.getEinstellung(Property.BIC));
-      lastschrift.setGlaeubigerID(
-          (String) Einstellungen.getEinstellung(Property.GLAEUBIGERID));
-      lastschrift.setIBAN((String) Einstellungen.getEinstellung(Property.IBAN));
-      lastschrift.setKomprimiert(param.kompakteabbuchung);
-      lastschrift.setName(Zeichen
-          .convert((String) Einstellungen.getEinstellung(Property.NAME)));
-      lastschrift.setMessageID(abrl.getID() + "-RCUR");
+    // Istbuchungen erstellen
+    erstelleIstbuchungen(sollbuchungen, abrl, konto, param);
 
-      count = 0;
-      BigDecimal summelastschriften = BigDecimal.valueOf(0);
-      for (JVereinZahler zahler : zahlerarray)
-      {
-        monitor.setPercentComplete(
-            (int) (count++ / (double) zahlerarray.size() * 100d));
-        summelastschriften = summelastschriften.add(zahler.getBetrag());
-        Lastschrift ls = getLastschrift(zahler, abrl, param.kompakteabbuchung);
-        ls.store();
-      }
+    // Lastschriften erstellen
+    BigDecimal summelastschriften = erstelleLastschriften(sollbuchungen, abrl,
+        param.kompakteabbuchung);
 
-      // Gegenbuchung für die Sollbuchungen schreiben
-      if (summelastschriften.signum() != 0)
-      {
-        writeSollbuchung(null, Zahlungsweg.BASISLASTSCHRIFT, null, null,
-            param.faelligkeit, abrl, konto, param, summelastschriften.negate());
-      }
-
-      if (param.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
-      {
-        writeSepaFile(param, lastschrift, zahlerarray);
-        monitor.log(String.format("SEPA-Datei %s geschrieben.",
-            param.sepafileRCUR.getAbsolutePath()));
-        param.setText(String.format(", SEPA-Datei %s geschrieben.",
-            param.sepafileRCUR.getAbsolutePath()));
-      }
-
-      if (param.abbuchungsausgabe == Abrechnungsausgabe.HIBISCUS)
-      {
-        buchenHibiscus(param, abrl, zahlerarray);
-        monitor.log("Hibiscus-Lastschrift erzeugt.");
-        param.setText(String.format(", Hibiscus-Lastschrift erzeugt."));
-      }
-
-      if (param.pdffileRCUR != null)
-      {
-        // Nur für die PDF-Erzeugung müssen die Zahler in der Lastschrift
-        // enthalten sein
-        for (JVereinZahler z : zahlerarray)
-        {
-          lastschrift.add(z);
-        }
-        // Das für die
-        // PDF-Erzeugung benötigte Datum wird erst in write gesetzt
-        File temp_file = Files.createTempFile("jv", ".xml").toFile();
-        lastschrift.write(temp_file);
-        temp_file.delete();
-
-        ausdruckenSEPA(lastschrift, param.pdffileRCUR);
-      }
+    // 8. Eine gemeinsame Gegenbuchung
+    if (summelastschriften.signum() != 0)
+    {
+      erstelleGegenbuchung(abrl, konto, param, summelastschriften.negate());
     }
     monitor.setStatusText(counter + " abgerechnete Fälle");
+
+    return abrl;
   }
 
-  private void abrechnenMitglieder(AbrechnungSEPAParam param,
-      ProgressMonitor monitor) throws Exception
+  private List<Sollbuchung> sollbuchungenZusammenfassen(
+      List<Sollbuchung> sollbuchungen) throws Exception
   {
+    Map<String, List<Sollbuchung>> gruppen = new LinkedHashMap<>();
+
+    for (Sollbuchung sb : sollbuchungen)
+    {
+      String key = sb.getZahlungsweg() + "|" + sb.getMitglied().getID() + "|"
+          + sb.getZahlerId();
+
+      gruppen.computeIfAbsent(key, k -> new ArrayList<>()).add(sb);
+    }
+    List<Sollbuchung> ergebnis = new ArrayList<>();
+
+    for (List<Sollbuchung> gruppe : gruppen.values())
+    {
+      Sollbuchung erste = gruppe.get(0);
+
+      if (gruppe.size() == 1)
+      {
+        if (erste.getBetrag().signum() != 0)
+        {
+          ergebnis.add(erste);
+        }
+        else
+        {
+          // Leere Sollbuchung entfernen
+          erste.delete();
+        }
+        continue;
+      }
+
+      BigDecimal summe = BigDecimal.ZERO;
+      List<String> verwendungszwecke = new ArrayList<>();
+
+      // Alle Sollbuchungspositionen der Gruppe übernehmen
+      for (Sollbuchung sollbuchung : gruppe)
+      {
+        for (SollbuchungPosition position : sollbuchung
+            .getSollbuchungPositionList())
+        {
+          summe = summe.add(position.getBetrag());
+
+          if (position.getZweck() != null && !position.getZweck().isEmpty())
+          {
+            verwendungszwecke.add(position.getZweck() + " "
+                + position.getBetrag()
+                    .setScale(2, java.math.RoundingMode.HALF_UP)
+                    .toPlainString());
+          }
+
+          // Position der ersten Sollbuchung zuordnen
+          if (!sollbuchung.getID().equals(erste.getID()))
+          {
+            position.setSollbuchung(erste.getID());
+            position.store();
+          }
+        }
+      }
+
+      // Sollbuchungen ohne Betrag verwerfen
+      if (summe.signum() == 0)
+      {
+        for (Sollbuchung sollbuchung : gruppe)
+        {
+          sollbuchung.delete();
+        }
+        continue;
+      }
+
+      // Erste Sollbuchung als Sammelbuchung verwenden
+      erste.setBetrag(summe);
+      erste.setZweck1(String.join(", ", verwendungszwecke));
+      erste.updateForced();
+
+      // Übrige Sollbuchungen entfernen
+      for (int i = 1; i < gruppe.size(); i++)
+      {
+        gruppe.get(i).delete();
+      }
+
+      ergebnis.add(erste);
+    }
+
+    return ergebnis;
+  }
+
+  private BigDecimal erstelleLastschriften(List<Sollbuchung> sollbuchungen,
+      Abrechnungslauf abrl, boolean kompakt) throws Exception
+  {
+    BigDecimal gesamtsumme = BigDecimal.ZERO;
+
+    Map<String, List<Sollbuchung>> gruppen = new LinkedHashMap<>();
+
+    for (Sollbuchung sb : sollbuchungen)
+    {
+      if (sb.getZahlungsweg() != Zahlungsweg.BASISLASTSCHRIFT)
+      {
+        continue;
+      }
+
+      String key = kompakt ? sb.getZahlungsweg() + "|" + sb.getZahlerId()
+          : sb.getID();
+
+      gruppen.computeIfAbsent(key, k -> new ArrayList<>()).add(sb);
+    }
+
+    for (List<Sollbuchung> gruppe : gruppen.values())
+    {
+      Sollbuchung erste = gruppe.get(0);
+
+      BigDecimal summe = BigDecimal.ZERO;
+      List<String> verwendungszwecke = new ArrayList<>();
+
+      for (Sollbuchung sb : gruppe)
+      {
+        summe = summe.add(sb.getBetrag());
+
+        List<SollbuchungPosition> list = sb.getSollbuchungPositionList();
+        for (SollbuchungPosition position : list)
+        {
+          if (position.getZweck() != null && !position.getZweck().isEmpty())
+          {
+            String zweck = position.getZweck();
+            if (gruppe.size() > 1 || list.size() > 1)
+            {
+              zweck += " " + position.getBetrag()
+                  .setScale(2, RoundingMode.HALF_UP).toPlainString();
+            }
+            verwendungszwecke.add(zweck);
+          }
+        }
+      }
+
+      if (summe.signum() == 0)
+      {
+        continue;
+      }
+
+      gesamtsumme = gesamtsumme.add(summe);
+
+      Lastschrift ls = getLastschrift(erste, abrl, summe,
+          String.join(", ", verwendungszwecke).toUpperCase());
+
+      ls.store();
+    }
+
+    return gesamtsumme;
+  }
+
+  private void erstelleAusgaben(AbrechnungSEPAParam param,
+      ProgressMonitor monitor, Abrechnungslauf abrl) throws Exception
+  {
+    // SEPA-Datei
+    if (param.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
+    {
+      writeSepaFile(param, abrl);
+
+      monitor.log(String.format("SEPA-Datei %s geschrieben.",
+          param.sepafileRCUR.getAbsolutePath()));
+      param.setText(String.format(", SEPA-Datei %s geschrieben.",
+          param.sepafileRCUR.getAbsolutePath()));
+    }
+
+    // Hibiscus
+    if (param.abbuchungsausgabe == Abrechnungsausgabe.HIBISCUS)
+    {
+      buchenHibiscus(param, abrl);
+
+      monitor.log("Hibiscus-Lastschrift erzeugt.");
+      param.setText(", Hibiscus-Lastschrift erzeugt.");
+    }
+
+    // PDF
+    if (param.pdffileRCUR != null)
+    {
+      erstellePdf(param, abrl);
+    }
+  }
+
+  private List<Sollbuchung> abrechnenMitglieder(AbrechnungSEPAParam param,
+      Abrechnungslauf abrl, Konto konto, ProgressMonitor monitor)
+      throws Exception
+  {
+    List<Sollbuchung> sollbuchungen = new ArrayList<>();
+
     if (param.abbuchungsmodus != Abrechnungsmodi.KEINBEITRAG
         && param.abbuchungsmodus != Abrechnungsmodi.FORDERUNG
         && param.abbuchungsmodus != Abrechnungsmodi.ARBEITSEINSATZ)
@@ -431,23 +445,12 @@ public class AbrechnungSEPA extends SEPASupport
         }
         Mitglied m = list.next();
 
-        JVereinZahler zahler = abrechnungMitgliederSub(param, monitor, m,
-            m.getBeitragsgruppe(), true);
+        Sollbuchung sollbuchung = abrechnungMitgliederSub(param, abrl, konto,
+            monitor, m, m.getBeitragsgruppe(), true);
 
-        if (zahler != null)
+        if (sollbuchung != null)
         {
-          ArrayList<JVereinZahler> zlist = zahlermap.get(zahler.getPersonId());
-          if (zlist == null)
-          {
-            zlist = new ArrayList<>();
-            zlist.add(zahler);
-            zahlermap.put(zahler.getPersonId(), zlist);
-          }
-          else
-          {
-            zlist.add(zahler);
-            zahlermap.replace(zahler.getPersonId(), zlist);
-          }
+          sollbuchungen.add(sollbuchung);
         }
 
         DBIterator<SekundaereBeitragsgruppe> sekundaer = Einstellungen
@@ -456,23 +459,13 @@ public class AbrechnungSEPA extends SEPASupport
         while (sekundaer.hasNext())
         {
           SekundaereBeitragsgruppe sb = sekundaer.next();
-          JVereinZahler zahlerSekundaer = abrechnungMitgliederSub(param,
-              monitor, m, sb.getBeitragsgruppe(), false);
-          if (zahlerSekundaer != null)
+
+          Sollbuchung sollbuchungSekundaer = abrechnungMitgliederSub(param,
+              abrl, konto, monitor, m, sb.getBeitragsgruppe(), false);
+
+          if (sollbuchungSekundaer != null)
           {
-            ArrayList<JVereinZahler> zlist = zahlermap
-                .get(zahlerSekundaer.getPersonId());
-            if (zlist == null)
-            {
-              zlist = new ArrayList<>();
-              zlist.add(zahlerSekundaer);
-              zahlermap.put(zahlerSekundaer.getPersonId(), zlist);
-            }
-            else
-            {
-              zlist.add(zahlerSekundaer);
-              zahlermap.replace(zahlerSekundaer.getPersonId(), zlist);
-            }
+            sollbuchungen.add(sollbuchungSekundaer);
           }
         }
 
@@ -482,13 +475,14 @@ public class AbrechnungSEPA extends SEPASupport
             String.format("%s, %s abgerechnet", m.getName(), m.getVorname()));
       }
     }
+    return sollbuchungen;
   }
 
-  private JVereinZahler abrechnungMitgliederSub(AbrechnungSEPAParam param,
-      ProgressMonitor monitor, Mitglied m, Beitragsgruppe bg, boolean primaer)
+  private Sollbuchung abrechnungMitgliederSub(AbrechnungSEPAParam param,
+      Abrechnungslauf abrl, Konto konto, ProgressMonitor monitor, Mitglied m,
+      Beitragsgruppe bg, boolean primaer)
       throws RemoteException, ApplicationException
   {
-    JVereinZahler zahler = null;
     Mitglied mZahler = m.getZahler();
     BigDecimal betr = getBetrag(m, primaer, bg, param);
     if (betr == null)
@@ -501,60 +495,42 @@ public class AbrechnungSEPA extends SEPASupport
 
     try
     {
-      zahler = new JVereinZahler();
-      zahler.setPersonId(mZahler.getID());
-      zahler.setBetrag(betr);
-      if (mZahler.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
-      {
-        IBAN i = new IBAN(mZahler.getIban()); // Prüfung der IBAN
-        zahler.setIban(mZahler.getIban());
-        // Wenn BIC nicht vorhanden versuchen sie automatisch zu ermitteln
-        if (mZahler.getBic() == null || mZahler.getBic().length() == 0)
-        {
-          zahler.setBic(i.getBIC());
-        }
-        else
-        {
-          zahler.setBic(mZahler.getBic());
-        }
-        new BIC(zahler.getBic()); // Prüfung des BIC
-        zahler.setMandatid(mZahler.getMandatID());
-        zahler.setMandatdatum(getMandatDatum(mZahler));
-        zahler.setMandatsequence(MandatSequence.RCUR);
-      }
-      zahler.setFaelligkeit(param.faelligkeit);
-      zahler.setZahlungsweg(new Zahlungsweg(mZahler.getZahlungsweg()));
-      if (bg.getBuchungsart() != null)
-      {
-        zahler.setBuchungsartId(bg.getBuchungsartId());
-      }
-      if (bg.getBuchungsklasseId() != null)
-      {
-        zahler.setBuchungsklasseId(bg.getBuchungsklasseId());
-      }
-      zahler.setDatum(param.faelligkeit);
-      zahler.setMitglied(m);
+      String vzweck;
+
       if (primaer)
       {
-        String vzweck = getVerwendungszweck(param);
+        vzweck = getVerwendungszweck(param);
+
         boolean ohneLesefelder = !vzweck.contains(Einstellungen.LESEFELD_PRE);
+
         Map<String, Object> map = new AllgemeineMap().getMap(null);
         map = new MitgliedMap().getMap(m, map, ohneLesefelder);
         map = new AbrechnungsParameterMap().getMap(param, map);
 
         vzweck = VelocityTool.eval(map, vzweck, true);
-        zahler.setVerwendungszweck(vzweck);
       }
       else
       {
-        zahler.setVerwendungszweck(bg.getBezeichnung());
+        vzweck = bg.getBezeichnung();
       }
-      zahler
-          .setName(mZahler.getKontoinhaber(Mitglied.namenformat.KONTOINHABER));
+
+      SollbuchungPosition sp = Einstellungen.getDBService()
+          .createObject(SollbuchungPosition.class, null);
+
+      sp.setBetrag(betr);
+      sp.setBuchungsartId(bg.getBuchungsartId());
+      sp.setBuchungsklasseId(bg.getBuchungsklasseId());
+      sp.setDatum(param.faelligkeit);
+      sp.setZweck(vzweck);
+
       if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
       {
-        zahler.setSteuer(bg.getSteuer());
+        sp.setSteuer(bg.getSteuer());
       }
+
+      return erstelleSollbuchung(m, mZahler, mZahler.getZahlungsweg(),
+          List.of(sp), param, abrl);
+
     }
     catch (Exception e)
     {
@@ -563,14 +539,13 @@ public class AbrechnungSEPA extends SEPASupport
       throw new ApplicationException(
           Adressaufbereitung.getNameVorname(m) + ": " + e.getMessage());
     }
-
-    return zahler;
   }
 
-  @SuppressWarnings({ "rawtypes", "unchecked" })
-  private void abbuchenZusatzbetraege(AbrechnungSEPAParam param,
+  private List<Sollbuchung> abbuchenZusatzbetraege(AbrechnungSEPAParam param,
       Abrechnungslauf abrl, ProgressMonitor monitor) throws Exception
   {
+    List<Sollbuchung> sollbuchungen = new ArrayList<>();
+
     int count = 0;
     List<Zusatzbetrag> zusatzbetraege = param.zusatzbetraegeList;
     if (zusatzbetraege == null)
@@ -586,15 +561,8 @@ public class AbrechnungSEPA extends SEPASupport
       if (param.stichtag == null || z.isAktiv(param.stichtag))
       {
         Mitglied m = z.getMitglied();
-        Mitglied mZahler;
-        if (z.getMitgliedzahltSelbst())
-        {
-          mZahler = m;
-        }
-        else
-        {
-          mZahler = m.getZahler();
-        }
+        Mitglied mZahler = z.getMitgliedzahltSelbst() ? m : m.getZahler();
+
         Integer zahlungsweg;
         if (z.getZahlungsweg() != null
             && z.getZahlungsweg().getKey() != Zahlungsweg.STANDARD)
@@ -613,62 +581,41 @@ public class AbrechnungSEPA extends SEPASupport
 
         counter++;
         String vzweck = z.getBuchungstext();
-        boolean ohneLesefelder = !vzweck.contains(Einstellungen.LESEFELD_PRE);
-        Map<String, Object> map = new AllgemeineMap().getMap(null);
-        map = new MitgliedMap().getMap(m, map, ohneLesefelder);
-        map = new AbrechnungsParameterMap().getMap(param, map);
-        map = new ZusatzbetragMap().getMap(z, map);
-
-        vzweck = VelocityTool.eval(map, vzweck, true);
-
         try
         {
-          JVereinZahler zahler = new JVereinZahler();
-          zahler.setPersonId(mZahler.getID());
-          zahler.setBetrag(z.getBetrag());
-          if (zahlungsweg == Zahlungsweg.BASISLASTSCHRIFT)
-          {
-            new BIC(mZahler.getBic());
-            new IBAN(mZahler.getIban());
-            zahler.setBic(mZahler.getBic());
-            zahler.setIban(mZahler.getIban());
-            zahler.setMandatid(mZahler.getMandatID());
-            zahler.setMandatdatum(getMandatDatum(mZahler));
-            zahler.setMandatsequence(MandatSequence.RCUR);
-          }
-          zahler.setFaelligkeit(param.faelligkeit);
-          zahler.setName(
-              mZahler.getKontoinhaber(Mitglied.namenformat.KONTOINHABER));
-          zahler.setVerwendungszweck(vzweck);
-          zahler.setZahlungsweg(new Zahlungsweg(zahlungsweg));
+          boolean ohneLesefelder = !vzweck.contains(Einstellungen.LESEFELD_PRE);
+          Map<String, Object> map = new AllgemeineMap().getMap(null);
+          map = new MitgliedMap().getMap(m, map, ohneLesefelder);
+          map = new AbrechnungsParameterMap().getMap(param, map);
+          map = new ZusatzbetragMap().getMap(z, map);
+
+          vzweck = VelocityTool.eval(map, vzweck, true);
+
+          SollbuchungPosition sp = Einstellungen.getDBService()
+              .createObject(SollbuchungPosition.class, null);
+
+          sp.setBetrag(z.getBetrag());
+          sp.setDatum(z.getFaelligkeit());
+          sp.setZweck(vzweck);
+
           if (z.getBuchungsart() != null)
           {
-            zahler.setBuchungsartId(z.getBuchungsartId());
+            sp.setBuchungsartId(z.getBuchungsartId());
           }
           if (z.getBuchungsklasseId() != null)
           {
-            zahler.setBuchungsklasseId(z.getBuchungsklasseId());
+            sp.setBuchungsklasseId(z.getBuchungsklasseId());
           }
-          zahler.setDatum(z.getFaelligkeit());
-          zahler.setMitglied(m);
 
           if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
           {
-            zahler.setSteuer(z.getSteuer());
+            sp.setSteuer(z.getSteuer());
           }
 
-          ArrayList<JVereinZahler> zlist = zahlermap.get(zahler.getPersonId());
-          if (zlist == null)
-          {
-            zlist = new ArrayList();
-            zlist.add(zahler);
-            zahlermap.put(zahler.getPersonId(), zlist);
-          }
-          else
-          {
-            zlist.add(zahler);
-            zahlermap.replace(zahler.getPersonId(), zlist);
-          }
+          Sollbuchung sollbuchung = erstelleSollbuchung(m, mZahler, zahlungsweg,
+              List.of(sp), param, abrl);
+
+          sollbuchungen.add(sollbuchung);
         }
         catch (Exception e)
         {
@@ -719,73 +666,80 @@ public class AbrechnungSEPA extends SEPASupport
           (int) ((double) count++ / (double) zusatzbetraege.size() * 100d));
     }
 
+    return sollbuchungen;
   }
 
-  private void ausdruckenSEPA(final Basislastschrift lastschrift,
-      final String pdf_fn) throws IOException, DocumentException, SEPAException
-  {
-    new Basislastschrift2Pdf(lastschrift, pdf_fn);
-    pdfDatei = new File(pdf_fn);
-  }
-
-  @SuppressWarnings({ "unchecked", "rawtypes" })
-  private void writeSepaFile(AbrechnungSEPAParam param,
-      Basislastschrift lastschrift, ArrayList<JVereinZahler> zahlerarray)
+  private void writeSepaFile(AbrechnungSEPAParam param, Abrechnungslauf abrl)
       throws Exception
   {
     Properties ls_properties = new Properties();
-    ls_properties.setProperty("src.bic", lastschrift.getBIC());
-    ls_properties.setProperty("src.iban", lastschrift.getIBAN());
-    ls_properties.setProperty("src.name", lastschrift.getName());
-    long epochtime = Calendar.getInstance().getTimeInMillis();
-    String epochtime_string = Long.toString(epochtime);
-    DateFormat ISO_DATE = new SimpleDateFormat(SepaUtil.DATE_FORMAT);
-    ls_properties.setProperty("sepaid", epochtime_string);
-    ls_properties.setProperty("pmtinfid", epochtime_string);
+    ls_properties.setProperty("src.bic", StringTool
+        .trimToEmpty((String) Einstellungen.getEinstellung(Property.BIC)));
+    ls_properties.setProperty("src.iban", StringTool
+        .trimToEmpty((String) Einstellungen.getEinstellung(Property.IBAN)));
+    ls_properties.setProperty("src.name", StringTool
+        .trimToEmpty((String) Einstellungen.getEinstellung(Property.NAME)));
+    String epochtime = Long.toString(System.currentTimeMillis());
+    DateFormat isoDate = new SimpleDateFormat(SepaUtil.DATE_FORMAT);
+    ls_properties.setProperty("sepaid", epochtime);
+    ls_properties.setProperty("pmtinfid", epochtime);
     ls_properties.setProperty("sequencetype", "RCUR");
     ls_properties.setProperty("targetdate",
-        param.faelligkeit != null ? ISO_DATE.format(param.faelligkeit)
+        param.faelligkeit != null ? isoDate.format(param.faelligkeit)
             : SepaUtil.DATE_UNDEFINED);
     ls_properties.setProperty("type", "CORE");
     ls_properties.setProperty("batchbook", "");
+
+    String creditorid = StringTool.trimToEmpty(
+        (String) Einstellungen.getEinstellung(Property.GLAEUBIGERID));
+
     int counter = 0;
-    String creditorid = lastschrift.getGlaeubigerID();
-    for (Zahler zahler : zahlerarray)
+
+    for (Lastschrift ls : abrl.getLastschriften())
     {
       ls_properties.setProperty(SepaUtil.insertIndex("dst.bic", counter),
-          StringTool.trimToEmpty(zahler.getBic()));
+          StringTool.trimToEmpty(ls.getBic()));
       ls_properties.setProperty(SepaUtil.insertIndex("dst.iban", counter),
-          StringTool.trimToEmpty(zahler.getIban()));
+          StringTool.trimToEmpty(ls.getIban()));
+
+      String name = StringTool.trimToEmpty(ls.getVorname()) + " "
+          + StringTool.trimToEmpty(ls.getName());
+
       ls_properties.setProperty(SepaUtil.insertIndex("dst.name", counter),
-          StringTool.trimToEmpty(zahler.getName()));
+          name.trim());
       ls_properties.setProperty(SepaUtil.insertIndex("btg.value", counter),
-          zahler.getBetrag().toString());
+          ls.getBetrag().toString());
       ls_properties.setProperty(SepaUtil.insertIndex("btg.curr", counter),
           HBCIProperties.CURRENCY_DEFAULT_DE);
       ls_properties.setProperty(SepaUtil.insertIndex("usage", counter),
-          StringTool.trimToEmpty(zahler.getVerwendungszweck()));
+          StringTool.trimToEmpty(ls.getVerwendungszweck()));
       ls_properties.setProperty(SepaUtil.insertIndex("endtoendid", counter),
           "NOTPROVIDED");
       ls_properties.setProperty(SepaUtil.insertIndex("creditorid", counter),
           creditorid);
       ls_properties.setProperty(SepaUtil.insertIndex("mandateid", counter),
-          StringTool.trimToEmpty(zahler.getMandatid()));
+          StringTool.trimToEmpty(ls.getMandatID()));
       ls_properties.setProperty(SepaUtil.insertIndex("manddateofsig", counter),
-          ISO_DATE.format(zahler.getMandatdatum()));
+          isoDate.format(ls.getMandatDatum()));
       ls_properties.setProperty(SepaUtil.insertIndex("purposecode", counter),
           "OTHR");
-      counter += 1;
+
+      counter++;
     }
-    final OutputStream os = Files.newOutputStream(param.sepafileRCUR.toPath());
-    System.setProperty("sepa.pain.formatted", "true");
-    ISEPAGenerator sepagenerator = SEPAGeneratorFactory.get("LastSEPA",
-        param.sepaVersion);
-    sepagenerator.generate(ls_properties, os, true);
-    os.close();
+
+    try (OutputStream os = Files.newOutputStream(param.sepafileRCUR.toPath()))
+    {
+      System.setProperty("sepa.pain.formatted", "true");
+
+      @SuppressWarnings("unchecked")
+      ISEPAGenerator<Properties> sepagenerator = SEPAGeneratorFactory
+          .get("LastSEPA", param.sepaVersion);
+      sepagenerator.generate(ls_properties, os, true);
+    }
   }
 
-  private void buchenHibiscus(AbrechnungSEPAParam param, Abrechnungslauf abrl,
-      ArrayList<JVereinZahler> zahlerarray) throws ApplicationException
+  private void buchenHibiscus(AbrechnungSEPAParam param, Abrechnungslauf abrl)
+      throws ApplicationException
   {
     try
     {
@@ -805,18 +759,20 @@ public class AbrechnungSEPA extends SEPASupport
       try
       {
         sammler.store();
-        for (Zahler za : zahlerarray)
+        for (Lastschrift ls : abrl.getLastschriften())
         {
           SepaSammelLastBuchung sl = sammler.createBuchung();
-          sl.setBetrag(za.getBetrag().doubleValue());
+          sl.setBetrag(ls.getBetrag().doubleValue());
           sl.setCreditorId(
               (String) Einstellungen.getEinstellung(Property.GLAEUBIGERID));
-          sl.setGegenkontoName(za.getName());
-          sl.setGegenkontoBLZ(za.getBic());
-          sl.setGegenkontoNummer(za.getIban());
-          sl.setMandateId(za.getMandatid());
-          sl.setSignatureDate(za.getMandatdatum());
-          sl.setZweck(za.getVerwendungszweck());
+          String name = StringTool.trimToEmpty(ls.getVorname()) + " "
+              + StringTool.trimToEmpty(ls.getName());
+          sl.setGegenkontoName(name.trim());
+          sl.setGegenkontoBLZ(ls.getBic());
+          sl.setGegenkontoNummer(ls.getIban());
+          sl.setMandateId(ls.getMandatID());
+          sl.setSignatureDate(ls.getMandatDatum());
+          sl.setZweck(ls.getVerwendungszweck());
           sl.store();
         }
         sammler.transactionCommit();
@@ -842,11 +798,6 @@ public class AbrechnungSEPA extends SEPASupport
       abrl.store();
     }
     catch (RemoteException e)
-    {
-      Logger.error("Fehler beim Erstellen der Hibiscus Lastschrift", e);
-      throw new ApplicationException(e);
-    }
-    catch (SEPAException e)
     {
       throw new ApplicationException(e);
     }
@@ -904,33 +855,18 @@ public class AbrechnungSEPA extends SEPASupport
     return abrl;
   }
 
-  private SollbuchungPosition getSollbuchungPosition(JVereinZahler zahler)
-      throws RemoteException, SEPAException
-  {
-
-    SollbuchungPosition sp = Einstellungen.getDBService()
-        .createObject(SollbuchungPosition.class, null);
-    sp.setBetrag(zahler.getBetrag());
-    sp.setBuchungsartId(zahler.getBuchungsartId());
-    if ((Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
-    {
-      sp.setSteuer(zahler.getSteuer());
-    }
-    sp.setBuchungsklasseId(zahler.getBuchungsklasseId());
-    sp.setDatum(zahler.getDatum());
-    sp.setZweck(zahler.getVerwendungszweckOrig());
-    return sp;
-  }
-
-  private Lastschrift getLastschrift(JVereinZahler zahler, Abrechnungslauf abrl,
-      boolean kompakt) throws RemoteException, SEPAException
+  private Lastschrift getLastschrift(Sollbuchung sollbuchung,
+      Abrechnungslauf abrl, BigDecimal betrag, String zweck)
+      throws RemoteException
   {
     Lastschrift ls = (Lastschrift) Einstellungen.getDBService()
         .createObject(Lastschrift.class, null);
+
     ls.setAbrechnungslauf(Integer.parseInt(abrl.getID()));
-    ls.setMitglied(Integer.parseInt(zahler.getPersonId()));
-    Mitglied m = (Mitglied) Einstellungen.getDBService()
-        .createObject(Mitglied.class, zahler.getPersonId());
+    ls.setMitglied(sollbuchung.getZahlerId().intValue());
+
+    Mitglied m = sollbuchung.getZahler();
+
     ls.setPersonenart(m.getPersonenart());
     ls.setAnrede(m.getAnrede());
     ls.setTitel(m.getTitel());
@@ -944,144 +880,104 @@ public class AbrechnungSEPA extends SEPASupport
     ls.setEmail(m.getEmail());
     ls.setGeschlecht(m.getGeschlecht());
 
-    // Bei nicht kompakter Abbuchung Daten des Mitglieds und nicht die des
-    // Zahlers verwenden.
     boolean zahlernameinlastschrift = (Boolean) Einstellungen
         .getEinstellung(Property.ZAHLERBEILASTSCHRIFT);
-    Mitglied mZweck = m;
-    String zweck = zahler.getVerwendungszweck();
-    if (!kompakt)
-    {
-      mZweck = zahler.getMitglied();
-    }
+
+    Mitglied mitglied = sollbuchung.getMitglied();
+
     if (zahlernameinlastschrift)
     {
-      zweck = getVerwendungszweckName(mZweck, zahler.getVerwendungszweck());
+      zweck = getVerwendungszweckName(mitglied, zweck);
     }
-    if (!kompakt && !zahlernameinlastschrift
-        && !zahler.getMitglied().getID().equals(zahler.getPersonId()))
+    else if (!m.getID().equals(mitglied.getID()))
     {
-      zweck = zweck + " " + mZweck.getName().toUpperCase() + ", "
-          + mZweck.getVorname().toUpperCase();
+      zweck += " " + mitglied.getName().toUpperCase() + ", "
+          + mitglied.getVorname().toUpperCase();
     }
-    ls.setVerwendungszweck(zweck);
-    zahler.setVerwendungszweck(zweck);
 
-    ls.setBetrag(zahler.getBetrag());
-    ls.setBic(zahler.getBic());
-    ls.setIban(zahler.getIban());
-    ls.setMandatDatum(zahler.getMandatdatum());
-    ls.setMandatSequence(zahler.getMandatsequence().getTxt());
-    ls.setMandatID(zahler.getMandatid());
+    ls.setVerwendungszweck(zweck);
+    ls.setBetrag(betrag);
+    ls.setBic(m.getBic());
+    ls.setIban(m.getIban());
+    ls.setMandatDatum(m.getMandatDatum());
+    ls.setMandatSequence("RCUR");
+    ls.setMandatID(m.getMandatID());
+
     return ls;
   }
 
-  /*
-   * Schreibt die Sollbuchung inkl. Sollbuchungspositionen. Bei Lastschrift
-   * werden Istbuchungen erstellt. Ggfs. wird auch die Rechnung erstellt.
-   */
-  private String writeSollbuchung(Long zahlerId, int zahlungsweg,
-      IAdresse adress, ArrayList<SollbuchungPosition> spArray, Date datum,
-      Abrechnungslauf abrl, Konto konto, AbrechnungSEPAParam param,
-      BigDecimal summe)
-      throws ApplicationException, RemoteException, SEPAException
+  private void erstelleRechnungen(List<Sollbuchung> sollbuchungen,
+      AbrechnungSEPAParam param) throws Exception
   {
-    Sollbuchung sollb = null;
-    String zweck = null;
-    Rechnung re = null;
-    Map<String, Object> map = null;
-    if (spArray != null && adress != null && adress instanceof Mitglied)
+    if (param.rechnungsformular == null)
     {
-      sollb = (Sollbuchung) Einstellungen.getDBService()
-          .createObject(Sollbuchung.class, null);
-      sollb.setAbrechnungslauf(abrl);
-      sollb.setZahlungsweg(zahlungsweg);
-      sollb.setZahlerId(zahlerId);
-      sollb.setDatum(datum);
-      sollb.setMitglied((Mitglied) adress);
-      // Zweck wird später gefüllt, es muss aber schon was drin stehen damit
-      // gespeichert werden kann
-      sollb.setZweck1(" ");
-      sollb.setBetrag(BigDecimal.ZERO);
-      sollb.store();
-
-      summe = BigDecimal.ZERO;
-      for (SollbuchungPosition sp : spArray)
-      {
-        summe = summe.add(sp.getBetrag());
-        sp.setSollbuchung(sollb.getID());
-        sp.store();
-      }
-      sollb.setBetrag(summe);
-
-      if (param.rechnung)
-      {
-        Formular form = param.rechnungsformular;
-        if (form == null)
-        {
-          throw new ApplicationException("Kein Rechnungs-Formular ausgewählt");
-        }
-
-        re = (Rechnung) Einstellungen.getDBService()
-            .createObject(Rechnung.class, null);
-
-        re.setFormular(form);
-        re.setDatum(param.rechnungsdatum);
-        re.fill(sollb);
-        re.store();
-        sollb.setRechnung(re);
-
-        if (param.rechnungstext.trim().length() > 0)
-        {
-          zweck = param.rechnungstext;
-          boolean ohneLesefelder = !zweck.contains(Einstellungen.LESEFELD_PRE);
-          map = new AllgemeineMap().getMap(null);
-          map = new MitgliedMap().getMap((Mitglied) adress, map,
-              ohneLesefelder);
-          map = new RechnungMap().getMap(re, map);
-          map = new AbrechnungsParameterMap().getMap(param, map);
-
-          zweck = VelocityTool.eval(map, zweck, true);
-          sollb.setZweck1(zweck);
-        }
-      }
-      if (zweck == null)
-      {
-        if (spArray.size() == 1)
-        {
-          zweck = spArray.get(0).getZweck();
-        }
-        else
-        {
-          zweck = "";
-          for (SollbuchungPosition sp : spArray)
-          {
-            zweck += ", " + sp.getZweck() + " " + sp.getBetrag();
-          }
-          zweck = zweck.substring(2);
-        }
-        sollb.setZweck1(zweck);
-      }
-      sollb.updateForced();
-      if (re != null)
-      {
-        re.setRechnungstext(zweck);
-        re.store();
-      }
+      throw new ApplicationException("Kein Rechnungs-Formular ausgewählt");
     }
 
-    if (zahlungsweg == Zahlungsweg.BASISLASTSCHRIFT && !((Boolean) Einstellungen
-        .getEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT)))
+    for (Sollbuchung sollb : sollbuchungen)
     {
+      Rechnung re = (Rechnung) Einstellungen.getDBService()
+          .createObject(Rechnung.class, null);
+
+      re.setFormular(param.rechnungsformular);
+      re.setDatum(param.rechnungsdatum);
+      re.fill(sollb);
+      re.store();
+
+      sollb.setRechnung(re);
+
+      String zweck = sollb.getZweck1();
+
+      if (param.rechnungstext != null && !param.rechnungstext.trim().isEmpty())
+      {
+        boolean ohneLesefelder = !param.rechnungstext
+            .contains(Einstellungen.LESEFELD_PRE);
+
+        Map<String, Object> map = new AllgemeineMap().getMap(null);
+        map = new MitgliedMap().getMap(sollb.getMitglied(), map,
+            ohneLesefelder);
+        map = new RechnungMap().getMap(re, map);
+        map = new AbrechnungsParameterMap().getMap(param, map);
+
+        zweck = VelocityTool.eval(map, param.rechnungstext, true);
+      }
+
+      sollb.setZweck1(zweck);
+      sollb.updateForced();
+
+      re.setRechnungstext(zweck);
+      re.store();
+    }
+  }
+
+  private void erstelleIstbuchungen(List<Sollbuchung> sollbuchungen,
+      Abrechnungslauf abrl, Konto konto, AbrechnungSEPAParam param)
+      throws Exception
+  {
+    if ((Boolean) Einstellungen
+        .getEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT))
+    {
+      return;
+    }
+
+    for (Sollbuchung sollb : sollbuchungen)
+    {
+      if (sollb.getZahlungsweg() != Zahlungsweg.BASISLASTSCHRIFT)
+      {
+        continue;
+      }
+
+      Mitglied mitglied = sollb.getMitglied();
+
       Buchung buchung = (Buchung) Einstellungen.getDBService()
           .createObject(Buchung.class, null);
+
       buchung.setAbrechnungslauf(abrl);
-      buchung.setBetrag(summe);
-      buchung.setDatum(datum);
+      buchung.setBetrag(sollb.getBetrag());
+      buchung.setDatum(sollb.getDatum());
       buchung.setKonto(konto);
-      buchung.setName(adress != null ? Adressaufbereitung.getNameVorname(adress)
-          : "JVerein");
-      buchung.setZweck(adress == null ? "Gegenbuchung" : zweck);
+      buchung.setName(Adressaufbereitung.getNameVorname(mitglied));
+      buchung.setZweck(sollb.getZweck1());
       buchung.setIban("");
       buchung.setVerzicht(false);
       buchung.setArt("Lastschrift");
@@ -1093,38 +989,15 @@ public class AbrechnungSEPA extends SEPASupport
       buchung.setGeprueft(false);
       buchung.store();
 
+      Rechnung re = sollb.getRechnung();
+
       if (re != null && param.rechnungsdokumentSpeichern)
       {
-        storeBuchungsDokument(re, buchung, datum);
+        storeBuchungsDokument(re, buchung, sollb.getDatum());
       }
 
-      if (sollb != null)
-      {
-        // Buchungen automatisch splitten
-        SplitbuchungUtil.autoSplit(buchung, sollb, true);
-      }
+      SplitbuchungUtil.autoSplit(buchung, sollb, true);
     }
-    return zweck;
-  }
-
-  /**
-   * Liefert das Mandatsdatum des Zahlers einer Lastschrift.
-   * 
-   * @throws ApplicationException
-   *           wenn beim Zahler kein Mandatsdatum eingetragen ist. Ohne dieses
-   *           Datum kann keine Lastschrift erzeugt werden.
-   */
-  private Date getMandatDatum(Mitglied zahler)
-      throws RemoteException, ApplicationException
-  {
-    Date mandatdatum = zahler.getMandatDatum();
-    if (mandatdatum == null)
-    {
-      throw new ApplicationException(
-          "Für die Lastschrift fehlt das Mandat-Datum des Zahlers "
-              + Adressaufbereitung.getNameVorname(zahler) + ".");
-    }
-    return mandatdatum;
   }
 
   private void checkSEPA(AbrechnungSEPAParam param, Mitglied m,
@@ -1289,5 +1162,169 @@ public class AbrechnungSEPA extends SEPASupport
       return null;
     }
     return betr;
+  }
+
+  private void erstellePdf(AbrechnungSEPAParam param, Abrechnungslauf abrl)
+      throws Exception
+  {
+    try (FileOutputStream os = new FileOutputStream(param.pdffileRCUR);
+        Reporter reporter = new Reporter(os, "SEPA-Basislastschriften", null))
+    {
+      // Gläubigerinformationen
+      reporter.addLight("Gläubiger: " + StringTool
+          .trimToEmpty((String) Einstellungen.getEinstellung(Property.NAME)),
+          9);
+
+      reporter.addLight("IBAN: " + StringTool
+          .trimToEmpty((String) Einstellungen.getEinstellung(Property.IBAN)),
+          9);
+
+      reporter.addLight(
+          "BIC: " + StringTool
+              .trimToEmpty((String) Einstellungen.getEinstellung(Property.BIC)),
+          9);
+
+      reporter
+          .addLight(
+              "Gläubiger-ID: " + StringTool.trimToEmpty(
+                  (String) Einstellungen.getEinstellung(Property.GLAEUBIGERID)),
+              9);
+
+      reporter.addLight("Fälligkeit: "
+          + (param.faelligkeit != null ? Datum.formatDate(param.faelligkeit)
+              : ""),
+          9);
+
+      // Tabellenkopf
+      BaseColor headerColor = BaseColor.LIGHT_GRAY;
+
+      reporter.addHeaderColumn("Name", Element.ALIGN_LEFT, 3, headerColor);
+      reporter.addHeaderColumn("IBAN", Element.ALIGN_LEFT, 4, headerColor);
+      reporter.addHeaderColumn("Mandat-ID", Element.ALIGN_LEFT, 3, headerColor);
+      reporter.addHeaderColumn("Mandatdatum", Element.ALIGN_LEFT, 2,
+          headerColor);
+      reporter.addHeaderColumn("Betrag", Element.ALIGN_RIGHT, 3, headerColor);
+      reporter.addHeaderColumn("Verwendungszweck", Element.ALIGN_LEFT, 3,
+          headerColor);
+
+      reporter.createHeader();
+
+      BigDecimal gesamtbetrag = BigDecimal.ZERO;
+
+      NumberFormat currencyFormat = NumberFormat
+          .getCurrencyInstance(Locale.GERMANY);
+
+      DateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
+
+      // Lastschriften
+      for (Lastschrift ls : abrl.getLastschriften())
+      {
+        String name = StringTool.trimToEmpty(ls.getVorname()) + " "
+            + StringTool.trimToEmpty(ls.getName());
+
+        reporter.addColumn(name.trim(), Element.ALIGN_LEFT);
+        reporter.addColumn(ls.getIban(), Element.ALIGN_LEFT);
+        reporter.addColumn(ls.getMandatID(), Element.ALIGN_LEFT);
+
+        reporter.addColumn(
+            ls.getMandatDatum() != null ? dateFormat.format(ls.getMandatDatum())
+                : "",
+            Element.ALIGN_LEFT);
+
+        reporter.addColumn(
+            ls.getBetrag() != null ? currencyFormat.format(ls.getBetrag()) : "",
+            Element.ALIGN_RIGHT);
+
+        reporter.addColumn(ls.getVerwendungszweck(), Element.ALIGN_LEFT);
+
+        if (ls.getBetrag() != null)
+        {
+          gesamtbetrag = gesamtbetrag.add(ls.getBetrag());
+        }
+      }
+
+      reporter.closeTable();
+
+      // Zusammenfassung
+      reporter.add(new Paragraph(" "));
+
+      Paragraph summe = new Paragraph(
+          "Anzahl Lastschriften: " + abrl.getLastschriften().size()
+              + "    Gesamtbetrag: " + currencyFormat.format(gesamtbetrag),
+          Reporter.getFreeSansBold(9));
+
+      summe.setAlignment(Element.ALIGN_RIGHT);
+
+      reporter.add(summe);
+    }
+
+    pdfDatei = new File(param.pdffileRCUR);
+  }
+
+  private void erstelleGegenbuchung(Abrechnungslauf abrl, Konto konto,
+      AbrechnungSEPAParam param, BigDecimal summe) throws Exception
+  {
+    if ((Boolean) Einstellungen
+        .getEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT))
+    {
+      return;
+    }
+
+    Buchung buchung = (Buchung) Einstellungen.getDBService()
+        .createObject(Buchung.class, null);
+
+    buchung.setAbrechnungslauf(abrl);
+    buchung.setBetrag(summe);
+    buchung.setDatum(param.faelligkeit);
+    buchung.setKonto(konto);
+    buchung.setName("JVerein");
+    buchung.setZweck("Gegenbuchung");
+    buchung.setIban("");
+    buchung.setVerzicht(false);
+    buchung.setArt("Lastschrift");
+    buchung.setKommentar("Abrechnungslauf " + abrl.getNr() + " vom "
+        + Datum.formatDate(abrl.getDatum()));
+    buchung.setBezeichnungSachzuwendung("");
+    buchung.setHerkunftSpende(HerkunftSpende.KEINEANGABEN);
+    buchung.setUnterlagenWertermittlung(false);
+    buchung.setGeprueft(false);
+    buchung.store();
+  }
+
+  private Sollbuchung erstelleSollbuchung(Mitglied mitglied, Mitglied zahler,
+      int zahlungsweg, List<SollbuchungPosition> positionen,
+      AbrechnungSEPAParam param, Abrechnungslauf abrl)
+      throws RemoteException, ApplicationException
+  {
+    Sollbuchung sollb = (Sollbuchung) Einstellungen.getDBService()
+        .createObject(Sollbuchung.class, null);
+
+    sollb.setAbrechnungslauf(abrl);
+    sollb.setZahlungsweg(zahlungsweg);
+    sollb.setZahlerId(Long.parseLong(zahler.getID()));
+    sollb.setDatum(param.faelligkeit);
+    sollb.setMitglied(mitglied);
+
+    sollb.setZweck1(" ");
+    sollb.setBetrag(BigDecimal.ZERO);
+    sollb.store();
+
+    BigDecimal summe = BigDecimal.ZERO;
+
+    for (SollbuchungPosition sp : positionen)
+    {
+      summe = summe.add(sp.getBetrag());
+      sp.setSollbuchung(sollb.getID());
+      sp.store();
+    }
+
+    sollb.setBetrag(summe);
+
+    String zweck = positionen.get(0).getZweck();
+    sollb.setZweck1(zweck);
+
+    sollb.updateForced();
+
+    return sollb;
   }
 }
