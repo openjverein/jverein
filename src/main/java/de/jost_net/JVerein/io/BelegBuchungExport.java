@@ -196,7 +196,7 @@ public class BelegBuchungExport implements Exporter
         params.getColorHeader(), params.getFontHeader());
     if (steuerInBuchung)
     {
-      reporter.addHeaderColumn("Steuersatz", Element.ALIGN_LEFT, 12,
+      reporter.addHeaderColumn("Steuer", Element.ALIGN_LEFT, 12,
           params.getColorHeader(), params.getFontHeader());
     }
     reporter.addHeaderColumn("Konto", Element.ALIGN_LEFT, 15,
@@ -232,15 +232,13 @@ public class BelegBuchungExport implements Exporter
 
       if (steuerInBuchung)
       {
-        String steuersatz = "";
+        String steuer = "";
         if (buchung.getSteuer() != null)
         {
-          steuersatz = Einstellungen.BIGDECIMALFORMAT
-              .format(buchung.getSteuer().getSatz()) + " %";
+          steuer = buchung.getSteuer().getName();
         }
 
-        reporter.addColumn(steuersatz, Element.ALIGN_RIGHT,
-            params.getFontNormal());
+        reporter.addColumn(steuer, Element.ALIGN_RIGHT, params.getFontNormal());
       }
 
       reporter.addColumn(buchung.getKonto().getNummer(), Element.ALIGN_LEFT,
