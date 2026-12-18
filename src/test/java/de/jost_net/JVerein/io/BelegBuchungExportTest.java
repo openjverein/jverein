@@ -74,8 +74,7 @@ class BelegBuchungExportTest
     einstellungen = Mockito.mockStatic(Einstellungen.class);
     application = Mockito.mockStatic(Application.class);
 
-    einstellungen
-        .when(() -> Einstellungen.getEinstellung(Property.NAME))
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.NAME))
         .thenReturn("Testverein");
     einstellungen
         .when(() -> Einstellungen
@@ -88,9 +87,8 @@ class BelegBuchungExportTest
     einstellungen
         .when(() -> Einstellungen.getEinstellung(Property.STEUERINBUCHUNG))
         .thenAnswer(invocation -> steuerInBuchung.get());
-    einstellungen
-        .when(() -> Einstellungen
-            .getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG))
+    einstellungen.when(
+        () -> Einstellungen.getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG))
         .thenAnswer(invocation -> klasseInBuchung.get());
 
     PluginLoader pluginLoader = mock(PluginLoader.class);
@@ -120,21 +118,20 @@ class BelegBuchungExportTest
         klasseInBuchung.set(klasseAktiv);
 
         Buchung buchung = createBuchung();
-        Path pdfFile = tempDir.resolve(
-            "export-" + steuerAktiv + "-" + klasseAktiv + ".pdf");
+        Path pdfFile = tempDir
+            .resolve("export-" + steuerAktiv + "-" + klasseAktiv + ".pdf");
 
         new BelegBuchungExport().doExport(new Object[] { buchung }, null,
             pdfFile.toFile(), createLayout(), mock(ProgressMonitor.class));
 
         String text = extractText(pdfFile);
-        String steuersatz = Einstellungen.BIGDECIMALFORMAT
-            .format(new BigDecimal("73.41")) + " %";
-        String normalizedText = text.replaceAll("-\\s+", "")
-            .replaceAll("\\s+", "");
+        String steuer = "Ust. 19%";
+        String normalizedText = text.replaceAll("-\\s+", "").replaceAll("\\s+",
+            "");
 
-        assertEquals(steuerAktiv, normalizedText.contains("Steuersatz"));
+        assertEquals(steuerAktiv, normalizedText.contains("Steuer"));
         assertEquals(steuerAktiv,
-            normalizedText.contains(steuersatz.replaceAll("\\s+", "")), text);
+            normalizedText.contains(steuer.replaceAll("\\s+", "")), text);
         assertEquals(klasseAktiv, normalizedText.contains("Buchungsklasse"));
         assertEquals(klasseAktiv, normalizedText.contains("Testklasse"));
 
@@ -210,7 +207,6 @@ class BelegBuchungExportTest
     }
   }
 
-  @SuppressWarnings("unchecked")
   private Buchung createBuchung() throws Exception
   {
     Path belegDatei = tempDir.resolve("beleg.txt");
@@ -233,7 +229,7 @@ class BelegBuchungExportTest
     doReturn("Testbuchungsart").when(buchungsart).getBezeichnung();
 
     Steuer steuer = mock(Steuer.class);
-    doReturn(new BigDecimal("73.41")).when(steuer).getSatz();
+    doReturn("Ust. 19%").when(steuer).getName();
 
     Buchungsklasse buchungsklasse = mock(Buchungsklasse.class);
     doReturn("Testklasse").when(buchungsklasse).getBezeichnung();
