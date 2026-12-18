@@ -936,7 +936,7 @@ public class BuchungDetailControl extends VorZurueckControl implements Savable
       {
         BuchungReportExportDialog d = new BuchungReportExportDialog(
             BuchungReportExportDialog.POSITION_CENTER,
-            new Buchung[] { getBuchung() }, null);
+            new Buchung[] { getBuchung() });
         d.open();
         if (getBuchungPart().getBelegPart() != null)
         {

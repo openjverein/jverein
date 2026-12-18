@@ -108,7 +108,7 @@ public class MitgliedMenu extends ContextMenu
     if ((Boolean) Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
     {
       addItem(new CheckedContextMenuItem("Beleg zuordnen",
-          new BelegZuordnenAction(null, control), "emblem-documents.png"));
+          new BelegZuordnenAction(null), "emblem-documents.png"));
     }
     if (detailaction instanceof NichtMitgliedDetailAction)
     {

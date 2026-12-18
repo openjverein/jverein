@@ -68,14 +68,11 @@ public class BuchungReportExportDialogControl
 
   private BuchungReportExportDialog dialog;
 
-  private BuchungsControl control;
-
   public BuchungReportExportDialogControl(BuchungReportExportDialog dialog,
-      Buchung[] buchungen, BuchungsControl control)
+      Buchung[] buchungen)
   {
     this.buchungen = new ArrayList<Buchung>(Arrays.asList(buchungen));
     this.dialog = dialog;
-    this.control = control;
     settings = new Settings(this.getClass());
     settings.setStoreWhenRead(true);
   }
@@ -221,10 +218,6 @@ public class BuchungReportExportDialogControl
         new BuchungReportBeleg(formular, buchungen.get(0), date, beleggruppe)
             .store();
         GUI.getStatusBar().setSuccessText("Buchungsdokument generiert.");
-        if (control != null)
-        {
-          control.refreshBuchungsList();
-        }
       }
       catch (ApplicationException e)
       {
@@ -289,19 +282,6 @@ public class BuchungReportExportDialogControl
           monitor.setStatus(ProgressMonitor.STATUS_DONE);
           monitor.setPercentComplete(100);
           monitor.setStatusText("Dokumentgenerierung abgeschlossen");
-          GUI.getDisplay().syncExec(() -> {
-            try
-            {
-              if (control != null)
-              {
-                control.refreshBuchungsList();
-              }
-            }
-            catch (ApplicationException e)
-            {
-              Logger.error("Fehler beim neuladen der Liste.", e);
-            }
-          });
         }
 
         @Override

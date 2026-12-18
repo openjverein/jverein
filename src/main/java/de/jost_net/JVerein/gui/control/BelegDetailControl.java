@@ -489,7 +489,7 @@ public class BelegDetailControl extends VorZurueckControl implements Savable
         new BuchungsartFormatter());
     kontenList.setMulti(true);
 
-    kontenList.setContextMenu(new KontoMenu(null, null));
+    kontenList.setContextMenu(new KontoMenu(null));
     return kontenList;
   }
 

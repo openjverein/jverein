@@ -146,7 +146,7 @@ public class KontoControl extends FilterControl
               new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT)),
           false);
     }
-    kontenList.setContextMenu(new KontoMenu(this, kontenList));
+    kontenList.setContextMenu(new KontoMenu(kontenList));
     kontenList.setMulti(true);
     kontenList.setAction(new EditAction(KontoDetailView.class, kontenList));
     VorZurueckControl.setObjektListe(null, null);

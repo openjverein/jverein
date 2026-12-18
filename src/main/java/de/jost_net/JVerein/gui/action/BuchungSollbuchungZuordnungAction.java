@@ -23,7 +23,6 @@ import java.util.Arrays;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
-import de.jost_net.JVerein.gui.control.BuchungsControl;
 import de.jost_net.JVerein.gui.dialogs.SollbuchungAuswahlDialog;
 import de.jost_net.JVerein.gui.dialogs.YesNoCancelDialog;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
@@ -45,13 +44,6 @@ import de.willuhn.util.ApplicationException;
  */
 public class BuchungSollbuchungZuordnungAction implements Action
 {
-  private BuchungsControl control;
-
-  public BuchungSollbuchungZuordnungAction(BuchungsControl control)
-  {
-    this.control = control;
-  }
-
   @Override
   public void handleAction(Object context) throws ApplicationException
   {
@@ -130,7 +122,6 @@ public class BuchungSollbuchungZuordnungAction implements Action
         {
           GUI.getStatusBar().setSuccessText("Sollbuchung zugeordnet");
         }
-        control.refreshBuchungsList();
       }
       DBTransaction.commit();
     }
