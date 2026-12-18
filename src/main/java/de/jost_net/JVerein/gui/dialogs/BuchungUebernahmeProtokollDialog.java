@@ -20,7 +20,11 @@ package de.jost_net.JVerein.gui.dialogs;
 
 import java.util.ArrayList;
 
+import org.eclipse.swt.events.DisposeEvent;
+import org.eclipse.swt.events.DisposeListener;
+import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Shell;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.formatter.BuchungsartFormatter;
@@ -37,12 +41,23 @@ import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.input.LabelInput;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.LabelGroup;
+import de.willuhn.jameica.system.Settings;
 
 /**
  * Ein Dialog, ueber den man ein Konto auswaehlen kann.
  */
 public class BuchungUebernahmeProtokollDialog extends AbstractDialog<Buchung>
 {
+  private static final String WINDOW_WIDTH = "window.width";
+
+  private static final String WINDOW_HEIGHT = "window.height";
+
+  private static final int DEFAULT_WINDOW_WIDTH = 650;
+
+  private static final int DEFAULT_WINDOW_HEIGHT = 400;
+
+  private final Settings settings = new Settings(BuchungUebernahmeProtokollDialog.class);
+
   private ArrayList<Buchung> buchungen;
 
   private Buchung fehlerbuchung;
@@ -53,7 +68,8 @@ public class BuchungUebernahmeProtokollDialog extends AbstractDialog<Buchung>
       Buchung fehlerbuchung, Exception exeption)
   {
     super(AbstractDialog.POSITION_CENTER);
-    super.setSize(650, 400);
+    super.setSize(getSettingPositiveNumber(settings, WINDOW_WIDTH, DEFAULT_WINDOW_WIDTH),
+        getSettingPositiveNumber(settings, WINDOW_HEIGHT, DEFAULT_WINDOW_HEIGHT));
     this.setTitle("Buchungsübernahme Hibiscus->JVerein");
     this.buchungen = buchungen;
     this.fehlerbuchung = fehlerbuchung;
@@ -63,6 +79,20 @@ public class BuchungUebernahmeProtokollDialog extends AbstractDialog<Buchung>
   @Override
   protected void paint(Composite parent) throws Exception
   {
+    getShell().addDisposeListener(new DisposeListener()
+    {
+      @Override
+      public void widgetDisposed(DisposeEvent event)
+      {
+        Point size = ((Shell) event.widget).getSize();
+        if (size.x > 0 && size.y > 0)
+        {
+          settings.setAttribute(WINDOW_WIDTH, size.x);
+          settings.setAttribute(WINDOW_HEIGHT, size.y);
+        }
+      }
+    });
+
     // LabelGroup group = new LabelGroup(parent, "Übernommene Buchungen");
 
     final JVereinTablePart bu = new JVereinTablePart(buchungen, null);
@@ -119,6 +149,19 @@ public class BuchungUebernahmeProtokollDialog extends AbstractDialog<Buchung>
       }
     }, null, true, "ok.png");
     b.paint(parent);
+  }
+
+  static int getSettingPositiveNumber(Settings settings, String key, int defaultNumber)
+  {
+    try
+    {
+      int size = settings.getInt(key, defaultNumber);
+      return size > 0 ? size : defaultNumber;
+    }
+    catch (NumberFormatException e)
+    {
+      return defaultNumber;
+    }
   }
 
   @Override
