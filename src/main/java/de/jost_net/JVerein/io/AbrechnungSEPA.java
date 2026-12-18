@@ -76,6 +76,7 @@ import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
 import de.jost_net.JVerein.util.SplitbuchungUtil;
 import de.jost_net.JVerein.util.StringTool;
+import de.jost_net.JVerein.util.ZusatzbetragUtil;
 import de.jost_net.OBanToo.SEPA.BIC;
 import de.jost_net.OBanToo.SEPA.IBAN;
 import de.jost_net.OBanToo.SEPA.SEPAException;
@@ -84,7 +85,6 @@ import de.jost_net.OBanToo.SEPA.Basislastschrift.Basislastschrift2Pdf;
 import de.jost_net.OBanToo.SEPA.Basislastschrift.MandatSequence;
 import de.jost_net.OBanToo.SEPA.Basislastschrift.Zahler;
 import de.jost_net.OBanToo.StringLatin.Zeichen;
-import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.hbci.HBCIProperties;
 import de.willuhn.jameica.hbci.messaging.ImportMessage;
@@ -519,7 +519,7 @@ public class AbrechnungSEPA extends SEPASupport
         }
         new BIC(zahler.getBic()); // Prüfung des BIC
         zahler.setMandatid(mZahler.getMandatID());
-        zahler.setMandatdatum(getMandatDatum(mZahler));
+        zahler.setMandatdatum(ZusatzbetragUtil.getMandatDatum(mZahler));
         zahler.setMandatsequence(MandatSequence.RCUR);
       }
       zahler.setFaelligkeit(param.faelligkeit);
@@ -575,7 +575,7 @@ public class AbrechnungSEPA extends SEPASupport
     List<Zusatzbetrag> zusatzbetraege = param.zusatzbetraegeList;
     if (zusatzbetraege == null)
     {
-      zusatzbetraege = getAbrechnenZusatzbetragList(param);
+      zusatzbetraege = ZusatzbetragUtil.getAbrechnenList(param.stichtag);
     }
     for (Zusatzbetrag z : zusatzbetraege)
     {
@@ -583,28 +583,12 @@ public class AbrechnungSEPA extends SEPASupport
       {
         throw new ApplicationException("Abrechnung abgebrochen");
       }
-      if (param.stichtag == null || z.isAktiv(param.stichtag))
+      if (param.stichtag == null
+          || ZusatzbetragUtil.wirdAbgerechnet(z, param.stichtag))
       {
         Mitglied m = z.getMitglied();
-        Mitglied mZahler;
-        if (z.getMitgliedzahltSelbst())
-        {
-          mZahler = m;
-        }
-        else
-        {
-          mZahler = m.getZahler();
-        }
-        Integer zahlungsweg;
-        if (z.getZahlungsweg() != null
-            && z.getZahlungsweg().getKey() != Zahlungsweg.STANDARD)
-        {
-          zahlungsweg = z.getZahlungsweg().getKey();
-        }
-        else
-        {
-          zahlungsweg = mZahler.getZahlungsweg();
-        }
+        Mitglied mZahler = ZusatzbetragUtil.getZahler(z);
+        Integer zahlungsweg = ZusatzbetragUtil.getZahlungsweg(z, mZahler);
 
         if (zahlungsweg == Zahlungsweg.BASISLASTSCHRIFT)
         {
@@ -628,12 +612,11 @@ public class AbrechnungSEPA extends SEPASupport
           zahler.setBetrag(z.getBetrag());
           if (zahlungsweg == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            new BIC(mZahler.getBic());
-            new IBAN(mZahler.getIban());
+            ZusatzbetragUtil.checkBankverbindung(mZahler);
             zahler.setBic(mZahler.getBic());
             zahler.setIban(mZahler.getIban());
             zahler.setMandatid(mZahler.getMandatID());
-            zahler.setMandatdatum(getMandatDatum(mZahler));
+            zahler.setMandatdatum(ZusatzbetragUtil.getMandatDatum(mZahler));
             zahler.setMandatsequence(MandatSequence.RCUR);
           }
           zahler.setFaelligkeit(param.faelligkeit);
@@ -1107,41 +1090,15 @@ public class AbrechnungSEPA extends SEPASupport
     return zweck;
   }
 
-  /**
-   * Liefert das Mandatsdatum des Zahlers einer Lastschrift.
-   * 
-   * @throws ApplicationException
-   *           wenn beim Zahler kein Mandatsdatum eingetragen ist. Ohne dieses
-   *           Datum kann keine Lastschrift erzeugt werden.
-   */
-  private Date getMandatDatum(Mitglied zahler)
-      throws RemoteException, ApplicationException
-  {
-    Date mandatdatum = zahler.getMandatDatum();
-    if (mandatdatum == null)
-    {
-      throw new ApplicationException(
-          "Für die Lastschrift fehlt das Mandat-Datum des Zahlers "
-              + Adressaufbereitung.getNameVorname(zahler) + ".");
-    }
-    return mandatdatum;
-  }
-
   private void checkSEPA(AbrechnungSEPAParam param, Mitglied m,
       ProgressMonitor monitor) throws RemoteException, ApplicationException
   {
-    // Wenn nicht Basislastschrift, dann kein Check nötig
-    if (m.getZahlungsweg() == null
-        || m.getZahlungsweg() != Zahlungsweg.BASISLASTSCHRIFT)
-    {
-      return;
-    }
     // Check SEPA wenn nicht deaktiviert
     if (!param.sepacheckdisable)
     {
       try
       {
-        m.checkSEPA();
+        ZusatzbetragUtil.checkMandat(m);
       }
       catch (ApplicationException ae)
       {
@@ -1235,21 +1192,6 @@ public class AbrechnungSEPA extends SEPASupport
 
     list.setOrder("ORDER BY zahlungsweg, name, vorname");
     return list;
-  }
-
-  @SuppressWarnings("unchecked")
-  public static List<Zusatzbetrag> getAbrechnenZusatzbetragList(
-      AbrechnungSEPAParam param) throws RemoteException
-  {
-    DBIterator<Zusatzbetrag> list = Einstellungen.getDBService()
-        .createList(Zusatzbetrag.class);
-    // etwas vorfiltern um die Ergebnise zu reduzieren
-    list.addFilter("(intervall != 0 or ausfuehrung is null)");
-    if (param.stichtag != null)
-    {
-      list.addFilter("(endedatum is null or endedatum >= ?)", param.stichtag);
-    }
-    return PseudoIterator.asList(list);
   }
 
   public static BigDecimal getBetrag(Mitglied m, boolean primaer,

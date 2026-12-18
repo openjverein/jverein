@@ -285,6 +285,14 @@ public class Einstellungen
         Boolean.class, "0"),
     ZAHLERBEILASTSCHRIFT("zahlerbeilastschrift", Boolean.class, "1"),
 
+    // Fälligkeitsliste
+    FAELLIGKEITSLISTE("faelligkeitsliste", Boolean.class, "0"),
+    FAELLIGKEITSLISTE_PUFFER("faelligkeitsliste_puffer", Integer.class, "3"),
+    FAELLIGKEITSLISTE_KOMPAKTEABBUCHUNG("faelligkeitsliste_kompakteabbuchung",
+        Boolean.class, "0"),
+    FAELLIGKEITSLISTE_SOLLBUCHUNGENZUSAMMENFASSEN(
+        "faelligkeitsliste_sollbuchungenzusammenfassen", Boolean.class, "0"),
+
     // Belege
     BELEG_ZAEHLER_BUCHUNG("beleg_zaehler", Integer.class, "1"),
     BELEGNUMMER_BUCHUNG("belegnummer", String.class, "B-$beleg_zaehler"),
