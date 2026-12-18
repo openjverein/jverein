@@ -256,15 +256,7 @@ public class BuchungsControl extends FilterControl
       List<Buchung> buchungen = query.get();
 
       buchungsList.updateSaldo((Konto) getFilterValue(Filter.KONTO));
-      buchungsList.removeAll();
-
-      for (Buchung bu : buchungen)
-      {
-        buchungsList.addItem(bu);
-      }
-      // Summenzeile neu laden
-      buchungsList.featureEvent(
-          de.willuhn.jameica.gui.parts.table.Feature.Event.REFRESH, null);
+      buchungsList.replaceItems(buchungen);
       buchungsList.sort();
       informKontoChangeListener();
     }
