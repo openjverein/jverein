@@ -20,6 +20,7 @@ import java.io.File;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.eclipse.swt.SWT;
@@ -209,27 +210,34 @@ public class ExportDialog extends AbstractDialog<Object>
         }
       }
 
-      // filterAusgabeMap wird für die Ausgabe der Filter Parameter gebraucht
-      if (filterAusgabeMap == null & (exporter.getExportDialogOptions()
-          & AbstractPartExportDialog.OPTION_FILTER_PARAMS) != 0)
-      {
-        throw new RuntimeException(
-            "Anzeige der Filterparameter ohne Filter nicht möglich!");
-      }
-
       ExportLayoutParam params;
 
       ExportOptionen bereich = getOptionen();
 
       if (pdfFormat)
       {
+        int exportDialogOptions = exporter.getExportDialogOptions();
+        // Wenn kein filterMap angegeben ist, können auch die Filter nicht
+        // ausgegeben werden
+        if (filterMap == null)
+        {
+          exportDialogOptions = exportDialogOptions
+              & ~AbstractPartExportDialog.OPTION_FILTER_PARAMS;
+
+          // Leere FilterMap, damit im Dateinamen nicht der Filtername steht.
+          filterMap = new HashMap<>();
+          for (Filter filter : Filter.values())
+          {
+            filterMap.put(filter, "");
+          }
+        }
         // Layout Parameter abfragen
         ExporterExportDialog d = new ExporterExportDialog(
             exporter.hasColortable2(), prefix, ExportArt.PDF,
             exporter.getTitle(filterMap, objects, bereich),
             exporter.getSubtitle(filterMap, objects, bereich),
             exporter.getDateiname(filterMap, objects, bereich),
-            exporter.getExportDialogOptions());
+            exportDialogOptions);
         if (!d.open())
         {
           throw new OperationCanceledException();
@@ -378,6 +386,11 @@ public class ExportDialog extends AbstractDialog<Object>
         && mitgliedControl.getMitgliedAuswahl() != MitgliedAuswahl.MITGLIEDER)
     {
       return ExportOptionen.IS_NICHTMITGLIEDER;
+    }
+
+    if (control == null)
+    {
+      return ExportOptionen.IS_SELECTION;
     }
     return null;
   }
