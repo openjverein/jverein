@@ -18,8 +18,13 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Wirtschaftsplan;
@@ -138,13 +143,7 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   @Override
   public Date getStartDatum() throws RemoteException
   {
-    Date d = (Date) getAttribute(STARTDATUM);
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-
-    return d;
+    return (Date) getAttribute(STARTDATUM);
   }
 
   @Override
@@ -162,12 +161,7 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   @Override
   public Date getEndeDatum() throws RemoteException
   {
-    Date d = (Date) getAttribute(ENDEDATUM);
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute(ENDEDATUM);
   }
 
   @Override
@@ -226,4 +220,48 @@ public class ProjektImpl extends AbstractJVereinDBObject implements Projekt
   {
     return "Projekte";
   }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.BEZEICHNUNG, Filter.DATUM_ENDE_VON,
+        Filter.DATUM_ENDE_BIS, Filter.DATUM_START_VON, Filter.DATUM_START_BIS);
+  }
+
+  @Override
+  public List<Projekt> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Projekt> projekte = getList();
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case BEZEICHNUNG:
+          projekte.addFilter("(lower(bezeichnung) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case DATUM_START_VON:
+          projekte.addFilter("startdatum >= ?", value);
+          break;
+        case DATUM_START_BIS:
+          projekte.addFilter("startdatum <= ?", value);
+          break;
+        case DATUM_ENDE_VON:
+          projekte.addFilter("endedatum >= ?", value);
+          break;
+        case DATUM_ENDE_BIS:
+          projekte.addFilter("endedatum <= ?", value);
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    projekte.setOrder("ORDER BY bezeichnung");
+    return toList(projekte);
+  }
+
 }

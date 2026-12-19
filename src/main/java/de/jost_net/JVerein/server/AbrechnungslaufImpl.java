@@ -18,14 +18,21 @@ package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
-import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
+import de.jost_net.JVerein.util.Datum;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -142,12 +149,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getDatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("datum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("datum");
   }
 
   @Override
@@ -172,12 +174,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getFaelligkeit() throws RemoteException
   {
-    Date d = (Date) getAttribute("faelligkeit");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("faelligkeit");
   }
 
   @Override
@@ -190,12 +187,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getStichtag() throws RemoteException
   {
-    Date d = (Date) getAttribute("stichtag");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("stichtag");
   }
 
   @Override
@@ -207,12 +199,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getEintrittsdatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("eingabedatum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("eingabedatum");
   }
 
   @Override
@@ -224,12 +211,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   @Override
   public Date getAustrittsdatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("austrittsdatum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("austrittsdatum");
   }
 
   @Override
@@ -300,7 +282,7 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
       prefix = "\uD83D\uDD12 ";
     }
     return prefix + getID() + " " + "vom" + " "
-        + new JVDateFormatTTMMJJJJ().format(getDatum()) + " ("
+        + Datum.formatDate(getDatum()) + " ("
         + getZahlungsgrund() + ")";
   }
 
@@ -339,6 +321,20 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
   }
 
   @Override
+  public Long getHibiscusAuftragId() throws RemoteException
+  {
+    Number id = (Number) getAttribute("hibiscusauftrag");
+    return id == null ? null : Long.valueOf(id.longValue());
+  }
+
+  @Override
+  public void setHibiscusAuftragId(Long hibiscusAuftragId)
+      throws RemoteException
+  {
+    setAttribute("hibiscusauftrag", hibiscusAuftragId);
+  }
+
+  @Override
   public Object getAttributeDefault(String fieldName)
   {
     switch (fieldName)
@@ -371,6 +367,47 @@ public class AbrechnungslaufImpl extends AbstractJVereinDBObject
     it.addFilter("bis >= ?", new Object[] { getFaelligkeit() });
     it.setLimit(1);
     return it.hasNext();
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.DATUM_VON, Filter.DATUM_BIS,
+        Filter.ABRECHNUNGSLAUF_MODUS, Filter.ENTHALTENER_TEXT);
+  }
+
+  @Override
+  public List<Abrechnungslauf> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Abrechnungslauf> abrechnungslaeufe = getList();
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case DATUM_VON:
+          abrechnungslaeufe.addFilter("datum >= ?", value);
+          break;
+        case DATUM_BIS:
+          abrechnungslaeufe.addFilter("datum <= ?", value);
+          break;
+        case ABRECHNUNGSLAUF_MODUS:
+          abrechnungslaeufe.addFilter("modus = ?",
+              ((Abrechnungsmodi) value).getKey());
+          break;
+        case ENTHALTENER_TEXT:
+          abrechnungslaeufe.addFilter("(lower(zahlungsgrund) like ?)",
+              "%" + ((String) value).toLowerCase() + "%");
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    abrechnungslaeufe.setOrder("ORDER BY datum DESC");
+    return toList(abrechnungslaeufe);
   }
 
 }

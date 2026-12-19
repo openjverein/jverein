@@ -22,7 +22,6 @@ import java.time.ZoneId;
 import java.util.Calendar;
 import java.util.Date;
 
-import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.Altermodel;
 
 public class Datum
@@ -152,25 +151,6 @@ public class Datum
   }
 
   /**
-   * Gibt das heutige Datum zurück. (Ohne Zeitanteil)
-   */
-  public final static Date getHeute()
-  {
-    return getDatumOhneZeit(new Date());
-  }
-
-  public final static Date getDatumOhneZeit(Date datum)
-  {
-    Calendar cal = Calendar.getInstance();
-    cal.setTime(datum);
-    cal.set(Calendar.HOUR, 0);
-    cal.set(Calendar.MINUTE, 0);
-    cal.set(Calendar.SECOND, 0);
-    cal.set(Calendar.MILLISECOND, 0);
-    return cal.getTime();
-  }
-
-  /**
    * Gibt einen Leerstring aus, falls der Text null ist.
    * 
    * @return der Text oder Leerstring - niemals null.
@@ -222,8 +202,6 @@ public class Datum
   public final static Integer getAlter(Date geburtstag, Date referenzDatum)
   {
     if (null == geburtstag)
-      return null;
-    if (Einstellungen.NODATE == geburtstag)
       return null;
     Calendar heute = Calendar.getInstance();
     heute.setTime(referenzDatum);

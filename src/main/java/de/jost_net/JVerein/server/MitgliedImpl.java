@@ -25,16 +25,19 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.mail.internet.AddressException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.Queries.MitgliedQuery;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.ArtBeitragsart;
 import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.BelegArt;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.Datentyp;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
 import de.jost_net.JVerein.keys.Staat;
@@ -185,7 +188,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
       }
       if (getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)
           && getPersonenart().equalsIgnoreCase("n")
-          && getGeburtsdatum().getTime() == Einstellungen.NODATE.getTime()
+          && getGeburtsdatum() == null
           && (Boolean) Einstellungen
               .getEinstellung(Property.GEBURTSDATUMPFLICHT))
       {
@@ -193,7 +196,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
       }
       if (!getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)
           && getPersonenart().equalsIgnoreCase("n")
-          && getGeburtsdatum().getTime() == Einstellungen.NODATE.getTime()
+          && getGeburtsdatum() == null
           && (Boolean) Einstellungen
               .getEinstellung(Property.NICHTMITGLIEDGEBURTSDATUMPFLICHT))
       {
@@ -243,7 +246,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
       }
 
       if (getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)
-          && getEintritt().getTime() == Einstellungen.NODATE.getTime()
+          && getEintritt() == null
           && (Boolean) Einstellungen
               .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
       {
@@ -268,7 +271,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
         {
           throw new ApplicationException("Mandats-ID hat mehr als 35 Stellen.");
         }
-        if (getMandatDatum() == Einstellungen.NODATE)
+        if (getMandatDatum() == null)
         {
           throw new ApplicationException("Bitte Datum des Mandat eingeben!");
         }
@@ -406,8 +409,9 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
               "Der ausgewählte Vollzahler ist ausgetreten zu " + z.getAustritt()
                   + ". Bitte anderen Vollzahler wählen!");
         }
-        if (z != null && ((Mitglied) z).getEintritt().after(new Date())
-            && ((Mitglied) z).getEintritt().after(getEintritt()))
+        Date zEintritt = z == null ? null : ((Mitglied) z).getEintritt();
+        if (zEintritt != null && zEintritt.after(new Date())
+            && (getEintritt() == null || zEintritt.after(getEintritt())))
         {
           throw new ApplicationException(
               "Der ausgewählte Vollzahler tritt erst ein zu " + z.getEintritt()
@@ -836,12 +840,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
   @Override
   public Date getMandatDatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("mandatdatum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("mandatdatum");
   }
 
   @Override
@@ -905,7 +904,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
       @Override
       public Object extract(ResultSet rs) throws SQLException
       {
-        Date letzteLastschrift = Einstellungen.NODATE;
+        Date letzteLastschrift = null;
         while (rs.next())
         {
           letzteLastschrift = rs.getDate(1);
@@ -986,12 +985,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
   @Override
   public Date getGeburtsdatum() throws RemoteException
   {
-    Date d = (Date) getAttribute("geburtsdatum");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("geburtsdatum");
   }
 
   @Override
@@ -1079,12 +1073,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
   @Override
   public Date getEintritt() throws RemoteException
   {
-    Date d = (Date) getAttribute("eintritt");
-    if (d == null)
-    {
-      return Einstellungen.NODATE;
-    }
-    return d;
+    return (Date) getAttribute("eintritt");
   }
 
   @Override
@@ -1333,7 +1322,8 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
   @Override
   public boolean isAngemeldet(Date stichtag) throws RemoteException
   {
-    return getEintritt() != null && !stichtag.before(getEintritt())
+    // Ohne Eintrittsdatum gilt das Mitglied als von Anfang an angemeldet
+    return (getEintritt() == null || !stichtag.before(getEintritt()))
         && (getAustritt() == null || getAustritt().after(stichtag));
   }
 
@@ -1596,7 +1586,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
           Adressaufbereitung.getNameVorname(this) + FEHLER_ZAHLUNGSWEG);
     }
     // Ohne Mandat keine Lastschrift
-    if (getMandatDatum() == Einstellungen.NODATE)
+    if (getMandatDatum() == null)
     {
       throw new ApplicationException(
           Adressaufbereitung.getNameVorname(this) + FEHLER_MANDAT);
@@ -1686,6 +1676,20 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
     {
       return "Nicht-Mitglieder";
     }
+  }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return MitgliedQuery.getSupportedFilters();
+  }
+
+  @Override
+  public List<Mitglied> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    return new MitgliedQuery(filter)
+        .get(MitgliedQuery.MitgliedAuswahl.ALLE, null);
   }
 
   @Override

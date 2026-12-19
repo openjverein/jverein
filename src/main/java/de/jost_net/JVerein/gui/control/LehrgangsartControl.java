@@ -30,7 +30,6 @@ import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
-import de.willuhn.util.ApplicationException;
 
 public class LehrgangsartControl extends FilterControl
 {
@@ -67,12 +66,6 @@ public class LehrgangsartControl extends FilterControl
         new EditAction(LehrgangsartDetailView.class, lehrgangsartList));
     VorZurueckControl.setObjektListe(null, null);
     return lehrgangsartList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

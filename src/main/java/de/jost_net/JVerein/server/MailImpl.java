@@ -19,13 +19,20 @@ package de.jost_net.JVerein.server;
 import java.rmi.RemoteException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.rmi.Jahresabschluss;
 import de.jost_net.JVerein.rmi.Mail;
 import de.jost_net.JVerein.rmi.MailAnhang;
 import de.jost_net.JVerein.rmi.MailEmpfaenger;
+import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -166,6 +173,7 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     return getEmpfaenger(false);
   }
 
+  @SuppressWarnings("unchecked")
   @Override
   public List<MailEmpfaenger> getEmpfaenger(boolean reload)
       throws RemoteException
@@ -181,17 +189,8 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     }
     DBIterator<MailEmpfaenger> it = Einstellungen.getDBService()
         .createList(MailEmpfaenger.class);
-    it.join("mitglied");
-    it.addFilter("mitglied = mitglied.id");
     it.addFilter("mail = ?", getID());
-    it.setOrder("order by mitglied.name, mitglied.vorname");
-    empfaenger = new ArrayList<>();
-    while (it.hasNext())
-    {
-      MailEmpfaenger me = it.next();
-      empfaenger.add(me);
-    }
-    return empfaenger;
+    return PseudoIterator.asList(it);
   }
 
   @Override
@@ -319,4 +318,66 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
   {
     return "Mails";
   }
+
+  @Override
+  public Set<Filter> getSupportedFilters()
+  {
+    return Set.of(Filter.MAIL_EMPFAENGER, Filter.BETREFF,
+        Filter.DATUM_BEARBEITUNG_BIS, Filter.DATUM_BEARBEITUNG_VON,
+        Filter.DATUM_VERSAND_VON, Filter.DATUM_VERSAND_BIS);
+  }
+
+  @Override
+  public List<Mail> getList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    @SuppressWarnings("unchecked")
+    DBIterator<Mail> mails = getList();
+
+    for (Entry<Filter, Object> entry : filter.entrySet())
+    {
+      Object value = entry.getValue();
+      switch (entry.getKey())
+      {
+        case MAIL_EMPFAENGER:
+          mails.join("mailempfaenger");
+          mails.addFilter("mailempfaenger.mail = mail.id");
+          mails.join("mitglied");
+          mails.addFilter("mitglied.id = mailempfaenger.mitglied");
+          mails.addFilter("(lower(name) like ? or lower(vorname) like ?) ",
+              "%" + value.toString().toLowerCase() + "%",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case BETREFF:
+          mails.addFilter("(lower(betreff) like ?)",
+              "%" + value.toString().toLowerCase() + "%");
+          break;
+        case DATUM_BEARBEITUNG_VON:
+          mails.addFilter("bearbeitung >= ?", value);
+          break;
+        case DATUM_BEARBEITUNG_BIS:
+          Calendar cal = Calendar.getInstance();
+          cal.setTime((Date) value);
+          cal.add(Calendar.DAY_OF_MONTH, 1);
+          mails.addFilter("bearbeitung <= ?",
+              new java.sql.Date(cal.getTimeInMillis()));
+          break;
+        case DATUM_VERSAND_VON:
+          mails.addFilter("mail.versand >= ?", value);
+          break;
+        case DATUM_VERSAND_BIS:
+          Calendar calendar = Calendar.getInstance();
+          calendar.setTime((Date) value);
+          calendar.add(Calendar.DAY_OF_MONTH, 1);
+          mails.addFilter("mail.versand <= ?", calendar.getTime());
+          break;
+        default:
+          throw new ApplicationException(
+              "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
+      }
+    }
+    mails.setOrder("ORDER BY betreff");
+    return toList(mails);
+  }
+
 }
