@@ -60,7 +60,10 @@ public abstract class AbstractH2Test
     System.setProperty(TestJVereinDBService.class.getName() + ".uppercase",
         "true");
 
-    settings = Mockito.mockConstruction(Settings.class);
+    settings = Mockito.mockConstruction(Settings.class, (mock, context) -> {
+      Mockito.when(mock.getString(Mockito.anyString(), Mockito.anyString()))
+          .thenAnswer(invocation -> invocation.getArgument(1));
+    });
 
     File pluginXml = new File("plugin.xml").getAbsoluteFile();
 

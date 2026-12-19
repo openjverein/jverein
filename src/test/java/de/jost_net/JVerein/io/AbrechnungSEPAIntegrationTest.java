@@ -2,19 +2,18 @@ package de.jost_net.JVerein.io;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
@@ -22,6 +21,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.itextpdf.text.Document;
 import com.itextpdf.text.Paragraph;
@@ -45,6 +46,7 @@ import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
 import de.jost_net.JVerein.rmi.Konto;
+import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Formular;
@@ -59,7 +61,6 @@ import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.plugin.Plugin;
 import de.willuhn.jameica.plugin.PluginResources;
 import de.willuhn.jameica.system.Application;
-import de.willuhn.jameica.system.Settings;
 import de.willuhn.util.ProgressMonitor;
 
 class AbrechnungSEPAIntegrationTest extends AbstractH2Test
@@ -78,8 +79,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     Einstellungen.setEinstellung(Property.OPTIERT, false);
     Einstellungen.setEinstellung(Property.STEUERINBUCHUNG, false);
     Einstellungen.setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, false);
-    Einstellungen.setEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT,
-        false);
+    Einstellungen.setEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT, false);
     Einstellungen.setEinstellung(Property.ZUSATZBETRAGAUSGETRETENE, false);
     Einstellungen.setEinstellung(Property.GEBURTSDATUMPFLICHT, false);
     Einstellungen.setEinstellung(Property.EINTRITTSDATUMPFLICHT, false);
@@ -89,17 +89,11 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     Einstellungen.setEinstellung(Property.NAME, "Testverein");
 
     arbeitsverzeichnis = Files.createTempDirectory("jverein-abrechnung-test");
-    Plugin plugin = Application.getPluginLoader().getPlugin(JVereinPlugin.class);
+    Plugin plugin = Application.getPluginLoader()
+        .getPlugin(JVereinPlugin.class);
     PluginResources resources = mock(PluginResources.class);
     when(plugin.getResources()).thenReturn(resources);
     when(resources.getWorkPath()).thenReturn(arbeitsverzeichnis.toString());
-    Einstellungen.setBelegBuchungVerzeichnis(
-        arbeitsverzeichnis.resolve("Buchungen").toString());
-    Field settingsField = Einstellungen.class.getDeclaredField("settings");
-    settingsField.setAccessible(true);
-    Settings settings = (Settings) settingsField.get(null);
-    when(settings.getString(eq("buchungDokumentVerzeichnis"), anyString()))
-        .thenReturn(arbeitsverzeichnis.resolve("Buchungen").toString());
 
     verrechnungskonto = (Konto) Einstellungen.getDBService()
         .createObject(Konto.class, null);
@@ -217,8 +211,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     {
       namen.add(mitglied.getVorname());
     }
-    assertEquals(List.of("Mitte", "Start"),
-        namen.stream().sorted().toList());
+    assertEquals(List.of("Mitte", "Start"), namen.stream().sorted().toList());
   }
 
   @Test
@@ -230,24 +223,23 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         Zahlungsrhythmus.MONATLICH, Zahlungsweg.ÜBERWEISUNG);
     erstelleMitglied("Vierteljährlich", 10, null, null,
         Zahlungsrhythmus.VIERTELJAEHRLICH, Zahlungsweg.ÜBERWEISUNG);
-    erstelleMitglied("Jährlich", 10, null, null,
-        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.ÜBERWEISUNG);
+    erstelleMitglied("Jährlich", 10, null, null, Zahlungsrhythmus.JAEHRLICH,
+        Zahlungsweg.ÜBERWEISUNG);
 
     AbrechnungSEPAParam monatlichParameter = parameter(Abrechnungsmodi.MO,
         alsDatum(STICHTAG), null, null, false, false);
     List<Mitglied> nurMonatliche = mitglieder(
         AbrechnungSEPA.getAbrechnenMitgliederIt(monatlichParameter));
-    assertEquals(List.of(monatlich.getID()),
-        nurMonatliche.stream().map(m -> {
-          try
-          {
-            return m.getID();
-          }
-          catch (Exception e)
-          {
-            throw new IllegalStateException(e);
-          }
-        }).toList());
+    assertEquals(List.of(monatlich.getID()), nurMonatliche.stream().map(m -> {
+      try
+      {
+        return m.getID();
+      }
+      catch (Exception e)
+      {
+        throw new IllegalStateException(e);
+      }
+    }).toList());
 
     AbrechnungSEPAParam mehrereRhythmen = parameter(Abrechnungsmodi.VIMO,
         alsDatum(STICHTAG), null, null, false, false);
@@ -257,8 +249,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
   }
 
   @Test
-  void erstelltLastschriftGegenbuchungUndOrdnetSollbuchungZu()
-      throws Exception
+  void erstelltLastschriftGegenbuchungUndOrdnetSollbuchungZu() throws Exception
   {
     Mitglied mitglied = erstelleMitglied("Lastschrift", 35, null, null,
         Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
@@ -280,15 +271,13 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     assertEquals(1, iterator.size());
     Buchung gegenbuchung = iterator.next();
     assertEquals(new BigDecimal("35.00"), gegenbuchung.getBetrag());
-    assertEquals(verrechnungskonto.getID(),
-        gegenbuchung.getKonto().getID());
+    assertEquals(verrechnungskonto.getID(), gegenbuchung.getKonto().getID());
     assertEquals(Long.valueOf(sollbuchung.getID()),
         gegenbuchung.getSollbuchungID());
   }
 
   @Test
-  void uebernimmtBuchungsartSteuerUndBuchungsklasse()
-      throws Exception
+  void uebernimmtBuchungsartSteuerUndBuchungsklasse() throws Exception
   {
     Einstellungen.setEinstellung(Property.STEUERINBUCHUNG, true);
     Einstellungen.setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, true);
@@ -314,16 +303,14 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     gruppe.store();
     assertNotNull(gruppe.getSteuer());
 
-    new AbrechnungSEPA().abrechnen(
-        parameter(Abrechnungsmodi.ALLE, alsDatum(STICHTAG), null, null, false,
-            false),
+    new AbrechnungSEPA().abrechnen(parameter(Abrechnungsmodi.ALLE,
+        alsDatum(STICHTAG), null, null, false, false),
         mock(ProgressMonitor.class), null);
 
     Sollbuchung sollbuchung = einzigeSollbuchung();
     SollbuchungPosition position = positionen(sollbuchung).get(0);
     assertEquals(Long.valueOf(art.getID()), position.getBuchungsartId());
-    assertEquals(Long.valueOf(klasse.getID()),
-        position.getBuchungsklasseId());
+    assertEquals(Long.valueOf(klasse.getID()), position.getBuchungsklasseId());
     assertEquals(Long.valueOf(steuer.getID()),
         Long.valueOf(position.getSteuer().getID()));
     assertEquals(new BigDecimal("19.00"), position.getSteuersatz());
@@ -347,9 +334,8 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         lokalesDatum(ladeZusatzbetrag(zusatzbetrag).getFaelligkeit()));
 
     LocalDate zweiterStichtag = STICHTAG.plusMonths(1);
-    AbrechnungSEPAParam zweiterLauf = parameter(
-        Abrechnungsmodi.KEINBEITRAG, alsDatum(zweiterStichtag), null, null,
-        true, false);
+    AbrechnungSEPAParam zweiterLauf = parameter(Abrechnungsmodi.KEINBEITRAG,
+        alsDatum(zweiterStichtag), null, null, true, false);
     new AbrechnungSEPA().abrechnen(zweiterLauf, mock(ProgressMonitor.class),
         null);
 
@@ -412,6 +398,242 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     assertEquals(new BigDecimal("12.00"), einzigeSollbuchung().getBetrag());
   }
 
+  @ParameterizedTest(name = "Sollbuchungen zusammenfassen={0}, "
+      + "Lastschriften zusammenfassen={1}")
+  @CsvSource(delimiter = ',', textBlock = """
+      false, false, 5, 5, 'Beitrag|Beitrag|Zusatzgruppe|Zusatzbetrag|Zusatzbetrag',              '2/TEST, MITGLIED A BEITRAG|2/TEST, MITGLIED A ZUSATZBETRAG|2/TEST, MITGLIED A ZUSATZGRUPPE|3/TEST, MITGLIED B BEITRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
+      true,  false, 4, 3, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '2/TEST, MITGLIED A BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
+      false, true,  5, 3, 'Beitrag|Beitrag|Zusatzgruppe|Zusatzbetrag|Zusatzbetrag',              '1/TEST, ZAHLER BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
+      true,  true,  4, 3, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '1/TEST, ZAHLER BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
+      """)
+  void prueftAlleKombinationenDerZusammenfassung(boolean sollZusammenfassen,
+      boolean lastschriftZusammenfassen, int erwarteteSollbuchungen,
+      int erwarteteLastschriften, String erwarteterSollbuchungsVerwendungszweck,
+      String erwarteterLastschriftVerwendungszweck) throws Exception
+  {
+    Mitglied zahler = erstelleMitglied("Zahler", 0, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    Mitglied a = erstelleMitglied("Mitglied A", 50, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+    Mitglied b = erstelleMitglied("Mitglied B", 30, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    a.setAbweichenderZahlerID(Long.parseLong(zahler.getID()));
+    a.store();
+    b.setAbweichenderZahlerID(Long.parseLong(zahler.getID()));
+    b.store();
+
+    Beitragsgruppe sekundaer = erstelleBeitragsgruppe("Zusatzgruppe", 20);
+
+    SekundaereBeitragsgruppe zuordnung = (SekundaereBeitragsgruppe) Einstellungen
+        .getDBService().createObject(SekundaereBeitragsgruppe.class, null);
+    zuordnung.setMitglied(Integer.parseInt(a.getID()));
+    zuordnung.setBeitragsgruppe(Integer.parseInt(sekundaer.getID()));
+    zuordnung.store();
+
+    erstelleZusatzbetrag(a, "10.00", STICHTAG, IntervallZusatzzahlung.KEIN,
+        null);
+    erstelleZusatzbetrag(b, "15.00", STICHTAG, IntervallZusatzzahlung.KEIN,
+        null);
+
+    AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
+        alsDatum(STICHTAG), null, null, true, sollZusammenfassen);
+
+    parameter.kompakteabbuchung = lastschriftZusammenfassen;
+
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+        null);
+
+    assertEquals(erwarteteSollbuchungen, anzahl(Sollbuchung.class));
+    assertEquals(erwarteteLastschriften, anzahl(Lastschrift.class));
+
+    BigDecimal gesamt = BigDecimal.ZERO;
+    DBIterator<Sollbuchung> sollbuchungen = Einstellungen.getDBService()
+        .createList(Sollbuchung.class);
+
+    while (sollbuchungen.hasNext())
+    {
+      gesamt = gesamt.add(sollbuchungen.next().getBetrag());
+    }
+
+    assertEquals(new BigDecimal("125.00"), gesamt);
+
+    sollbuchungen.begin();
+    List<String> tatsaechlicheZwecke = new ArrayList<>();
+
+    while (sollbuchungen.hasNext())
+    {
+      Sollbuchung sb = sollbuchungen.next();
+      tatsaechlicheZwecke.add(sb.getZweck1());
+    }
+
+    List<String> erwarteteZwecke = Arrays
+        .asList(erwarteterSollbuchungsVerwendungszweck.split("\\|"));
+
+    Collections.sort(tatsaechlicheZwecke);
+    Collections.sort(erwarteteZwecke);
+
+    assertEquals(erwarteteZwecke, tatsaechlicheZwecke);
+
+    DBIterator<Lastschrift> lastschriften = Einstellungen.getDBService()
+        .createList(Lastschrift.class);
+    List<String> tatsaechlicheZweckeLastschrift = new ArrayList<>();
+
+    while (lastschriften.hasNext())
+    {
+      Lastschrift ls = lastschriften.next();
+      tatsaechlicheZweckeLastschrift.add(ls.getVerwendungszweck());
+    }
+
+    List<String> erwarteteZweckeLastschrift = Arrays
+        .asList(erwarteterLastschriftVerwendungszweck.split("\\|"));
+
+    Collections.sort(erwarteteZweckeLastschrift);
+    Collections.sort(tatsaechlicheZweckeLastschrift);
+
+    assertEquals(erwarteteZweckeLastschrift, tatsaechlicheZweckeLastschrift);
+  }
+
+  @Test
+  void fasstBeitragSekundaereBeitragsgruppeUndZusatzbetragZusammen()
+      throws Exception
+  {
+    Mitglied mitglied = erstelleMitglied("Zusammenfassung", 50, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    Beitragsgruppe sekundaer = erstelleBeitragsgruppe("Sekundaer", 20);
+
+    SekundaereBeitragsgruppe zuordnung = (SekundaereBeitragsgruppe) Einstellungen
+        .getDBService().createObject(SekundaereBeitragsgruppe.class, null);
+    zuordnung.setMitglied(Integer.parseInt(mitglied.getID()));
+    zuordnung.setBeitragsgruppe(Integer.parseInt(sekundaer.getID()));
+    zuordnung.store();
+
+    erstelleZusatzbetrag(mitglied, "15.00", STICHTAG,
+        IntervallZusatzzahlung.KEIN, null);
+
+    AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
+        alsDatum(STICHTAG), null, null, true, true);
+    parameter.kompakteabbuchung = true;
+
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+        null);
+
+    assertEquals(1, anzahl(Sollbuchung.class));
+    assertEquals(1, anzahl(Lastschrift.class));
+
+    Sollbuchung sollbuchung = einzigeSollbuchung();
+
+    assertEquals(new BigDecimal("85.00"), sollbuchung.getBetrag());
+    assertEquals(3, positionen(sollbuchung).size());
+
+    Lastschrift lastschrift = einzigeLastschrift();
+
+    assertEquals(new BigDecimal("85.00"), lastschrift.getBetrag());
+    assertEquals(mitglied.getID(),
+        String.valueOf(lastschrift.getMitglied().getID()));
+
+    assertEquals("Beitrag 50.00, Sekundaer 20.00, Zusatzbetrag 15.00",
+        sollbuchung.getZweck1());
+
+    assertEquals(
+        "1/TEST, ZUSAMMENFASSUNG BEITRAG 50.00, SEKUNDAER 20.00, ZUSATZBETRAG 15.00",
+        lastschrift.getVerwendungszweck());
+  }
+
+  @Test
+  void fasstLastschriftenBeiGemeinsamemZahlerZusammen() throws Exception
+  {
+    Mitglied zahler = erstelleMitglied("Familienzahler", 0, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    Mitglied a = erstelleMitglied("Familienmitglied A", 40, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+    Mitglied b = erstelleMitglied("Familienmitglied B", 60, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    a.setAbweichenderZahlerID(Long.parseLong(zahler.getID()));
+    a.store();
+    b.setAbweichenderZahlerID(Long.parseLong(zahler.getID()));
+    b.store();
+
+    AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
+        alsDatum(STICHTAG), null, null, false, false);
+    parameter.kompakteabbuchung = true;
+
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+        null);
+
+    assertEquals(2, anzahl(Sollbuchung.class));
+    assertEquals(1, anzahl(Lastschrift.class));
+
+    Lastschrift lastschrift = einzigeLastschrift();
+
+    assertEquals(new BigDecimal("100.00"), lastschrift.getBetrag());
+    assertEquals(zahler.getID(),
+        String.valueOf(lastschrift.getMitglied().getID()));
+    assertEquals(zahler.getIban(), lastschrift.getIban());
+    assertEquals(zahler.getMandatID(), lastschrift.getMandatID());
+  }
+
+  @Test
+  void behandeltSelbstzahlerBeiZusatzbetragUnabhaengigVomBeitrag()
+      throws Exception
+  {
+    Mitglied zahler = erstelleMitglied("Beitragszahler", 0, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    Mitglied mitglied = erstelleMitglied("Selbstzahler", 50, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    mitglied.setAbweichenderZahlerID(Long.parseLong(zahler.getID()));
+    mitglied.store();
+
+    Zusatzbetrag zusatzbetrag = erstelleZusatzbetrag(mitglied, "20.00",
+        STICHTAG, IntervallZusatzzahlung.KEIN, null);
+
+    zusatzbetrag.setMitgliedzahltSelbst(true);
+    zusatzbetrag.store();
+
+    AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
+        alsDatum(STICHTAG), null, null, true, true);
+    parameter.kompakteabbuchung = true;
+
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+        null);
+
+    assertEquals(2, anzahl(Sollbuchung.class));
+    assertEquals(2, anzahl(Lastschrift.class));
+
+    DBIterator<Sollbuchung> iterator = Einstellungen.getDBService()
+        .createList(Sollbuchung.class);
+
+    while (iterator.hasNext())
+    {
+      Sollbuchung sb = iterator.next();
+
+      if (sb.getBetrag().compareTo(new BigDecimal("50.00")) == 0)
+      {
+        assertEquals(zahler.getID(), String.valueOf(sb.getZahlerId()));
+      }
+      else
+      {
+        assertEquals(mitglied.getID(), String.valueOf(sb.getZahlerId()));
+        assertEquals(new BigDecimal("20.00"), sb.getBetrag());
+      }
+    }
+  }
+
+  private Lastschrift einzigeLastschrift() throws Exception
+  {
+    DBIterator<Lastschrift> iterator = Einstellungen.getDBService()
+        .createList(Lastschrift.class);
+
+    assertEquals(1, iterator.size());
+    return iterator.next();
+  }
+
   private AbrechnungSEPAParam parameter(int abrechnungsmodus, Date stichtag,
       Date von, Date bis, boolean zusatzbetraege,
       boolean sollbuchungenZusammenfassen)
@@ -439,14 +661,14 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     mitglied.setOrt("Testort");
     mitglied.setStaat("DE");
     mitglied.setAdressierungszusatz("");
-    mitglied.setEintritt(alsDatum(eintritt == null
-        ? LocalDate.of(2020, 1, 1) : eintritt));
+    mitglied.setEintritt(
+        alsDatum(eintritt == null ? LocalDate.of(2020, 1, 1) : eintritt));
     if (austritt != null)
     {
       mitglied.setAustritt(alsDatum(austritt));
     }
-    mitglied.setBeitragsgruppe(erstelleBeitragsgruppe("Gruppe " + name,
-        betrag));
+    mitglied
+        .setBeitragsgruppe(erstelleBeitragsgruppe("Gruppe " + name, betrag));
     mitglied.setZahlungsrhythmus(Integer.valueOf(zahlungsrhythmus));
     mitglied.setZahlungsweg(Integer.valueOf(zahlungsweg));
     if (zahlungsweg == Zahlungsweg.BASISLASTSCHRIFT)
@@ -544,7 +766,6 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     formular.setArt(FormularArt.RECHNUNG);
     formular.setInhalt(pdf.toByteArray());
     formular.store();
-    formular.setInhalt(pdf.toByteArray());
     return formular;
   }
 
