@@ -136,7 +136,10 @@ public class AbrechnungSEPA extends SEPASupport
       Abrechnungslauf abrl = doAbrechnungSEPA(param, monitor, task);
 
       // Aufrufer zeigt die Vorschau und wirft bei Abbruch eine Exception
-      callback.confirm(abrl);
+      if (callback != null)
+      {
+        callback.confirm(abrl);
+      }
 
       erstelleAusgaben(param, monitor, abrl);
 
