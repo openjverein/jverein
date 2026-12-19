@@ -48,7 +48,7 @@ public class BuchungQuery
       Filter.DATUM_BIS, Filter.KONTO, Filter.BUCHUNGSART, Filter.PROJEKT,
       Filter.ENTHALTENER_TEXT, Filter.BETRAG, Filter.MITGLIED_ZUGEORDNET,
       Filter.MITGLIED_NAME, Filter.SPLITBUCHUNG, Filter.UNGEPRUEFT,
-      Filter.STEUER, Filter.ID);
+      Filter.STEUER);
 
   private boolean geldkonto;
 
@@ -84,9 +84,6 @@ public class BuchungQuery
       Object value = entry.getValue();
       switch (entry.getKey())
       {
-        case ID:
-          it.addFilter("id = ?", value);
-          break;
         case DATUM_VON:
           it.addFilter("buchung.datum >= ? ", (Date) value);
           break;

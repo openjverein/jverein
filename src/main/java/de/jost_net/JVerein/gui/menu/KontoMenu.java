@@ -23,6 +23,7 @@ import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.AnfangsbestandNeuAction;
 import de.jost_net.JVerein.gui.action.BelegZuordnenAction;
 import de.jost_net.JVerein.gui.action.EditAction;
+import de.jost_net.JVerein.gui.control.KontoControl;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.KontoDetailView;
 import de.willuhn.jameica.gui.parts.CheckedContextMenuItem;
@@ -40,7 +41,8 @@ public class KontoMenu extends ContextMenu
    * 
    * @throws RemoteException
    */
-  public KontoMenu(JVereinTablePart part) throws RemoteException
+  public KontoMenu(KontoControl control, JVereinTablePart part)
+      throws RemoteException
   {
     addItem(new CheckedSingleContextMenuItem("Bearbeiten",
         new EditAction(KontoDetailView.class, part), "text-x-generic.png"));
@@ -49,7 +51,7 @@ public class KontoMenu extends ContextMenu
     if ((Boolean) Einstellungen.getEinstellung(Property.DOKUMENTENSPEICHERUNG))
     {
       addItem(new CheckedContextMenuItem("Beleg zuordnen",
-          new BelegZuordnenAction(null), "emblem-documents.png"));
+          new BelegZuordnenAction(null, control), "emblem-documents.png"));
     }
     addItem(new DeleteMenueItem());
   }

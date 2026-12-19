@@ -198,8 +198,7 @@ public enum Filter
   // Für Auswertung
   JUBELJAHR("filter_jjahr", "Jahr", "2024", FilterArt.SELECT_OHNE_NULL,
       Jubeljahr.getList()),
-  AUSGABE("ausgabe_ausgabe", "Ausgabe", "Mitgliederliste", FilterArt.TEXT),
-  ID("filter_id", "Id", "1", FilterArt.INTEGER);
+  AUSGABE("ausgabe_ausgabe", "Ausgabe", "Mitgliederliste", FilterArt.TEXT);
 
   private String setting;
 

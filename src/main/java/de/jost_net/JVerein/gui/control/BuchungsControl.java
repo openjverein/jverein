@@ -73,7 +73,7 @@ public class BuchungsControl extends FilterControl
 
   public BuchungsControl(AbstractView view, Kontenfilter kontenfilter)
   {
-    super(view, Buchung.class);
+    super(view);
     settingsprefix = BuchungDetailControl.GELDKONTO_PREFIX;
     if (kontenfilter == Kontenfilter.ANLAGEKONTO)
     {
@@ -98,7 +98,7 @@ public class BuchungsControl extends FilterControl
 
     List<Buchung> buchungen = query.get();
 
-    buchungsList = new BuchungListTablePart(this, buchungen,
+    buchungsList = new BuchungListTablePart(buchungen,
         new BuchungAction(false, null));
     buchungsList.addColumn("Nr", "id-int");
     buchungsList.addColumn(getAbgeschlossenColumn(), false);
@@ -304,6 +304,7 @@ public class BuchungsControl extends FilterControl
         try
         {
           new AfaUtil(new Geschaeftsjahr(new Date()), null);
+          refreshBuchungsList();
         }
         catch (RemoteException e)
         {

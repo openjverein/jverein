@@ -19,40 +19,19 @@ package de.jost_net.JVerein.gui.parts;
 
 import java.rmi.RemoteException;
 import java.util.List;
-import java.util.Map;
 
-import de.jost_net.JVerein.gui.control.FilterControl;
-import de.jost_net.JVerein.keys.Filter;
-import de.jost_net.JVerein.rmi.JVereinDBObject;
-import de.willuhn.datasource.BeanUtil;
+import org.eclipse.swt.SWTException;
+
 import de.willuhn.datasource.GenericIterator;
 import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.datasource.rmi.Listener;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
-import de.willuhn.jameica.gui.parts.table.Feature;
-import de.willuhn.jameica.gui.parts.table.Feature.Context;
-import de.willuhn.jameica.messaging.Message;
-import de.willuhn.jameica.messaging.MessageConsumer;
-import de.willuhn.jameica.messaging.QueryMessage;
-import de.willuhn.jameica.system.Application;
 
 public class AutoUpdateTablePart extends JVereinTablePart
 {
 
   private Listener storeListener = new StoreListener();
-
-  private FilterControl control;
-
-  private MessageConsumer consumer;
-
-  private StoreConsumer deleteConsumer;
-
-  public AutoUpdateTablePart(FilterControl control, List<?> list, Action action)
-  {
-    super(list, action);
-    this.control = control;
-  }
 
   public AutoUpdateTablePart(Action action)
   {
@@ -79,33 +58,6 @@ public class AutoUpdateTablePart extends JVereinTablePart
     ((DBObject) object).addStoreListener(this.storeListener);
   }
 
-  @Override
-  protected Context createFeatureEventContext(Feature.Event e, Object data)
-  {
-    Context ctx = super.createFeatureEventContext(e, data);
-
-    if (e == Feature.Event.PAINT && ctx.control != null
-        && !ctx.control.isDisposed())
-    {
-      this.consumer = new StoreConsumer(false);
-      Application.getMessagingFactory()
-          .getMessagingQueue("jverein.dbobject.store")
-          .registerMessageConsumer(consumer);
-      ctx.control.addDisposeListener(ev -> Application.getMessagingFactory()
-          .getMessagingQueue("jverein.dbobject.store")
-          .unRegisterMessageConsumer(consumer));
-
-      this.deleteConsumer = new StoreConsumer(true);
-      Application.getMessagingFactory()
-          .getMessagingQueue("jverein.dbobject.delete")
-          .registerMessageConsumer(deleteConsumer);
-      ctx.control.addDisposeListener(ev -> Application.getMessagingFactory()
-          .getMessagingQueue("jverein.dbobject.delete")
-          .unRegisterMessageConsumer(deleteConsumer));
-    }
-    return ctx;
-  }
-
   /**
    * Der Listener ueberwacht das speichern von Objekten und aktuelisiert die
    * Objekte in der Tabelle.
@@ -117,90 +69,33 @@ public class AutoUpdateTablePart extends JVereinTablePart
     public void handleEvent(final de.willuhn.datasource.rmi.Event e)
         throws RemoteException
     {
-      GUI.getDisplay().syncExec(() -> {
-        try
-        {
-          updateItem(e.getObject(), e.getObject());
-        }
-        catch (Exception ignore)
-        {
-        }
-      });
-    }
-  }
-
-  /**
-   * Beim Speichern eine DBObjects wir geprüft, ob es in die Aktuelle Liste
-   * passt, wenn es fehlt, wird es hinzugefügt, wenn es nicht passt, entfernt.
-   * Damit es funktioniert, muss control angegeben, und der Filter.ID
-   * implementiert sein.
-   */
-  private class StoreConsumer implements MessageConsumer
-  {
-    private boolean isDelete;
-
-    StoreConsumer(boolean isDelete)
-    {
-      this.isDelete = isDelete;
-    }
-
-    @Override
-    public void handleMessage(Message message) throws Exception
-    {
-      final QueryMessage m = (QueryMessage) message;
-      if (m.getData() instanceof JVereinDBObject object)
+      try
       {
-        if (control != null && control.getObjectClass() != null
-            && control.getObjectClass().isAssignableFrom(object.getClass()))
+        // Dieser Aufruf ist nur, damit wir die Exception bekommen. Bei
+        // updateItem wird sie vorher abgefangen
+        getItems();
+        updateItem(e.getObject(), e.getObject());
+      }
+      catch (SWTException ex)
+      {
+        // Fallback: Wir versuchens mal synchronisiert
+        GUI.getDisplay().syncExec(new Runnable()
         {
-          GUI.getDisplay().syncExec(() -> {
+
+          @Override
+          public void run()
+          {
             try
             {
-              boolean found = false;
-              for (Object item : getItems())
-              {
-                if (BeanUtil.equals(item, object))
-                {
-                  found = true;
-                  break;
-                }
-              }
-
-              Map<Filter, Object> filter = control.getFilter();
-              filter.put(Filter.ID, object.getID());
-              boolean matches = object.getList(filter).size() > 0;
-
-              if (matches && !found)
-              {
-                addItem(object);
-              }
-              else if ((isDelete || !matches) && found)
-              {
-                removeItem(object);
-              }
-              else if (found)
-              {
-                updateItem(object, object);
-              }
+              updateItem(e.getObject(), e.getObject());
             }
             catch (Exception ignore)
             {
             }
-          });
-        }
+          }
+
+        });
       }
-    }
-
-    @Override
-    public Class<?>[] getExpectedMessageTypes()
-    {
-      return new Class[] { QueryMessage.class };
-    }
-
-    @Override
-    public boolean autoRegister()
-    {
-      return false;
     }
   }
 }
