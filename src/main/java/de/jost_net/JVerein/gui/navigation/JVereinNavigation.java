@@ -52,6 +52,7 @@ import de.jost_net.JVerein.gui.view.EinstellungenSpendenbescheinigungenView;
 import de.jost_net.JVerein.gui.view.EinstellungenStatistikView;
 import de.jost_net.JVerein.gui.view.EinstellungenBelegView;
 import de.jost_net.JVerein.gui.view.EinstellungenVorlageListeView;
+import de.jost_net.JVerein.gui.view.FaelligkeitslisteView;
 import de.jost_net.JVerein.gui.view.FamilienbeitragView;
 import de.jost_net.JVerein.gui.view.FormularListeView;
 import de.jost_net.JVerein.gui.view.FreiesFormularMailView;
@@ -253,6 +254,13 @@ public class JVereinNavigation implements Extension
 
       NavigationItem abrechnung = new JVereinNavigationItem(jverein,
           "Abrechnung", null);
+      if ((Boolean) Einstellungen.getEinstellung(Property.FAELLIGKEITSLISTE))
+      {
+        abrechnung
+            .addChild(new JVereinNavigationItem(abrechnung, "Fälligkeitsliste",
+                new StartViewAction(FaelligkeitslisteView.class),
+                "office-calendar.png"));
+      }
       abrechnung
           .addChild(new JVereinNavigationItem(abrechnung, "Abrechnungsläufe",
               new StartViewAction(AbrechnungslaufListeView.class),

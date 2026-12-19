@@ -328,6 +328,14 @@ public class EinstellungControl extends AbstractControl
 
   private CheckboxInput abrlabschliessen;
 
+  private CheckboxInput faelligkeitsliste;
+
+  private ScaleInput faelligkeitslistepuffer;
+
+  private CheckboxInput faelligkeitslistekompakteabbuchung;
+
+  private CheckboxInput faelligkeitslistesollbuchungenzusammenfassen;
+
   private CheckboxInput optiert;
 
   private CheckboxInput optiertpflicht;
@@ -2181,6 +2189,81 @@ public class EinstellungControl extends AbstractControl
     return abrlabschliessen;
   }
 
+  public CheckboxInput getFaelligkeitsliste() throws RemoteException
+  {
+    if (faelligkeitsliste != null)
+    {
+      return faelligkeitsliste;
+    }
+    faelligkeitsliste = new CheckboxInput(
+        (Boolean) Einstellungen.getEinstellung(Property.FAELLIGKEITSLISTE));
+    faelligkeitsliste.setName("In Navigation und auf der Startseite anzeigen");
+    return faelligkeitsliste;
+  }
+
+  public ScaleInput getFaelligkeitslistePuffer() throws RemoteException
+  {
+    if (faelligkeitslistepuffer != null)
+    {
+      return faelligkeitslistepuffer;
+    }
+    faelligkeitslistepuffer = new ScaleInput((Integer) Einstellungen
+        .getEinstellung(Property.FAELLIGKEITSLISTE_PUFFER), SWT.HORIZONTAL);
+    faelligkeitslistepuffer.setScaling(0, 14, 1, 1);
+    faelligkeitslistepuffer.setName("Puffer");
+    Listener listener = event -> {
+      int tage = ((Integer) faelligkeitslistepuffer.getValue()).intValue();
+      faelligkeitslistepuffer.setComment(
+          tage == 1 ? "1 Bankarbeitstag" : tage + " Bankarbeitstage");
+    };
+    faelligkeitslistepuffer.addListener(listener);
+    listener.handleEvent(null); // einmal initial ausloesen
+    return faelligkeitslistepuffer;
+  }
+
+  public CheckboxInput getFaelligkeitslisteKompakteAbbuchung()
+      throws RemoteException
+  {
+    if (faelligkeitslistekompakteabbuchung != null)
+    {
+      return faelligkeitslistekompakteabbuchung;
+    }
+    faelligkeitslistekompakteabbuchung = new CheckboxInput(
+        (Boolean) Einstellungen
+            .getEinstellung(Property.FAELLIGKEITSLISTE_KOMPAKTEABBUCHUNG));
+    faelligkeitslistekompakteabbuchung.setName(" ");
+    // Wie im Abrechnungsdialog: ohne kompakte Abbuchung kein Zusammenfassen
+    faelligkeitslistekompakteabbuchung.addListener(event -> {
+      if (!(Boolean) faelligkeitslistekompakteabbuchung.getValue()
+          && faelligkeitslistesollbuchungenzusammenfassen != null)
+      {
+        faelligkeitslistesollbuchungenzusammenfassen.setValue(false);
+      }
+    });
+    return faelligkeitslistekompakteabbuchung;
+  }
+
+  public CheckboxInput getFaelligkeitslisteSollbuchungenZusammenfassen()
+      throws RemoteException
+  {
+    if (faelligkeitslistesollbuchungenzusammenfassen != null)
+    {
+      return faelligkeitslistesollbuchungenzusammenfassen;
+    }
+    faelligkeitslistesollbuchungenzusammenfassen = new CheckboxInput(
+        (Boolean) Einstellungen.getEinstellung(
+            Property.FAELLIGKEITSLISTE_SOLLBUCHUNGENZUSAMMENFASSEN));
+    faelligkeitslistesollbuchungenzusammenfassen.setName(" ");
+    faelligkeitslistesollbuchungenzusammenfassen.addListener(event -> {
+      if ((Boolean) faelligkeitslistesollbuchungenzusammenfassen.getValue()
+          && faelligkeitslistekompakteabbuchung != null)
+      {
+        faelligkeitslistekompakteabbuchung.setValue(true);
+      }
+    });
+    return faelligkeitslistesollbuchungenzusammenfassen;
+  }
+
   public CheckboxInput getUnterschriftdrucken() throws RemoteException
   {
     if (unterschriftdrucken != null)
@@ -2808,8 +2891,18 @@ public class EinstellungControl extends AbstractControl
           (Boolean) keineistbuchungbeilastschrift.getValue());
       Einstellungen.setEinstellung(Property.ZAHLERBEILASTSCHRIFT,
           (Boolean) zahlerbeilastschrift.getValue());
+      Einstellungen.setEinstellung(Property.FAELLIGKEITSLISTE,
+          (Boolean) faelligkeitsliste.getValue());
+      Einstellungen.setEinstellung(Property.FAELLIGKEITSLISTE_PUFFER,
+          (Integer) faelligkeitslistepuffer.getValue());
+      Einstellungen.setEinstellung(Property.FAELLIGKEITSLISTE_KOMPAKTEABBUCHUNG,
+          (Boolean) faelligkeitslistekompakteabbuchung.getValue());
+      Einstellungen.setEinstellung(
+          Property.FAELLIGKEITSLISTE_SOLLBUCHUNGENZUSAMMENFASSEN,
+          (Boolean) faelligkeitslistesollbuchungenzusammenfassen.getValue());
       DBTransaction.commit();
 
+      reloadNavigation();
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
     catch (RemoteException | ApplicationException e)

@@ -61,6 +61,14 @@ public class EinstellungenAbrechnungView extends AbstractView
     cont.addLabelPair("Abrechnungslauf abschließen",
         control.getAbrlAbschliessen());
     cont.addSeparator();
+    cont.addHeadline("Fälligkeitsliste für Zusatzbeträge");
+    cont.addLabelPair("Fälligkeitsliste", control.getFaelligkeitsliste());
+    cont.addInput(control.getFaelligkeitslistePuffer());
+    cont.addLabelPair("Kompakte Abbuchung",
+        control.getFaelligkeitslisteKompakteAbbuchung());
+    cont.addLabelPair("Sollbuchungen zusammenfassen",
+        control.getFaelligkeitslisteSollbuchungenZusammenfassen());
+    cont.addSeparator();
     cont.addHeadline(
         "ACHTUNG! Nur ändern, wenn noch keine SEPA-Lastschriften durchgeführt wurden!");
     cont.addLabelPair("Quelle für SEPA-Mandatsreferenz (*)",
