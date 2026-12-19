@@ -126,6 +126,7 @@ public class SollbuchungControl extends FilterControl
           sollbuchungenList.addItem(sollbuchung);
         }
         sollbuchungenList.sort();
+        sollbuchungenList.restoreState();
       }
       catch (RemoteException | ApplicationException e)
       {

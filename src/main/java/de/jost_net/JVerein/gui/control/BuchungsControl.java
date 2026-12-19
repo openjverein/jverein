@@ -266,6 +266,7 @@ public class BuchungsControl extends FilterControl
       buchungsList.featureEvent(
           de.willuhn.jameica.gui.parts.table.Feature.Event.REFRESH, null);
       buchungsList.sort();
+      buchungsList.restoreState();
       informKontoChangeListener();
     }
     catch (RemoteException e)

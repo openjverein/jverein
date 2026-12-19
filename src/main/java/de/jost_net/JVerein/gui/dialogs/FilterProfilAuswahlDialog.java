@@ -142,6 +142,7 @@ public class FilterProfilAuswahlDialog extends AbstractDialog<Object>
           filterList.addItem(en);
         }
         filterList.sort();
+        filterList.restoreState();
       }
     }
     catch (RemoteException e)
