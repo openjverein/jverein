@@ -324,7 +324,7 @@ public class Einstellungen
         Boolean.class, "1"),
     KONTONUMMERINBUCHUNGSLISTE("kontonummer_in_buchungsliste", Boolean.class,
         "0"),
-    OPTIERT("optiert", Boolean.class, "0", true),
+    OPTIERT("optiert", Boolean.class, "0"),
     OPTIERTPFLICHT("optiertpflicht", Boolean.class, "0", true),
     STEUERINBUCHUNG("steuerinbuchung", Boolean.class, "0", true),
     BUCHUNGSKLASSEINBUCHUNG("bkinbuchung", Boolean.class, "0", true),
