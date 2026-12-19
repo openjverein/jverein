@@ -18,7 +18,6 @@
 package de.jost_net.JVerein.gui.parts;
 
 import java.rmi.RemoteException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -37,7 +36,6 @@ import de.willuhn.jameica.messaging.Message;
 import de.willuhn.jameica.messaging.MessageConsumer;
 import de.willuhn.jameica.messaging.QueryMessage;
 import de.willuhn.jameica.system.Application;
-import de.willuhn.logging.Logger;
 
 public class AutoUpdateTablePart extends JVereinTablePart
 {
@@ -87,36 +85,23 @@ public class AutoUpdateTablePart extends JVereinTablePart
     Context ctx = super.createFeatureEventContext(e, data);
 
     if (e == Feature.Event.PAINT && ctx.control != null
-        && !ctx.control.isDisposed() && consumer == null
-        && deleteConsumer == null)
+        && !ctx.control.isDisposed())
     {
-      final MessageConsumer store = new StoreConsumer(false);
-      final StoreConsumer delete = new StoreConsumer(true);
-
-      consumer = store;
-      deleteConsumer = delete;
-
+      this.consumer = new StoreConsumer(false);
       Application.getMessagingFactory()
           .getMessagingQueue("jverein.dbobject.store")
-          .registerMessageConsumer(store);
+          .registerMessageConsumer(consumer);
+      ctx.control.addDisposeListener(ev -> Application.getMessagingFactory()
+          .getMessagingQueue("jverein.dbobject.store")
+          .unRegisterMessageConsumer(consumer));
 
-      ctx.control.addDisposeListener(ev -> {
-        Application.getMessagingFactory()
-            .getMessagingQueue("jverein.dbobject.store")
-            .unRegisterMessageConsumer(store);
-        consumer = null;
-      });
-
+      this.deleteConsumer = new StoreConsumer(true);
       Application.getMessagingFactory()
           .getMessagingQueue("jverein.dbobject.delete")
-          .registerMessageConsumer(delete);
-
-      ctx.control.addDisposeListener(ev -> {
-        Application.getMessagingFactory()
-            .getMessagingQueue("jverein.dbobject.delete")
-            .unRegisterMessageConsumer(delete);
-        deleteConsumer = null;
-      });
+          .registerMessageConsumer(deleteConsumer);
+      ctx.control.addDisposeListener(ev -> Application.getMessagingFactory()
+          .getMessagingQueue("jverein.dbobject.delete")
+          .unRegisterMessageConsumer(deleteConsumer));
     }
     return ctx;
   }
@@ -137,9 +122,8 @@ public class AutoUpdateTablePart extends JVereinTablePart
         {
           updateItem(e.getObject(), e.getObject());
         }
-        catch (Exception ex)
+        catch (Exception ignore)
         {
-          Logger.info("Fehler beim Aktualisieren der Liste " + ex.getMessage());
         }
       });
     }
@@ -182,16 +166,7 @@ public class AutoUpdateTablePart extends JVereinTablePart
                 }
               }
 
-              if (isDelete)
-              {
-                if (found)
-                {
-                  removeItem(object);
-                }
-                return;
-              }
-
-              Map<Filter, Object> filter = new HashMap<>(control.getFilter());
+              Map<Filter, Object> filter = control.getFilter();
               filter.put(Filter.ID, object.getID());
               boolean matches = object.getList(filter).size() > 0;
 
@@ -199,7 +174,7 @@ public class AutoUpdateTablePart extends JVereinTablePart
               {
                 addItem(object);
               }
-              else if (!matches && found)
+              else if ((isDelete || !matches) && found)
               {
                 removeItem(object);
               }
@@ -208,10 +183,8 @@ public class AutoUpdateTablePart extends JVereinTablePart
                 updateItem(object, object);
               }
             }
-            catch (Exception ex)
+            catch (Exception ignore)
             {
-              Logger.info(
-                  "Fehler beim Aktualisieren der Liste " + ex.getMessage());
             }
           });
         }
