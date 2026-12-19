@@ -36,12 +36,14 @@ import de.jost_net.JVerein.gui.view.BelegDetailView;
 import de.jost_net.JVerein.rmi.AbstractBelegDBObject;
 import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
+import de.jost_net.JVerein.server.AbstractJVereinDBObject;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.Part;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.ButtonArea;
+import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.messaging.Message;
 import de.willuhn.jameica.messaging.MessageConsumer;
@@ -104,14 +106,17 @@ public class BelegPart implements Part
     }
     docsList = new AutoUpdateTablePart(getCurrentObject().getBelegList(), null);
     docsList.setTableName("Belege");
+    docsList.addColumn(new Column("id-int", "Nr"), false);
+    docsList.addColumn(new Column(AbstractJVereinDBObject.ABGESCHLOSSEN,
+        AbstractJVereinDBObject.ABGESCHLOSSEN), false);
     docsList.addColumn("Belegnummer", "belegnummer");
     docsList.addColumn("Datum", "datum",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     docsList.addColumn("Bemerkung", "bemerkung");
     docsList.addColumn("Pfad", "vollpfad");
-    docsList.setContextMenu(new BelegMenu(docsList, getCurrentObject()));
+    docsList.setContextMenu(new BelegMenu(null, getCurrentObject()));
     docsList.setMulti(true);
-    docsList.setAction(new EditAction(BelegDetailView.class, docsList));
+    docsList.setAction(new EditAction(BelegDetailView.class));
 
     return docsList;
   }
