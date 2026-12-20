@@ -212,6 +212,7 @@ public class VeranstaltungDetailControl extends VorZurueckControl
         mitgliederList.addItem(it.next());
       }
       mitgliederList.sort();
+      mitgliederList.restoreState();
     }
     catch (RemoteException e1)
     {
