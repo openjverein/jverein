@@ -371,6 +371,17 @@ public class AbrechnungSEPA extends SEPASupport
           if (position.getZweck() != null && !position.getZweck().isEmpty())
           {
             String zweck = position.getZweck();
+
+            // Bei gemeinsamem Zahler den Namen des Mitglieds ergänzen
+            if (kompakt && !sb.getMitglied().getID()
+                .equals(sb.getZahlerId().toString()))
+            {
+              Mitglied mitglied = sb.getMitglied();
+
+              zweck += " " + mitglied.getName().toUpperCase() + ", "
+                  + mitglied.getVorname().toUpperCase();
+            }
+
             if (gruppe.size() > 1 || list.size() > 1)
             {
               zweck += " " + position.getBetrag()
@@ -387,9 +398,8 @@ public class AbrechnungSEPA extends SEPASupport
       }
 
       gesamtsumme = gesamtsumme.add(summe);
-
       Lastschrift ls = getLastschrift(erste, abrl, summe,
-          String.join(", ", verwendungszwecke).toUpperCase());
+          String.join(", ", verwendungszwecke).toUpperCase(), kompakt);
 
       ls.store();
     }
@@ -859,12 +869,11 @@ public class AbrechnungSEPA extends SEPASupport
   }
 
   private Lastschrift getLastschrift(Sollbuchung sollbuchung,
-      Abrechnungslauf abrl, BigDecimal betrag, String zweck)
+      Abrechnungslauf abrl, BigDecimal betrag, String zweck, boolean kompakt)
       throws RemoteException
   {
     Lastschrift ls = (Lastschrift) Einstellungen.getDBService()
         .createObject(Lastschrift.class, null);
-
     ls.setAbrechnungslauf(Integer.parseInt(abrl.getID()));
     ls.setMitglied(sollbuchung.getZahlerId().intValue());
 
@@ -883,19 +892,24 @@ public class AbrechnungSEPA extends SEPASupport
     ls.setEmail(m.getEmail());
     ls.setGeschlecht(m.getGeschlecht());
 
+    // Bei nicht kompakter Abbuchung Daten des Mitglieds und nicht die des
+    // Zahlers verwenden.
     boolean zahlernameinlastschrift = (Boolean) Einstellungen
         .getEinstellung(Property.ZAHLERBEILASTSCHRIFT);
 
-    Mitglied mitglied = sollbuchung.getMitglied();
-
+    Mitglied mZweck = m;
+    if (!kompakt)
+    {
+      mZweck = sollbuchung.getMitglied();
+    }
     if (zahlernameinlastschrift)
     {
-      zweck = getVerwendungszweckName(mitglied, zweck);
+      zweck = getVerwendungszweckName(mZweck, zweck);
     }
-    else if (!m.getID().equals(mitglied.getID()))
+    else if (!kompakt && !m.getID().equals(mZweck.getID()))
     {
-      zweck += " " + mitglied.getName().toUpperCase() + ", "
-          + mitglied.getVorname().toUpperCase();
+      zweck += " " + mZweck.getName().toUpperCase() + ", "
+          + mZweck.getVorname().toUpperCase();
     }
 
     ls.setVerwendungszweck(zweck);

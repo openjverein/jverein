@@ -135,7 +135,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
 
     AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
         alsDatum(STICHTAG), null, null, false, true);
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     Sollbuchung sollbuchung = einzigeSollbuchung();
@@ -255,7 +255,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
     AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
         alsDatum(STICHTAG), null, null, false, false);
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(1, anzahl(Sollbuchung.class));
@@ -305,7 +305,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
 
     new AbrechnungSEPA().abrechnen(parameter(Abrechnungsmodi.ALLE,
         alsDatum(STICHTAG), null, null, false, false),
-        mock(ProgressMonitor.class), null);
+        mock(ProgressMonitor.class), null, null);
 
     Sollbuchung sollbuchung = einzigeSollbuchung();
     SollbuchungPosition position = positionen(sollbuchung).get(0);
@@ -328,7 +328,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     AbrechnungSEPAParam ersterLauf = parameter(Abrechnungsmodi.KEINBEITRAG,
         alsDatum(STICHTAG), null, null, true, false);
     new AbrechnungSEPA().abrechnen(ersterLauf, mock(ProgressMonitor.class),
-        null);
+        null, null);
     assertEquals(new BigDecimal("7.50"), einzigeSollbuchung().getBetrag());
     assertEquals(ersteFaelligkeit.plusMonths(1),
         lokalesDatum(ladeZusatzbetrag(zusatzbetrag).getFaelligkeit()));
@@ -337,7 +337,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     AbrechnungSEPAParam zweiterLauf = parameter(Abrechnungsmodi.KEINBEITRAG,
         alsDatum(zweiterStichtag), null, null, true, false);
     new AbrechnungSEPA().abrechnen(zweiterLauf, mock(ProgressMonitor.class),
-        null);
+        null, null);
 
     assertEquals(2, anzahl(Sollbuchung.class));
     assertEquals(2,
@@ -360,7 +360,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     parameter.rechnungstext = "Jahresbeitrag";
     parameter.rechnungsdokumentSpeichern = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(1, anzahl(Rechnung.class));
@@ -387,12 +387,12 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.KEINBEITRAG,
         alsDatum(STICHTAG), null, null, true, false);
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
     assertEquals(0, anzahl(Sollbuchung.class));
 
     Einstellungen.setEinstellung(Property.ZUSATZBETRAGAUSGETRETENE, true);
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
     assertEquals(1, anzahl(Sollbuchung.class));
     assertEquals(new BigDecimal("12.00"), einzigeSollbuchung().getBetrag());
@@ -402,7 +402,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
       + "Lastschriften zusammenfassen={1}")
   @CsvSource(delimiter = ',', textBlock = """
       false, false, 5, 5, 'Beitrag|Beitrag|Zusatzgruppe|Zusatzbetrag|Zusatzbetrag',              '2/TEST, MITGLIED A BEITRAG|2/TEST, MITGLIED A ZUSATZBETRAG|2/TEST, MITGLIED A ZUSATZGRUPPE|3/TEST, MITGLIED B BEITRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
-      true,  false, 4, 3, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '2/TEST, MITGLIED A BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
+      true,  false, 4, 4, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '2/TEST, MITGLIED A BEITRAG 50.00, ZUSATZGRUPPE 20.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B BEITRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
       false, true,  5, 3, 'Beitrag|Beitrag|Zusatzgruppe|Zusatzbetrag|Zusatzbetrag',              '1/TEST, ZAHLER BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
       true,  true,  4, 3, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '1/TEST, ZAHLER BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
       """)
@@ -442,7 +442,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
 
     parameter.kompakteabbuchung = lastschriftZusammenfassen;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(erwarteteSollbuchungen, anzahl(Sollbuchung.class));
@@ -517,7 +517,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         alsDatum(STICHTAG), null, null, true, true);
     parameter.kompakteabbuchung = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(1, anzahl(Sollbuchung.class));
@@ -562,7 +562,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         alsDatum(STICHTAG), null, null, false, false);
     parameter.kompakteabbuchung = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(2, anzahl(Sollbuchung.class));
@@ -600,7 +600,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         alsDatum(STICHTAG), null, null, true, true);
     parameter.kompakteabbuchung = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(2, anzahl(Sollbuchung.class));
