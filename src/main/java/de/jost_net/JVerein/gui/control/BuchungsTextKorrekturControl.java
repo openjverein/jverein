@@ -110,6 +110,7 @@ public class BuchungsTextKorrekturControl extends AbstractControl
       buchungsList.addItem(b);
     }
     buchungsList.sort();
+    buchungsList.restoreState();
   }
 
   private void starteKorrektur()

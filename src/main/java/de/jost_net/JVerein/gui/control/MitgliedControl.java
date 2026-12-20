@@ -275,8 +275,8 @@ public class MitgliedControl extends FilterControl
         }
       }
 
-      for (EigenschaftGruppe eg : Einstellungen.getList(
-          EigenschaftGruppe.class, Map.of()))
+      for (EigenschaftGruppe eg : Einstellungen.getList(EigenschaftGruppe.class,
+          Map.of()))
       {
         add(eg.getBezeichnung(), "eigenschaften_" + eg.getName(), false, true);
       }
@@ -356,6 +356,7 @@ public class MitgliedControl extends FilterControl
       mitgliedList.addItem(m);
     }
     mitgliedList.sort();
+    mitgliedList.restoreState();
   }
 
   @Override
