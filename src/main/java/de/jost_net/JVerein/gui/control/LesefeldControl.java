@@ -186,8 +186,8 @@ public class LesefeldControl extends FilterControl
 
   /**
    * Baut die LesefelderList neu auf.
-   * 
    */
+  @Override
   protected void TabRefresh()
   {
     if (lesefeldList == null)
@@ -203,6 +203,7 @@ public class LesefeldControl extends FilterControl
         lesefeldList.addItem(l);
       }
       lesefeldList.sort();
+      lesefeldList.restoreState();
     }
     catch (RemoteException ex)
     {

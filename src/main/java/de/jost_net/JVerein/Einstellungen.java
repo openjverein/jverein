@@ -23,9 +23,11 @@ import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.text.DecimalFormat;
 import java.text.ParseException;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.io.MailSender.IMAPCopyData;
@@ -33,9 +35,11 @@ import de.jost_net.JVerein.keys.AbstractInputAuswahl;
 import de.jost_net.JVerein.keys.Altermodel;
 import de.jost_net.JVerein.keys.ArbeitsstundenModel;
 import de.jost_net.JVerein.keys.Beitragsmodel;
+import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Einstellung;
+import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.JVereinDBService;
 import de.jost_net.JVerein.server.EinstellungImpl;
 import de.jost_net.JVerein.server.Util;
@@ -50,6 +54,7 @@ import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import de.willuhn.util.ClassFinder;
 
 /**
  * Diese Klasse speichert einige Einstellungen für dieses Plugin.
@@ -98,8 +103,6 @@ public class Einstellungen
    */
   public final static String CURRENCY = "EUR";
 
-  public static Date NODATE = new Date();
-
   public final static String ZUSATZFELD_PRE = "mitglied_zusatzfeld_";
 
   public final static String LESEFELD_PRE = "mitglied_lesefelder_";
@@ -113,17 +116,10 @@ public class Einstellungen
    */
   private static long TIMEOUT = 60;
 
+  private static final Map<Class<? extends JVereinDBObject>, JVereinDBObject> FILTER_OBJECTS = new HashMap<>();
+
   static
   {
-    Calendar cal = Calendar.getInstance();
-    cal.set(Calendar.YEAR, 1900);
-    cal.set(Calendar.MONTH, Calendar.JANUARY);
-    cal.set(Calendar.DAY_OF_MONTH, 1);
-    cal.set(Calendar.HOUR, 0);
-    cal.set(Calendar.MINUTE, 0);
-    cal.set(Calendar.SECOND, 0);
-    cal.set(Calendar.MILLISECOND, 0);
-    NODATE.setTime(cal.getTimeInMillis());
     DECIMALFORMAT.setMinimumFractionDigits(2);
     DECIMALFORMAT.setMaximumFractionDigits(2);
   }
@@ -789,6 +785,63 @@ public class Einstellungen
     {
       throw new RemoteException("error while getting database service", e);
     }
+  }
+
+  @SuppressWarnings("unchecked")
+  public static void registerFilterObjects()
+  {
+    try
+    {
+      ClassFinder finder = Application.getClassLoader().getClassFinder();
+      Class<? extends JVereinDBObject>[] classes = finder
+          .findImplementors(JVereinDBObject.class);
+
+      for (Class<? extends JVereinDBObject> clazz : classes)
+      {
+        JVereinDBObject obj = getDBService().createObject(clazz, null);
+
+        FILTER_OBJECTS.put(obj.getType(), obj);
+      }
+    }
+    catch (Exception e)
+    {
+      Logger.error("Fehler bei Registrierung der Filterobjekte", e);
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  public static <T extends JVereinDBObject> List<T> getList(Class<T> type,
+      Map<Filter, Object> filter) throws RemoteException, ApplicationException
+  {
+    if (FILTER_OBJECTS.isEmpty())
+    {
+      registerFilterObjects();
+    }
+    JVereinDBObject obj = FILTER_OBJECTS.get(type);
+
+    if (obj == null)
+    {
+      throw new ApplicationException(
+          "Keine Filterimplementierung für " + type.getName());
+    }
+    return (List<T>) obj.getList(filter);
+  }
+
+  public static <T extends JVereinDBObject> Set<Filter> getSupportedFilters(
+      Class<T> type) throws RemoteException
+  {
+    if (FILTER_OBJECTS.isEmpty())
+    {
+      registerFilterObjects();
+    }
+    JVereinDBObject obj = FILTER_OBJECTS.get(type);
+
+    if (obj == null)
+    {
+      return Set.of();
+    }
+
+    return obj.getSupportedFilters();
   }
 
   /**

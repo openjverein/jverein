@@ -31,6 +31,7 @@ import de.jost_net.JVerein.gui.control.BuchungsHeaderControl;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
 import de.jost_net.JVerein.gui.parts.ExportButton;
 import de.jost_net.JVerein.gui.parts.HelpButton;
+import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.parts.NewButton;
 import de.jost_net.JVerein.gui.parts.ToolTipButton;
 import de.jost_net.JVerein.keys.Filter;
@@ -47,7 +48,7 @@ import de.willuhn.jameica.gui.util.TabGroup;
 
 public class BuchungListeView extends AbstractView
 {
-
+  
   @Override
   public void bind() throws Exception
   {
@@ -126,7 +127,8 @@ public class BuchungListeView extends AbstractView
     left2.addLabelPair("Saldo:", headerControl.getAktJahrSaldoInput());
     right2.addLabelPair("Saldo:", headerControl.getVorJahrSaldoInput());
 
-    control.getTablePart().paint(this.getParent());
+    JVereinTablePart mainTable = control.getTablePart();
+    mainTable.paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HelpButton(DokumentationUtil.BUCHUNGEN));
@@ -141,6 +143,7 @@ public class BuchungListeView extends AbstractView
     buttons.addButton(new ExportButton(DokumentationUtil.BUCHUNGEN, control));
     buttons.addButton(new NewButton(new BuchungNeuAction(control, null)));
     buttons.paint(this.getParent());
+    mainTable.focusTable();
 
     GUI.getView().addPanelButton(control.exportButton(ExportArt.PDF));
     GUI.getView().addPanelButton(control.exportButton(ExportArt.CSV));

@@ -139,6 +139,7 @@ public class LesefeldMitgliedControl extends AbstractControl
           {
             lesefeldMitgliedList.addItem(lesefeld);
           }
+          lesefeldMitgliedList.restoreState();
         }
       }
     }

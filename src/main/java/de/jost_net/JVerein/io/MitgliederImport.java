@@ -353,8 +353,8 @@ public class MitgliederImport implements Importer
           {
             try
             {
-              if (m.getEintritt() == null
-                  || Datum.toDate(austritt).before(m.getEintritt()))
+              if (m.getEintritt() != null
+                  && Datum.toDate(austritt).before(m.getEintritt()))
                 throw new ApplicationException("Zeile " + anz
                     + ": Austritt kann nicht vor Eintritt liegen");
               m.setAustritt(austritt);

@@ -201,6 +201,7 @@ public abstract class AbstractSaldoControl extends VorZurueckControl
       {
         part.addItem(sz);
       }
+      part.restoreState();
     }
     catch (RemoteException re)
     {

@@ -1019,7 +1019,7 @@ public abstract class AbstractAbrechnungControl
   public void checkMitgliedKontodaten(Mitglied m, ArrayList<Bug> bugs)
       throws RemoteException
   {
-    if (m.getMandatDatum().equals(Einstellungen.NODATE))
+    if (m.getMandatDatum() == null)
     {
       bugs.add(new Bug(m, "Für die Basislastschrift fehlt das Mandatsdatum!",
           Bug.ERROR));
@@ -1074,7 +1074,7 @@ public abstract class AbstractAbrechnungControl
    */
   public void checkSEPA(Mitglied m, ArrayList<Bug> bugs) throws RemoteException
   {
-    if (!m.getMandatDatum().equals(Einstellungen.NODATE))
+    if (m.getMandatDatum() != null)
     {
       if (m.getLetzteLastschrift() == null
           && m.getMandatDatum().before(sepagueltigkeit))

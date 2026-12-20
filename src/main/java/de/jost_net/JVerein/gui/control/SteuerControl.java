@@ -17,6 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.Map;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -29,7 +30,6 @@ import de.jost_net.JVerein.gui.view.SteuerDetailView;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.util.VorlageUtil;
-import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.parts.Column;
 import de.willuhn.util.ApplicationException;
@@ -45,16 +45,15 @@ public class SteuerControl extends FilterControl
   }
 
   @Override
-  public JVereinTablePart getTablePart() throws RemoteException
+  public JVereinTablePart getTablePart()
+      throws RemoteException, ApplicationException
   {
     if (steuerList != null)
     {
       return steuerList;
     }
-    DBIterator<Steuer> steuern = Einstellungen.getDBService()
-        .createList(Steuer.class);
-
-    steuerList = new JVereinTablePart(steuern, null);
+    steuerList = new JVereinTablePart(
+        Einstellungen.getList(Steuer.class, Map.of()), null);
     steuerList.addColumn(getIdColumn(), false);
     steuerList.addColumn(getGesperrtColumn(), false);
     steuerList.addColumn("Name", "name");
@@ -75,13 +74,6 @@ public class SteuerControl extends FilterControl
     steuerList.setCheckable(false);
     steuerList.setAction(new EditAction(SteuerDetailView.class, steuerList));
     return steuerList;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
-
   }
 
   @Override
