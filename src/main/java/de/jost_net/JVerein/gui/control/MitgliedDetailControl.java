@@ -1521,6 +1521,7 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       familienangehoerige.addItem(m);
     }
     familienangehoerige.sort();
+    familienangehoerige.restoreState();
   }
 
   public JVereinTablePart getFamilienangehoerigenTable() throws RemoteException
@@ -2377,6 +2378,7 @@ public class MitgliedDetailControl extends VorZurueckControl implements Savable
       beitragsTabelle.addItem(m);
     }
     beitragsTabelle.sort();
+    beitragsTabelle.restoreState();
   }
 
   @Override

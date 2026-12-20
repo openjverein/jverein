@@ -281,7 +281,8 @@ public class MailDetailControl extends VorZurueckControl
   {
     ButtonRtoL b = new ButtonRtoL("Empfänger hinzufügen", context -> {
       MailEmpfaengerAuswahlDialog mead = new MailEmpfaengerAuswahlDialog(
-          (MailDetailControl) context, MailEmpfaengerAuswahlDialog.POSITION_CENTER);
+          (MailDetailControl) context,
+          MailEmpfaengerAuswahlDialog.POSITION_CENTER);
       try
       {
         mead.open();
@@ -802,6 +803,7 @@ public class MailDetailControl extends VorZurueckControl
         empfaengerPart.addItem(me);
       }
       empfaengerPart.sort();
+      empfaengerPart.restoreState();
     }
   }
 

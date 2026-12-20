@@ -1058,6 +1058,7 @@ public class MittelverwendungControl extends AbstractSaldoControl
       {
         getMittelverwendungFlowTable().addItem(sz);
       }
+      getMittelverwendungFlowTable().restoreState();
 
       zeile = getMittelverwendungSaldoList();
       getMittelverwendungSaldoTable().removeAll();
