@@ -3,8 +3,10 @@ package de.jost_net.JVerein.Queries;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.Differenz;
@@ -17,24 +19,30 @@ import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.server.ExtendedDBIterator;
 import de.jost_net.JVerein.server.PseudoDBObject;
-import de.willuhn.datasource.GenericIterator;
-import de.willuhn.datasource.GenericObject;
 import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.util.ApplicationException;
 
 public class RechnungQuery
 {
-  protected Map<Filter, Object> filter = null;
+  private static final Set<Filter> SUPPORTED_FILTERS = Set.of(Filter.VERSAND,
+      Filter.DATUM_VON, Filter.DATUM_BIS, Filter.NAME, Filter.MAIL,
+      Filter.OHNE_ABBUCHER, Filter.DIFFERENZ, Filter.DIFFERENZ_LIMIT);
+
+  private final Map<Filter, Object> filter;
 
   public RechnungQuery(Map<Filter, Object> filter)
   {
     this.filter = filter;
   }
 
+  public static Set<Filter> getSupportedFilters()
+  {
+    return SUPPORTED_FILTERS;
+  }
+
   @SuppressWarnings("unchecked")
-  public GenericIterator<Rechnung> get()
-      throws RemoteException, ApplicationException
+  public List<Rechnung> get() throws RemoteException, ApplicationException
   {
     DBIterator<Rechnung> rechnungenIt = Einstellungen.getDBService()
         .createList(Rechnung.class);
@@ -82,6 +90,7 @@ public class RechnungQuery
               joinMitglied = true;
               rechnungenIt.addFilter(
                   "(mitglied.email is  not null and length(mitglied.email) > 0)");
+              break;
           }
           break;
         case OHNE_ABBUCHER:
@@ -97,56 +106,60 @@ public class RechnungQuery
           {
             limit = BigDecimal.ZERO;
           }
-          // Es ist egal ob der Betrag positiv oder negativ eingetragen
-          // wurde
           limit = limit.abs();
 
-          ExtendedDBIterator<PseudoDBObject> it = new ExtendedDBIterator<>(
-              Sollbuchung.TABLE_NAME);
-          it.addColumn(Sollbuchung.T_RECHNUNG + " as rid");
-          it.addColumn("sum(COALESCE(buchung.ist,0) - COALESCE("
-              + Sollbuchung.T_BETRAG + ",0) ) as dif");
-          it.leftJoin(
-              "(SELECT sum(COALESCE((betrag),0)) AS ist,"
-                  + Buchung.T_SOLLBUCHUNG + " FROM buchung GROUP BY "
-                  + Buchung.T_SOLLBUCHUNG + ") AS buchung",
+          ExtendedDBIterator<PseudoDBObject> differenzIt =
+              new ExtendedDBIterator<>(Sollbuchung.TABLE_NAME);
+          differenzIt.addColumn(Sollbuchung.T_RECHNUNG + " as rid");
+          differenzIt.addColumn("sum(COALESCE(buchung.ist,0) - COALESCE("
+              + Sollbuchung.T_BETRAG + ",0)) as dif");
+          differenzIt.leftJoin(
+              "(SELECT sum(betrag) AS ist, " + Buchung.T_SOLLBUCHUNG
+                  + " FROM buchung GROUP BY " + Buchung.T_SOLLBUCHUNG
+                  + ") AS buchung",
               Buchung.T_SOLLBUCHUNG + " = " + Sollbuchung.TABLE_NAME_ID);
+          differenzIt.addFilter(Sollbuchung.T_RECHNUNG + " IS NOT NULL");
 
           if (value == Differenz.FEHLBETRAG)
           {
-            it.addHaving("dif < ?", limit.negate());
+            differenzIt.addHaving("dif < ?", limit.negate());
           }
-          else
+          else if (value == Differenz.UEBERZAHLUNG)
           {
-            it.addHaving("dif > ?", limit);
+            differenzIt.addHaving("dif > ?", limit);
           }
-          it.addGroupBy(Sollbuchung.T_RECHNUNG);
-          ArrayList<String> diffIds = new ArrayList<>();
-          while (it.hasNext())
+          differenzIt.addGroupBy(Sollbuchung.T_RECHNUNG);
+
+          List<String> rechnungsIds = new ArrayList<>();
+          while (differenzIt.hasNext())
           {
-            diffIds.add(String.valueOf(it.next().getAttribute("rid")));
+            Object id = differenzIt.next().getAttribute("rid");
+            if (id != null)
+            {
+              rechnungsIds.add(id.toString());
+            }
           }
-          if (diffIds.size() == 0)
+          if (rechnungsIds.isEmpty())
           {
-            return PseudoIterator.fromArray(new GenericObject[] {});
+            return new ArrayList<>();
           }
-          rechnungenIt
-              .addFilter("rechnung.id in (" + String.join(",", diffIds) + ")");
+          rechnungenIt.addFilter(
+              "rechnung.id in (" + String.join(",", rechnungsIds) + ")");
           break;
         case DIFFERENZ_LIMIT:
-          // Wird oben getestet
           break;
         default:
           throw new ApplicationException(
               "Filter nicht implementiert: " + entry.getKey().getAnzeigeText());
       }
     }
+
     if (joinMitglied)
     {
       rechnungenIt.join("mitglied");
       rechnungenIt.addFilter("mitglied.id = rechnung.mitglied");
     }
 
-    return rechnungenIt;
+    return PseudoIterator.asList(rechnungenIt);
   }
 }

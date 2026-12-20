@@ -21,6 +21,7 @@ import java.rmi.RemoteException;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Map;
 
 import org.eclipse.swt.widgets.Composite;
 
@@ -41,6 +42,7 @@ import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.gui.util.ScrolledContainer;
+import de.willuhn.util.ApplicationException;
 import de.willuhn.util.Settings;
 
 public class ZusatzfelderAuswahlDialog extends AbstractDialog<Object>
@@ -66,18 +68,17 @@ public class ZusatzfelderAuswahlDialog extends AbstractDialog<Object>
   }
 
   @Override
-  protected void paint(Composite parent) throws RemoteException
+  protected void paint(Composite parent)
+      throws RemoteException, NumberFormatException, ApplicationException
   {
     ScrolledContainer sc = new ScrolledContainer(parent);
     LabelGroup group = new LabelGroup(sc.getComposite(), "Bedingungen", false);
     felder = new ArrayList<>();
 
-    DBIterator<Felddefinition> it = Einstellungen.getDBService()
-        .createList(Felddefinition.class);
     int counter = 0;
-    while (it.hasNext())
+    for (Felddefinition fd : Einstellungen.getList(Felddefinition.class,
+        Map.of()))
     {
-      Felddefinition fd = (Felddefinition) it.next();
       switch (fd.getDatentyp())
       {
         case Datentyp.ZEICHENFOLGE:

@@ -22,8 +22,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.Queries.RechnungQuery;
 import de.jost_net.JVerein.gui.parts.IJVereinPart;
 import de.jost_net.JVerein.io.Rechnungsausgabe;
 import de.jost_net.JVerein.keys.Ausgabeart;
@@ -31,7 +31,6 @@ import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.util.Datum;
-import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
@@ -147,7 +146,6 @@ public class RechnungMailControl extends DruckMailControl
     return text;
   }
 
-  @SuppressWarnings("unchecked")
   private ArrayList<Rechnung> getRechnungen(Object currentObject)
       throws RemoteException, ApplicationException
   {
@@ -160,8 +158,8 @@ public class RechnungMailControl extends DruckMailControl
       return new ArrayList<Rechnung>(Arrays.asList((Rechnung[]) currentObject));
     }
 
-    ArrayList<Rechnung> rechn = (ArrayList<Rechnung>) PseudoIterator
-        .asList(new RechnungQuery(getFilter()).get());
+    ArrayList<Rechnung> rechn = new ArrayList<>(
+        Einstellungen.getList(Rechnung.class, getFilter()));
 
     if (rechn == null || rechn.size() == 0)
     {
@@ -239,12 +237,6 @@ public class RechnungMailControl extends DruckMailControl
   protected String getTableDateiname()
   {
     return null;
-  }
-
-  @Override
-  protected void TabRefresh() throws ApplicationException
-  {
-    // Es gibt keinen Refresh
   }
 
   @Override

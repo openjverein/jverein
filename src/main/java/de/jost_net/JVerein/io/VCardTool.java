@@ -20,7 +20,6 @@ import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Date;
 
-import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.input.GeschlechtInput;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -51,7 +50,7 @@ public class VCardTool
       vcard.setKind(Kind.individual());
 
       Date geburtsdatum = m.getGeburtsdatum();
-      if (!geburtsdatum.equals(Einstellungen.NODATE))
+      if (geburtsdatum != null)
       {
         Birthday bd = new Birthday(geburtsdatum.toString());
         vcard.setBirthday(bd);

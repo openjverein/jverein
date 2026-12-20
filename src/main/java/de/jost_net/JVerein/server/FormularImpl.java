@@ -17,6 +17,8 @@
 package de.jost_net.JVerein.server;
 
 import java.rmi.RemoteException;
+import java.sql.Blob;
+import java.sql.SQLException;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.keys.FormularArt;
@@ -168,7 +170,22 @@ public class FormularImpl extends AbstractJVereinDBObject implements Formular
   @Override
   public byte[] getInhalt() throws RemoteException
   {
-    return (byte[]) this.getAttribute("inhalt");
+    Object inhalt = getAttribute("inhalt");
+    if (inhalt instanceof Blob blob)
+    {
+      try
+      {
+        long length = blob.length();
+        return length == 0 ? new byte[0]
+            : blob.getBytes(1, Math.toIntExact(length));
+      }
+      catch (SQLException | ArithmeticException e)
+      {
+        throw new RemoteException("Formularinhalt kann nicht gelesen werden",
+            e);
+      }
+    }
+    return (byte[]) inhalt;
   }
 
   @Override

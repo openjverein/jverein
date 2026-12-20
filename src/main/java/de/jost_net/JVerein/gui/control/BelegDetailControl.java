@@ -17,6 +17,7 @@ package de.jost_net.JVerein.gui.control;
 import java.io.File;
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.Map;
 
 import org.eclipse.swt.widgets.FileDialog;
 
@@ -308,15 +309,15 @@ public class BelegDetailControl extends VorZurueckControl implements Savable
     return belegArt;
   }
 
-  public SelectInput getBelegGruppe() throws RemoteException
+  public SelectInput getBelegGruppe()
+      throws RemoteException, ApplicationException
   {
     if (beleggruppe != null)
     {
       return beleggruppe;
     }
-    DBIterator<Beleggruppe> it = Einstellungen.getDBService()
-        .createList(Beleggruppe.class);
-    beleggruppe = new SelectInput(it != null ? PseudoIterator.asList(it) : null,
+    beleggruppe = new SelectInput(
+        Einstellungen.getList(Beleggruppe.class, Map.of()),
         getBeleg().getBelegGruppe());
     beleggruppe.setName("Beleggruppe");
     beleggruppe.setPleaseChoose(" ");
