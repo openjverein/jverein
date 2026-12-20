@@ -58,7 +58,7 @@ public class BelegBuchungExport implements Exporter
   @Override
   public String getName()
   {
-    return "Belege mit aufgedrucken Buchungsdaten";
+    return "Belege mit Buchungsdaten";
   }
 
   @Override

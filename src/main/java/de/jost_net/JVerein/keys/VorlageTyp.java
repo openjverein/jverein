@@ -825,8 +825,8 @@ public enum VorlageTyp
   BELEG_EXPORT_DATEINAME("beleg-export-dateiname", "Beleg Export Dateiname",
       "$beleg_nummer$file_name.substring($file_name.lastIndexOf('.'))",
       Vorlageart.PFAD.getKey()),
-  BELEG_BUCHUNGEN_EXPORT_DATEINAME("beleg-buchngen-export-dateiname",
-      "Beleg  mit Buchungsdaten Dateiname",
+  BELEG_BUCHUNGEN_EXPORT_DATEINAME("beleg-buchungen-export-dateiname",
+      "Beleg mit Buchungsdaten Dateiname",
       " Beleg-Buchungen-$aktuellesdatum-$aktuellezeit",
       Vorlageart.DATEINAME.getKey()),
 
