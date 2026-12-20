@@ -144,6 +144,7 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
         mitgliederList.addItem(mitglieder.next());
       }
       mitgliederList.sort();
+      mitgliederList.restoreState();
     }
     return mitgliederList;
   }
@@ -159,6 +160,7 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
         mitgliederList.addItem(mitglieder.next());
       }
       mitgliederList.sort();
+      mitgliederList.restoreState();
     }
     catch (RemoteException e)
     {
@@ -226,6 +228,7 @@ public class SollbuchungAuswahlDialogControl extends FilterControl
           sollbuchungenList.addItem(sollbuchung);
         }
         sollbuchungenList.sort();
+        sollbuchungenList.restoreState();
       }
       catch (RemoteException | ApplicationException e)
       {

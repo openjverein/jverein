@@ -178,6 +178,7 @@ public class BuchungSplitDetailControl extends VorZurueckControl
       splitbuchungsList.addItem(b);
     }
     splitbuchungsList.sort();
+    splitbuchungsList.restoreState();
   }
 
   public Button getSammelueberweisungButton() throws ApplicationException

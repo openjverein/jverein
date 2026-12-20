@@ -258,6 +258,7 @@ public class BuchungsControl extends FilterControl
       buchungsList.updateSaldo((Konto) getFilterValue(Filter.KONTO));
       buchungsList.replaceItems(buchungen);
       buchungsList.sort();
+      buchungsList.restoreState();
       informKontoChangeListener();
     }
     catch (RemoteException e)

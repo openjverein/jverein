@@ -134,6 +134,7 @@ public class BelegPart implements Part
           docsList.addItem(it.next());
         }
         docsList.sort();
+        docsList.restoreState();
       }
     }
     catch (RemoteException e)

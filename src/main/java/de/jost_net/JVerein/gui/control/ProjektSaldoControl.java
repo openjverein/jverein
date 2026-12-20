@@ -89,6 +89,7 @@ public class ProjektSaldoControl extends BuchungsklasseSaldoControl
         {
           getTablePart().addItem(sz);
         }
+        getTablePart().restoreState();
       }
       catch (RemoteException e1)
       {
