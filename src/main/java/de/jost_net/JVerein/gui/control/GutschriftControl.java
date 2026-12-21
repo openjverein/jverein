@@ -26,6 +26,7 @@ import de.jost_net.JVerein.io.AbrechnungSEPAParam;
 import de.jost_net.JVerein.io.Gutschrift;
 import de.jost_net.JVerein.gui.input.BuchungsartInput.buchungsarttyp;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
+import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
@@ -164,8 +165,8 @@ public class GutschriftControl extends AbstractAbrechnungControl
         // Dann erste aus der Liste
       }
     }
-    buchungsartInput = new BuchungsartInput().getBuchungsartInput(
-        ba, buchungsarttyp.BUCHUNGSART, (Integer) Einstellungen
+    buchungsartInput = new BuchungsartInput().getBuchungsartInput(ba,
+        buchungsarttyp.BUCHUNGSART, (Integer) Einstellungen
             .getEinstellung(Property.BUCHUNGBUCHUNGSARTAUSWAHL));
     buchungsartInput.addListener(e -> {
       try
@@ -617,7 +618,8 @@ public class GutschriftControl extends AbstractAbrechnungControl
 
     // Bei Lastschrift ohne Zahler erstatten wir auf das gleiche Konto
     // wie bei der Lastschrift
-    if (provider.getGutschriftZahler() != null)
+    if (provider.getGutschriftZahler() != null & provider.getGutschriftZahler()
+        .getZahlungsweg() != Zahlungsweg.BARZAHLUNG)
     {
       String iban = provider.getGutschriftZahler().getIban();
       if (iban == null || iban.isEmpty())

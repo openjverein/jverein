@@ -348,12 +348,13 @@ public class Gutschrift extends SEPASupport
 
     // Überweisungen erzeugen
     ueberweisung = generiereUeberweisung(prov, zweck, ueberweisungsbetrag);
-    if (ueberweisungsbetrag > LIMIT)
+    if (ueberweisungsbetrag > LIMIT & ueberweisung.getIban() != null
+        & !ueberweisung.getIban().isEmpty())
     {
       ueberweisungen.add(ueberweisung);
-      summe += ueberweisungsbetrag;
       monitor.setStatusText(MARKER + "Überweisung erzeugt");
     }
+    summe += ueberweisungsbetrag;
 
     Map<String, Object> map = new AllgemeineMap().getMap(null);
     map = new GutschriftMap().getMap(ueberweisung, map);
