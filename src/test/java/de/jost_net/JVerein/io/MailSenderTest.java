@@ -77,12 +77,11 @@ class MailSenderTest extends AbstractJVereinTest
         multipart.getBodyPart(0).getContent().toString().trim());
 
     assertEquals("absender@test.de",
-        ((jakarta.mail.internet.InternetAddress) mail.getFrom()[0])
-            .getAddress());
+        ((InternetAddress) mail.getFrom()[0]).getAddress());
 
     assertEquals("empfaenger@test.de",
-        ((jakarta.mail.internet.InternetAddress) mail
-            .getRecipients(Message.RecipientType.TO)[0]).getAddress());
+        ((InternetAddress) mail.getRecipients(Message.RecipientType.TO)[0])
+            .getAddress());
   }
 
   @Test
@@ -106,11 +105,13 @@ class MailSenderTest extends AbstractJVereinTest
         new String[] { "empfaenger@test.de" }, "Test", "Nachricht",
         new TreeSet<>());
 
-    assertEquals("cc@test.de", ((jakarta.mail.internet.InternetAddress) mail
-        .getRecipients(Message.RecipientType.CC)[0]).getAddress());
+    assertEquals("cc@test.de",
+        ((InternetAddress) mail.getRecipients(Message.RecipientType.CC)[0])
+            .getAddress());
 
-    assertEquals("bcc@test.de", ((jakarta.mail.internet.InternetAddress) mail
-        .getRecipients(Message.RecipientType.BCC)[0]).getAddress());
+    assertEquals("bcc@test.de",
+        ((InternetAddress) mail.getRecipients(Message.RecipientType.BCC)[0])
+            .getAddress());
   }
 
   @Test
