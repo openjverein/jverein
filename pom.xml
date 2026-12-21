@@ -373,7 +373,7 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <version>${dep.plugin.maven-surefire.version}</version>
         <configuration>
-          <argLine>-javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${bytebuddy.agent.version}/byte-buddy-agent-${bytebuddy.agent.version}.jar</argLine>
+          <argLine>-javaagent:"${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${bytebuddy.agent.version}/byte-buddy-agent-${bytebuddy.agent.version}.jar"</argLine>
           <useModulePath>false</useModulePath>
         </configuration>
       </plugin>
