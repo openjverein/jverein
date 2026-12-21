@@ -1,0 +1,113 @@
+package de.jost_net.JVerein.io;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.when;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.sql.Date;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.keys.Adressblatt;
+import de.jost_net.JVerein.keys.Ausgabeart;
+import de.jost_net.JVerein.rmi.Formular;
+import de.jost_net.JVerein.rmi.Spendenbescheinigung;
+import de.willuhn.datasource.rmi.DBObject;
+import de.willuhn.jameica.system.Settings;
+import de.willuhn.util.ApplicationException;
+
+class SpendenbescheinigungAusgabeTest
+{
+  @TempDir
+  Path directory;
+
+  @Test
+  void standardformularBenoetigtBescheiddatum() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null,
+          Adressblatt.OHNE_ADRESSBLATT);
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+      ApplicationException e = assertThrows(ApplicationException.class,
+          () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals(
+          "Bescheiddatum fehlt! Bitte unter Administration | Einstellungen | Spendenbescheinigungen eintragen.",
+          e.getMessage());
+
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      assertThrows(IOException.class,
+          () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+    }
+  }
+
+  @Test
+  void individuellesFormularBenoetigtKeinBescheiddatum() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null,
+          Adressblatt.OHNE_ADRESSBLATT)
+      {
+        @Override
+        protected Map<String, Object> getMap(DBObject object)
+        {
+          return Map.of();
+        }
+      };
+      ausgabe.createPDF(mock(Formular.class), mock(FormularAufbereitung.class),
+          directory.toFile(), mock(Spendenbescheinigung.class));
+      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM),
+          never());
+    }
+  }
+
+  @Test
+  void abgebrocheneAusgabePrueftBescheiddatumNicht() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null,
+          Adressblatt.OHNE_ADRESSBLATT)
+      {
+        @Override
+        protected boolean checkVersendet(ArrayList<? extends DBObject> list,
+            Ausgabeart art)
+        {
+          return false;
+        }
+      };
+      Spendenbescheinigung standard = mock(Spendenbescheinigung.class);
+      Spendenbescheinigung individuell = mock(Spendenbescheinigung.class);
+      when(standard.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      when(individuell.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      when(individuell.getFormular()).thenReturn(mock(Formular.class));
+
+      for (Spendenbescheinigung spb : List.of(standard, individuell))
+      {
+        assertDoesNotThrow(() -> ausgabe.aufbereiten(new ArrayList<>(List.of(spb)),
+            Ausgabeart.PDF, null, null, false, false, false));
+      }
+      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM),
+          never());
+    }
+  }
+}

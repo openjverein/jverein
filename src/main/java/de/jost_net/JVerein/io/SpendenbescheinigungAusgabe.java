@@ -131,6 +131,15 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       Spendenbescheinigung spb, File file, Adressblatt adressblatt)
       throws IOException, DocumentException, ApplicationException
   {
+    Date bescheiddatum = (Date) Einstellungen
+        .getEinstellung(Property.BESCHEIDDATUM);
+    if (bescheiddatum == null)
+    {
+      throw new ApplicationException(
+          "Bescheiddatum fehlt! Bitte unter Administration | Einstellungen | Spendenbescheinigungen eintragen.");
+    }
+    String bescheiddatumFormatiert = new JVDateFormatTTMMJJJJ()
+        .format(bescheiddatum);
     if (fos == null)
     {
       fos = new FileOutputStream(file);
@@ -364,8 +373,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           + ", StNr. "
           + (String) Einstellungen.getEinstellung(Property.STEUERNUMMER)
           + ", mit Bescheid vom "
-          + new JVDateFormatTTMMJJJJ().format(
-              (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          + bescheiddatumFormatiert
           + " nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung "
           + (String) Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)
           + ".";
@@ -391,8 +399,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           + ", StNr. "
           + (String) Einstellungen.getEinstellung(Property.STEUERNUMMER)
           + ", vom "
-          + new JVDateFormatTTMMJJJJ().format(
-              (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          + bescheiddatumFormatiert
           + " für den letzten Veranlagungszeitraum "
           + new JVDateFormatJJJJ().format(
               (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
