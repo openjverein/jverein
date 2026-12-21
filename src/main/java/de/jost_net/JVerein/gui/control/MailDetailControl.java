@@ -408,27 +408,7 @@ public class MailDetailControl extends VorZurueckControl
         throw new ApplicationException("Fehler beim Senden der Mail");
       }
 
-      try
-      {
-        DBTransaction.starten();
-        doStore();
-        sendeMail();
-        getMail().setVersand(new Timestamp(new Date().getTime()));
-        getMail().store();
-        updateInputs();
-        DBTransaction.commit();
-      }
-      catch (ApplicationException ae)
-      {
-        DBTransaction.rollback();
-        throw ae;
-      }
-      catch (Exception e)
-      {
-        DBTransaction.rollback();
-        Logger.error(e.getMessage());
-        throw new ApplicationException("Fehler beim Senden der Mail");
-      }
+      sendeMail();
 
     }, null, true, "envelope-open.png");
     return b;
@@ -465,146 +445,175 @@ public class MailDetailControl extends VorZurueckControl
   /**
    * Versende Mail an Empfänger. Es wird nur an Empfänger gesendet für die die
    * Mail noch nicht versendet wurde.
+   * 
+   * @throws ApplicationException
    */
-  private void sendeMail() throws RemoteException
+  private void sendeMail() throws ApplicationException
   {
-    String text = getTxtString();
-    if (text.toLowerCase().contains("<html")
-        && text.toLowerCase().contains("</body"))
-    {
-      // MailSignatur ohne Separator mit vorangestellten hr in den body einbauen
-      text = text.substring(0, text.toLowerCase().indexOf("</body") - 1);
-      text = text + "<hr />"
-          + (String) Einstellungen.getEinstellung(Property.MAILSIGNATUR);
-      text = text + "</body></html>";
-    }
-    else
-    {
-      // MailSignatur mit Separator einfach anhängen
-      text = text + Einstellungen.getMailSignatur(true);
-    }
-    final String txt = text;
-    final String betr = getBetreffString();
-    TreeSet<MailAnhang> anhang = new TreeSet<>(
-        (List<MailAnhang>) getMail().getAnhang());
-    BackgroundTask t = new BackgroundTask()
-    {
+    doStore();
 
-      private boolean cancel = false;
+    String text;
+    try
+    {
+      text = getTxtString();
 
-      @Override
-      public void run(ProgressMonitor monitor)
+      if (text.toLowerCase().contains("<html")
+          && text.toLowerCase().contains("</body"))
       {
-        try
+        // MailSignatur ohne Separator mit vorangestellten hr in den body
+        // einbauen
+        text = text.substring(0, text.toLowerCase().indexOf("</body") - 1);
+        text = text + "<hr />"
+            + (String) Einstellungen.getEinstellung(Property.MAILSIGNATUR);
+        text = text + "</body></html>";
+      }
+      else
+      {
+        // MailSignatur mit Separator einfach anhängen
+        text = text + Einstellungen.getMailSignatur(true);
+      }
+      final String txt = text;
+      final String betr = getBetreffString();
+      TreeSet<MailAnhang> anhang = new TreeSet<>(
+          (List<MailAnhang>) getMail().getAnhang());
+
+      BackgroundTask t = new BackgroundTask()
+      {
+
+        private boolean cancel = false;
+
+        @Override
+        public void run(ProgressMonitor monitor)
         {
-          MailSender sender = new MailSender(
-              (String) Einstellungen.getEinstellung(Property.SMTPSERVER),
-              (String) Einstellungen.getEinstellung(Property.SMTPPORT),
-              (String) Einstellungen.getEinstellung(Property.SMTPAUTHUSER),
-              Einstellungen.getSmtpAuthPwd(),
-              (String) Einstellungen.getEinstellung(Property.SMTPFROMADDRESS),
-              (String) Einstellungen
-                  .getEinstellung(Property.SMTPFROMANZEIGENAME),
-              (String) Einstellungen.getEinstellung(Property.MAILALWAYSBCC),
-              (String) Einstellungen.getEinstellung(Property.MAILALWAYSCC),
-              (Boolean) Einstellungen.getEinstellung(Property.SMTPSSL),
-              (Boolean) Einstellungen.getEinstellung(Property.SMTPSTARTTLS),
-              (Integer) Einstellungen.getEinstellung(Property.MAILVERZOEGERUNG),
-              Einstellungen.getImapCopyData());
-
-          monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
-          monitor.setPercentComplete(0);
-          int zae = 0;
-          int sentCount = 0;
-
-          for (final MailEmpfaenger empf : getMail().getEmpfaenger())
+          try
           {
-            if (isInterrupted())
-            {
-              monitor.setStatus(ProgressMonitor.STATUS_ERROR);
-              monitor.setStatusText("Mailversand abgebrochen");
-              monitor.setPercentComplete(100);
-              return;
-            }
-            try
-            {
-              if (empf.getVersand() == null)
-              {
-                Map<String, Object> map = new MitgliedMap().getMap(
-                    empf.getMitglied(), new AllgemeineMap().getMap(null));
-                map.put("email", empf.getMitglied().getEmail());
-                map.put("empf", empf.getMitglied());
+            DBTransaction.starten();
 
-                String betreffParsed = VelocityTool.eval(map, betr);
-                String textParsed = VelocityTool.eval(map, txt);
-                try
-                {
-                  sender.sendMail(empf.getEmail(), betreffParsed, textParsed,
-                      anhang);
-                }
-                // Wenn eine ApplicationException geworfen wurde, wurde die
-                // Mails erfolgreich versendet, erst danach trat ein Fehler auf.
-                catch (ApplicationException ae)
-                {
-                  Logger.error("Fehler: ", ae);
-                  monitor.log(
-                      empf.getEmail() + " - " + ae.getMessage().split("\n")[0]);
-                }
-                sentCount++;
-                monitor.log(empf.getEmail() + " - versendet");
-                // Nachricht wurde erfolgreich versendet; speicher Versand-Datum
-                // persistent.
-                empf.setVersand(new Timestamp(new Date().getTime()));
-                empf.setMail(getMail());
-                empf.store();
-              }
-              else
-              {
-                monitor.log(empf.getEmail() + " - übersprungen");
-              }
-            }
-            catch (Exception e)
+            MailSender sender = new MailSender(
+                (String) Einstellungen.getEinstellung(Property.SMTPSERVER),
+                (String) Einstellungen.getEinstellung(Property.SMTPPORT),
+                (String) Einstellungen.getEinstellung(Property.SMTPAUTHUSER),
+                Einstellungen.getSmtpAuthPwd(),
+                (String) Einstellungen.getEinstellung(Property.SMTPFROMADDRESS),
+                (String) Einstellungen
+                    .getEinstellung(Property.SMTPFROMANZEIGENAME),
+                (String) Einstellungen.getEinstellung(Property.MAILALWAYSBCC),
+                (String) Einstellungen.getEinstellung(Property.MAILALWAYSCC),
+                (Boolean) Einstellungen.getEinstellung(Property.SMTPSSL),
+                (Boolean) Einstellungen.getEinstellung(Property.SMTPSTARTTLS),
+                (Integer) Einstellungen
+                    .getEinstellung(Property.MAILVERZOEGERUNG),
+                Einstellungen.getImapCopyData());
+
+            monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
+            monitor.setPercentComplete(0);
+            int zae = 0;
+            int sentCount = 0;
+
+            for (final MailEmpfaenger empf : getMail().getEmpfaenger())
             {
-              Logger.error("Fehler beim Mailversand", e);
-              monitor.log(empf.getEmail() + " - " + e.getMessage());
+              if (isInterrupted())
+              {
+                monitor.setStatus(ProgressMonitor.STATUS_ERROR);
+                monitor.setStatusText("Mailversand abgebrochen");
+                monitor.setPercentComplete(100);
+                return;
+              }
+              try
+              {
+                if (empf.getVersand() == null)
+                {
+                  Map<String, Object> map = new MitgliedMap().getMap(
+                      empf.getMitglied(), new AllgemeineMap().getMap(null));
+                  map.put("email", empf.getMitglied().getEmail());
+                  map.put("empf", empf.getMitglied());
+
+                  String betreffParsed = VelocityTool.eval(map, betr);
+                  String textParsed = VelocityTool.eval(map, txt);
+                  try
+                  {
+                    sender.sendMail(empf.getEmail(), betreffParsed, textParsed,
+                        anhang);
+                  }
+                  // Wenn eine ApplicationException geworfen wurde, wurde die
+                  // Mails erfolgreich versendet, erst danach trat ein Fehler
+                  // auf.
+                  catch (ApplicationException ae)
+                  {
+                    Logger.error("Fehler: ", ae);
+                    monitor.log(empf.getEmail() + " - "
+                        + ae.getMessage().split("\n")[0]);
+                  }
+                  sentCount++;
+                  monitor.log(empf.getEmail() + " - versendet");
+                  // Nachricht wurde erfolgreich versendet; speicher
+                  // Versand-Datum
+                  // persistent.
+                  empf.setVersand(new Timestamp(new Date().getTime()));
+                  empf.setMail(getMail());
+                  empf.store();
+                }
+                else
+                {
+                  monitor.log(empf.getEmail() + " - übersprungen");
+                }
+              }
+              catch (Exception e)
+              {
+                Logger.error("Fehler beim Mailversand", e);
+                monitor.log(empf.getEmail() + " - " + e.getMessage());
+              }
+              zae++;
+              double proz = (double) zae
+                  / (double) getMail().getEmpfaenger().size() * 100d;
+              monitor.setPercentComplete((int) proz);
             }
-            zae++;
-            double proz = (double) zae
-                / (double) getMail().getEmpfaenger().size() * 100d;
-            monitor.setPercentComplete((int) proz);
+
+            monitor.setPercentComplete(100);
+            monitor.setStatus(ProgressMonitor.STATUS_DONE);
+            monitor.setStatusText(
+                String.format("Anzahl verschickter Mails: %d", sentCount));
+            GUI.getStatusBar().setSuccessText(
+                "Mail" + (sentCount > 1 ? "s" : "") + " verschickt");
+
+            getMail().setVersand(new Timestamp(new Date().getTime()));
+            getMail().store();
+            updateInputs();
+            DBTransaction.commit();
           }
-          monitor.setPercentComplete(100);
-          monitor.setStatus(ProgressMonitor.STATUS_DONE);
-          monitor.setStatusText(
-              String.format("Anzahl verschickter Mails: %d", sentCount));
-          GUI.getStatusBar().setSuccessText(
-              "Mail" + (sentCount > 1 ? "s" : "") + " verschickt");
+          catch (ApplicationException e)
+          {
+            DBTransaction.rollback();
+            monitor.log("Fehler beim Senden der Mail: " + e.getMessage());
+          }
+          catch (Exception e)
+          {
+            DBTransaction.rollback();
+            Logger.error(e.getMessage(), e);
+            monitor.log("Fehler beim Senden der Mail: " + e.getMessage());
+          }
         }
-        catch (ApplicationException ae)
-        {
-          Logger.error("", ae);
-          monitor.log(ae.getMessage());
-        }
-        catch (Exception re)
-        {
-          Logger.error("", re);
-          monitor.log(re.getMessage());
-        }
-      }
 
-      @Override
-      public void interrupt()
-      {
-        this.cancel = true;
-      }
+        @Override
+        public void interrupt()
+        {
+          this.cancel = true;
+        }
 
-      @Override
-      public boolean isInterrupted()
-      {
-        return this.cancel;
-      }
-    };
-    Application.getController().start(t);
+        @Override
+        public boolean isInterrupted()
+        {
+          return this.cancel;
+        }
+      };
+      Application.getController().start(t);
+    }
+    catch (RemoteException e)
+    {
+      Logger.error("Fehler beim Mailversand", e);
+      throw new ApplicationException(
+          "Fehler beim Mailversand: " + e.getMessage());
+    }
   }
 
   @Override
