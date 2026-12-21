@@ -450,8 +450,6 @@ public class MailDetailControl extends VorZurueckControl
    */
   private void sendeMail() throws ApplicationException
   {
-    doStore();
-
     String text;
     try
     {
@@ -488,6 +486,7 @@ public class MailDetailControl extends VorZurueckControl
           try
           {
             DBTransaction.starten();
+            doStore();
 
             MailSender sender = new MailSender(
                 (String) Einstellungen.getEinstellung(Property.SMTPSERVER),
