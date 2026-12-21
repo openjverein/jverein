@@ -40,6 +40,7 @@ import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
 import de.jost_net.JVerein.gui.action.BugObjektEditAction;
 import de.jost_net.JVerein.gui.action.InsertVariableDialogAction;
+import de.jost_net.JVerein.gui.dialogs.AbrechnungVorschauDialog;
 import de.jost_net.JVerein.gui.dialogs.JVereinYesNoDialog;
 import de.jost_net.JVerein.gui.input.DisableTextAreaInput;
 import de.jost_net.JVerein.gui.input.FormularInput;
@@ -79,6 +80,7 @@ import de.willuhn.jameica.gui.util.Color;
 import de.willuhn.jameica.messaging.StatusBarMessage;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
+import de.willuhn.jameica.system.OperationCanceledException;
 import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -691,7 +693,14 @@ public abstract class AbstractAbrechnungControl
         {
           AbrechnungSEPA abrechnung = new AbrechnungSEPA();
           abrechnung.abrechnen(param, monitor, this, abrl -> {
-            // TODO VOrschau Dialog anzeigen
+            try
+            {
+              new AbrechnungVorschauDialog(abrl).open();
+            }
+            catch (Exception e)
+            {
+              throw new OperationCanceledException();
+            }
           });
 
           monitor.setPercentComplete(100);

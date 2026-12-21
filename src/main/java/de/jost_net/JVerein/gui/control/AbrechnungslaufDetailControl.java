@@ -126,6 +126,15 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     super(view);
   }
 
+  public AbrechnungslaufDetailControl(Abrechnungslauf abrl)
+  {
+    super(null);
+    if (abrl != null)
+    {
+      this.abrl = abrl;
+    }
+  }
+
   private Abrechnungslauf getAbrechnungslauf()
   {
     if (abrl != null)
@@ -142,8 +151,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       return datum;
     }
-    datum = new LabelInput(
-        Datum.formatDate(getAbrechnungslauf().getDatum()));
+    datum = new LabelInput(Datum.formatDate(getAbrechnungslauf().getDatum()));
     datum.setName("Datum");
     return datum;
   }
