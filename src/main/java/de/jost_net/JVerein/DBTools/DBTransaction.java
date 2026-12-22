@@ -35,18 +35,21 @@ public class DBTransaction
 
   private static final List<Runnable> afterRollback = new ArrayList<>();
 
-  public static void starten() throws ApplicationException
+  public static synchronized void starten() throws ApplicationException
   {
     if (transactionObjekt != null)
     {
       Logger.info("Datenbank Transaktion läuft bereits");
       return;
     }
-
     try
     {
-      transactionObjekt = Einstellungen.getDBService()
-          .createObject(Version.class, null);
+      if (transactionObjekt == null)
+      {
+        transactionObjekt = Einstellungen.getDBService()
+            .createObject(Version.class, null);
+      }
+
       transactionObjekt.transactionBegin();
 
       afterCommit.clear();
@@ -54,7 +57,6 @@ public class DBTransaction
     }
     catch (RemoteException ex)
     {
-      transactionObjekt = null;
       throw new ApplicationException(
           "Datenbank Transaktion kann nicht gestartet werden!", ex);
     }
@@ -78,7 +80,7 @@ public class DBTransaction
     afterRollback.add(action);
   }
 
-  public static void commit() throws ApplicationException
+  public static synchronized void commit() throws ApplicationException
   {
     if (transactionObjekt == null)
     {
@@ -93,6 +95,19 @@ public class DBTransaction
     }
     catch (RemoteException ex)
     {
+      Logger.error("Datenbank Commit fehlgeschlagen. Rollback wird versucht.",
+          ex);
+
+      try
+      {
+        transactionObjekt.transactionRollback();
+        transactionObjekt = null;
+      }
+      catch (RemoteException rollbackException)
+      {
+        ex.addSuppressed(rollbackException);
+      }
+
       throw new ApplicationException(
           "Datenbank Transaktion kann nicht abgeschlossen werden!", ex);
     }
@@ -104,7 +119,7 @@ public class DBTransaction
     }
   }
 
-  public static void rollback()
+  public static synchronized void rollback()
   {
     if (transactionObjekt == null)
     {
