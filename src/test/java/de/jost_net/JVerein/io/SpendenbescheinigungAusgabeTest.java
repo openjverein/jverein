@@ -75,6 +75,7 @@ class SpendenbescheinigungAusgabeTest
               + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
+      setzeAussteller(einstellungen);
       assertThrows(IOException.class,
           () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
     }
@@ -148,6 +149,7 @@ class SpendenbescheinigungAusgabeTest
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt");
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123");
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
+      setzeAussteller(einstellungen);
       assertThrows(IOException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
 
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
@@ -259,8 +261,13 @@ class SpendenbescheinigungAusgabeTest
         einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn(null);
         einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn(null);
         einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn(null);
+        einstellungen.when(() -> Einstellungen.getEinstellung(Property.NAME)).thenReturn(null);
+        einstellungen.when(() -> Einstellungen.getEinstellung(Property.STRASSE)).thenReturn(null);
+        einstellungen.when(() -> Einstellungen.getEinstellung(Property.PLZ)).thenReturn(null);
+        einstellungen.when(() -> Einstellungen.getEinstellung(Property.ORT)).thenReturn(null);
         for (Property property : List.of(Property.BESCHEIDDATUM, Property.VERANLAGUNGVON,
-            Property.VERANLAGUNGBIS, Property.FINANZAMT, Property.STEUERNUMMER, Property.BEGUENSTIGTERZWECK))
+            Property.VERANLAGUNGBIS, Property.FINANZAMT, Property.STEUERNUMMER, Property.BEGUENSTIGTERZWECK,
+            Property.NAME, Property.STRASSE, Property.PLZ, Property.ORT))
         {
           ApplicationException e = assertThrows(ApplicationException.class,
               () -> ausgabe.aufbereiten(liste, art, null, null, false, false, true));
@@ -272,10 +279,19 @@ class SpendenbescheinigungAusgabeTest
             case FINANZAMT -> "Finanzamt";
             case STEUERNUMMER -> "Steuernummer";
             case BEGUENSTIGTERZWECK -> "Begünstigter Zweck";
+            case NAME -> "Name";
+            case STRASSE -> "Straße";
+            case PLZ -> "PLZ";
+            case ORT -> "Ort";
             default -> throw new AssertionError(property);
           };
+          String bereich = switch (property)
+          {
+            case NAME, STRASSE, PLZ, ORT -> "Allgemein";
+            default -> "Spendenbescheinigungen";
+          };
           assertEquals("Einstellung \"" + bezeichnung
-              + "\" fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+              + "\" fehlt! Bitte unter Administration->Einstellungen->" + bereich + " eintragen.",
               e.getMessage());
           Object wert = switch (property)
           {
@@ -295,6 +311,96 @@ class SpendenbescheinigungAusgabeTest
               Ausgabeart.PDF, null, null, false, false, false));
       assertEquals("Dateiauswahl erreicht", e.getMessage());
     }
+  }
+
+  @Test
+  void standardformularErkenntFehlendenAussteller() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
+      setzeAussteller(einstellungen);
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT);
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.NAME)).thenReturn(Property.NAME.getDefault());
+      ApplicationException e = assertThrows(ApplicationException.class,
+          () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals("Einstellung \"Name\" fehlt! Bitte unter Administration->Einstellungen->Allgemein eintragen.",
+          e.getMessage());
+      setzeAussteller(einstellungen);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STRASSE)).thenReturn("  ");
+      e = assertThrows(ApplicationException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals("Einstellung \"Straße\" fehlt! Bitte unter Administration->Einstellungen->Allgemein eintragen.",
+          e.getMessage());
+    }
+  }
+
+  @Test
+  void individuellesFormularMeldetFehlendenVeranlagungszeitraum() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT)
+      {
+        @Override
+        protected boolean checkVersendet(ArrayList<? extends DBObject> list, Ausgabeart art)
+        {
+          return true;
+        }
+
+        @Override
+        protected String getDateiname(DBObject object) throws ApplicationException
+        {
+          throw new ApplicationException("Dateiauswahl erreicht");
+        }
+      };
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+      when(spb.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      when(spb.getSpendedatum()).thenReturn(Date.valueOf("2024-01-01"));
+      when(spb.getBetrag()).thenReturn(BigDecimal.ONE);
+      when(spb.getFormular()).thenReturn(mock(Formular.class));
+      ArrayList<Spendenbescheinigung> liste = new ArrayList<>(List.of(spb));
+
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
+      ApplicationException e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Einstellung \"Veranlagung von\" fehlt! Bitte unter Administration->Einstellungen"
+          + "->Spendenbescheinigungen eintragen.", e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
+          .thenReturn(Date.valueOf("2022-01-01"));
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Einstellung \"Veranlagung bis\" fehlt! Bitte unter Administration->Einstellungen"
+          + "->Spendenbescheinigungen eintragen.", e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Dateiauswahl erreicht", e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON)).thenReturn(null);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS)).thenReturn(null);
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Dateiauswahl erreicht", e.getMessage());
+      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.NAME), never());
+    }
+  }
+
+  private void setzeAussteller(MockedStatic<Einstellungen> einstellungen)
+  {
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.NAME)).thenReturn("Verein");
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.STRASSE)).thenReturn("Straße 1");
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.PLZ)).thenReturn("12345");
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.ORT)).thenReturn("Ort");
   }
 
   @Test

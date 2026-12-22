@@ -151,14 +151,14 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       if (((Spendenbescheinigung) object).getFormular() == null)
       {
         getSpendenbescheinigungDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
-        if (!getBooleanEinstellung(Property.VORLAEUFIG))
-        {
-          getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
-          getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
-        }
+        pruefeVeranlagungszeitraum();
         pruefeStandardformularEinstellungen();
         return;
       }
+    }
+    if (!list.isEmpty())
+    {
+      pruefeVeranlagungszeitraum();
     }
   }
 
@@ -724,22 +724,35 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     return datum;
   }
 
-  private void pruefeSpendenbescheinigungEinstellung(Property property, String bezeichnung)
+  private void pruefeVeranlagungszeitraum() throws RemoteException, ApplicationException
+  {
+    if (!getBooleanEinstellung(Property.VORLAEUFIG))
+    {
+      getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
+      getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
+    }
+  }
+
+  private void pruefeEinstellung(Property property, String bezeichnung, String bereich)
       throws RemoteException, ApplicationException
   {
     String wert = (String) Einstellungen.getEinstellung(property);
-    if (wert == null || wert.isBlank())
+    if (wert == null || wert.isBlank() || (property == Property.NAME && property.getDefault().equals(wert)))
     {
       throw new ApplicationException("Einstellung \"" + bezeichnung
-          + "\" fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
+          + "\" fehlt! Bitte unter Administration->Einstellungen->" + bereich + " eintragen.");
     }
   }
 
   private void pruefeStandardformularEinstellungen() throws RemoteException, ApplicationException
   {
-    pruefeSpendenbescheinigungEinstellung(Property.FINANZAMT, "Finanzamt");
-    pruefeSpendenbescheinigungEinstellung(Property.STEUERNUMMER, "Steuernummer");
-    pruefeSpendenbescheinigungEinstellung(Property.BEGUENSTIGTERZWECK, "Begünstigter Zweck");
+    pruefeEinstellung(Property.FINANZAMT, "Finanzamt", "Spendenbescheinigungen");
+    pruefeEinstellung(Property.STEUERNUMMER, "Steuernummer", "Spendenbescheinigungen");
+    pruefeEinstellung(Property.BEGUENSTIGTERZWECK, "Begünstigter Zweck", "Spendenbescheinigungen");
+    pruefeEinstellung(Property.NAME, "Name", "Allgemein");
+    pruefeEinstellung(Property.STRASSE, "Straße", "Allgemein");
+    pruefeEinstellung(Property.PLZ, "PLZ", "Allgemein");
+    pruefeEinstellung(Property.ORT, "Ort", "Allgemein");
   }
 
   @Override
@@ -768,12 +781,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
   {
     if (object != null)
     {
-      Spendenbescheinigung spb = (Spendenbescheinigung) object;
-      if (spb.getFormular() == null && !getBooleanEinstellung(Property.VORLAEUFIG))
-      {
-        getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
-        getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
-      }
+      pruefeVeranlagungszeitraum();
       return VorlageUtil
           .getName(VorlageTyp.SPENDENBESCHEINIGUNG_MITGLIED_DATEINAME, object);
     }
