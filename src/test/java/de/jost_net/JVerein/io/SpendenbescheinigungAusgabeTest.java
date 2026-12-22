@@ -47,7 +47,7 @@ class SpendenbescheinigungAusgabeTest
       ApplicationException e = assertThrows(ApplicationException.class,
           () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
       assertEquals(
-          "Bescheiddatum fehlt! Bitte unter Administration | Einstellungen | Spendenbescheinigungen eintragen.",
+          "Bescheiddatum fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
           e.getMessage());
 
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))

@@ -136,7 +136,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     if (bescheiddatum == null)
     {
       throw new ApplicationException(
-          "Bescheiddatum fehlt! Bitte unter Administration | Einstellungen | Spendenbescheinigungen eintragen.");
+          "Bescheiddatum fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
     }
     String bescheiddatumFormatiert = new JVDateFormatTTMMJJJJ()
         .format(bescheiddatum);
