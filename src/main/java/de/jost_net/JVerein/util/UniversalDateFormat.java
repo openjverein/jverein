@@ -24,11 +24,19 @@ public class UniversalDateFormat
 {
   public String format(String format, Date date)
   {
+    if (date == null || format == null || format.isBlank())
+    {
+      return "";
+    }
     return new SimpleDateFormat(format).format(date);
   }
 
   public Date parse(String format, String date) throws ParseException
   {
+    if (date == null || date.isBlank() || format == null || format.isBlank())
+    {
+      return null;
+    }
     return new SimpleDateFormat(format).parse(date);
   }
 }
