@@ -694,8 +694,6 @@ public abstract class AbstractAbrechnungControl
             // TODO VOrschau Dialog anzeigen
           });
 
-          monitor.setPercentComplete(100);
-          monitor.setStatus(ProgressMonitor.STATUS_DONE);
           GUI.getStatusBar()
               .setSuccessText("Abrechnung durchgeführt" + param.getText());
 
