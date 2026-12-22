@@ -625,62 +625,6 @@ public abstract class AbstractAbrechnungControl
   protected void startAbrechnung() throws ApplicationException, RemoteException
   {
     final AbrechnungSEPAParam param = getAbrechnungSEPAParam();
-    // Die Verzeichnisse sind unter der Klasse AbrechnungSEPA gespeichert
-    Settings dateiSettings = new Settings(AbrechnungSEPA.class);
-    dateiSettings.setStoreWhenRead(true);
-
-    if (param.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
-    {
-      Shell shell = GUI.getDisplay().getActiveShell();
-      FileDialog fd = new FileDialog(shell == null ? GUI.getShell() : shell,
-          SWT.SAVE);
-      fd.setText("SEPA-Ausgabedatei wählen.");
-      String path = dateiSettings.getString("lastdir.sepa",
-          System.getProperty("user.home"));
-      if (path != null && path.length() > 0)
-      {
-        fd.setFilterPath(path);
-      }
-      fd.setFileName(
-          VorlageUtil.getName(VorlageTyp.ABRECHNUNGSLAUF_SEPA_DATEINAME, param)
-              + ".xml");
-      String file = fd.open();
-      if (file == null || file.length() == 0)
-      {
-        throw new ApplicationException("Keine Datei ausgewählt!");
-      }
-      param.sepafileRCUR = new File(file);
-      // Wir merken uns noch das Verzeichnis fürs nächste mal
-      dateiSettings.setAttribute("lastdir.sepa",
-          param.sepafileRCUR.getParent());
-    }
-
-    // PDF-Datei für Basislastschrift2PDF
-    if (param.sepaprint)
-    {
-      Shell shell = GUI.getDisplay().getActiveShell();
-      FileDialog fd = new FileDialog(shell == null ? GUI.getShell() : shell,
-          SWT.SAVE);
-      fd.setText("PDF-Ausgabedatei wählen");
-
-      String path = dateiSettings.getString("lastdir.pdf",
-          System.getProperty("user.home"));
-      if (path != null && path.length() > 0)
-      {
-        fd.setFilterPath(path);
-      }
-      fd.setFileName(VorlageUtil.getName(
-          VorlageTyp.ABRECHNUNGSLAUF_LASTSCHRIFTEN_DATEINAME, param) + ".pdf");
-      String pdffileRCUR = fd.open();
-      if (pdffileRCUR == null)
-      {
-        return;
-      }
-      param.pdffileRCUR = pdffileRCUR;
-      // Wir merken uns noch das Verzeichnis fürs nächste mal
-      dateiSettings.setAttribute("lastdir.pdf",
-          new File(pdffileRCUR).getParent());
-    }
 
     BackgroundTask t = new BackgroundTask()
     {
@@ -697,6 +641,67 @@ public abstract class AbstractAbrechnungControl
             {
               throw new OperationCanceledException();
             }
+
+            GUI.getDisplay().syncExec(() -> {
+              // Die Verzeichnisse sind unter der Klasse AbrechnungSEPA
+              // gespeichert
+              Settings dateiSettings = new Settings(AbrechnungSEPA.class);
+              dateiSettings.setStoreWhenRead(true);
+
+              if (param.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
+              {
+                Shell shell = GUI.getDisplay().getActiveShell();
+                FileDialog fd = new FileDialog(
+                    shell == null ? GUI.getShell() : shell, SWT.SAVE);
+                fd.setText("SEPA-Ausgabedatei wählen.");
+                String path = dateiSettings.getString("lastdir.sepa",
+                    System.getProperty("user.home"));
+                if (path != null && path.length() > 0)
+                {
+                  fd.setFilterPath(path);
+                }
+                fd.setFileName(VorlageUtil.getName(
+                    VorlageTyp.ABRECHNUNGSLAUF_SEPA_DATEINAME, param) + ".xml");
+                String file = fd.open();
+                if (file == null || file.length() == 0)
+                {
+                  GUI.getStatusBar().setErrorText("Keine Datei ausgewählt!");
+                  return;
+                }
+                param.sepafileRCUR = new File(file);
+                // Wir merken uns noch das Verzeichnis fürs nächste mal
+                dateiSettings.setAttribute("lastdir.sepa",
+                    param.sepafileRCUR.getParent());
+              }
+
+              // PDF-Datei für Basislastschrift2PDF
+              if (param.sepaprint)
+              {
+                Shell shell = GUI.getDisplay().getActiveShell();
+                FileDialog fd = new FileDialog(
+                    shell == null ? GUI.getShell() : shell, SWT.SAVE);
+                fd.setText("PDF-Ausgabedatei wählen");
+
+                String path = dateiSettings.getString("lastdir.pdf",
+                    System.getProperty("user.home"));
+                if (path != null && path.length() > 0)
+                {
+                  fd.setFilterPath(path);
+                }
+                fd.setFileName(VorlageUtil.getName(
+                    VorlageTyp.ABRECHNUNGSLAUF_LASTSCHRIFTEN_DATEINAME, param)
+                    + ".pdf");
+                String pdffileRCUR = fd.open();
+                if (pdffileRCUR == null)
+                {
+                  return;
+                }
+                param.pdffileRCUR = pdffileRCUR;
+                // Wir merken uns noch das Verzeichnis fürs nächste mal
+                dateiSettings.setAttribute("lastdir.pdf",
+                    new File(pdffileRCUR).getParent());
+              }
+            });
           });
 
           monitor.setPercentComplete(100);
