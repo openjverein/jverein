@@ -141,6 +141,9 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       veranlagungVon = getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
       veranlagungBis = getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
     }
+    pruefeSpendenbescheinigungEinstellung(Property.FINANZAMT, "Finanzamt");
+    pruefeSpendenbescheinigungEinstellung(Property.STEUERNUMMER, "Steuernummer");
+    pruefeSpendenbescheinigungEinstellung(Property.BEGUENSTIGTERZWECK, "Begünstigter Zweck");
     if (fos == null)
     {
       fos = new FileOutputStream(file);
@@ -670,10 +673,21 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     Date datum = (Date) Einstellungen.getEinstellung(property);
     if (datum == null)
     {
-      throw new ApplicationException(bezeichnung
-          + " fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
+      throw new ApplicationException("Einstellung \"" + bezeichnung
+          + "\" fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
     }
     return datum;
+  }
+
+  private void pruefeSpendenbescheinigungEinstellung(Property property, String bezeichnung)
+      throws RemoteException, ApplicationException
+  {
+    String wert = (String) Einstellungen.getEinstellung(property);
+    if (wert == null || wert.isBlank())
+    {
+      throw new ApplicationException("Einstellung \"" + bezeichnung
+          + "\" fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
+    }
   }
 
   @Override

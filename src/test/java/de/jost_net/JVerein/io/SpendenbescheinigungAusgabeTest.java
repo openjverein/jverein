@@ -47,12 +47,30 @@ class SpendenbescheinigungAusgabeTest
       ApplicationException e = assertThrows(ApplicationException.class,
           () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
       assertEquals(
-          "Bescheiddatum fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          "Einstellung \"Bescheiddatum\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
 
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
           .thenReturn(Date.valueOf("2024-01-01"));
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
+      e = assertThrows(ApplicationException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals("Einstellung \"Finanzamt\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
+          e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("  ");
+      e = assertThrows(ApplicationException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals("Einstellung \"Steuernummer\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
+          e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123");
+      e = assertThrows(ApplicationException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals(
+          "Einstellung \"Begünstigter Zweck\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
+          e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
       assertThrows(IOException.class,
           () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
     }
@@ -73,14 +91,16 @@ class SpendenbescheinigungAusgabeTest
       ApplicationException e = assertThrows(ApplicationException.class,
           () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
       assertEquals(
-          "Veranlagung von fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          "Einstellung \"Veranlagung von\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
           .thenReturn(Date.valueOf("2022-01-01"));
       e = assertThrows(ApplicationException.class,
           () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
       assertEquals(
-          "Veranlagung bis fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          "Einstellung \"Veranlagung bis\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
     }
   }
@@ -100,18 +120,23 @@ class SpendenbescheinigungAusgabeTest
       ApplicationException e = assertThrows(ApplicationException.class,
           () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
       assertEquals(
-          "Veranlagung von fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          "Einstellung \"Veranlagung von\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
 
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
           .thenReturn(Date.valueOf("2022-01-01"));
       e = assertThrows(ApplicationException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
       assertEquals(
-          "Veranlagung bis fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          "Einstellung \"Veranlagung bis\" fehlt! Bitte unter Administration->Einstellungen"
+              + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
 
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS))
           .thenReturn(Date.valueOf("2024-01-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
       assertThrows(IOException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
 
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
