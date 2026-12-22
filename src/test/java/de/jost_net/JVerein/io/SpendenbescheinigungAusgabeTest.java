@@ -52,8 +52,75 @@ class SpendenbescheinigungAusgabeTest
 
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
           .thenReturn(Date.valueOf("2024-01-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
       assertThrows(IOException.class,
           () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+    }
+  }
+
+  @Test
+  void fehlenderVeranlagungszeitraumWirdVorDerDateinamenermittlungGemeldet() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+      when(spb.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT);
+      ArrayList<Spendenbescheinigung> liste = new ArrayList<>(List.of(spb));
+
+      ApplicationException e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals(
+          "Veranlagung von fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
+          .thenReturn(Date.valueOf("2022-01-01"));
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals(
+          "Veranlagung bis fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          e.getMessage());
+    }
+  }
+
+  @Test
+  void standardformularBenoetigtVeranlagungszeitraumNurOhneBescheidNach60a() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT);
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+
+      ApplicationException e = assertThrows(ApplicationException.class,
+          () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals(
+          "Veranlagung von fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          e.getMessage());
+
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
+          .thenReturn(Date.valueOf("2022-01-01"));
+      e = assertThrows(ApplicationException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      assertEquals(
+          "Veranlagung bis fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.",
+          e.getMessage());
+
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      assertThrows(IOException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON)).thenReturn(null);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS)).thenReturn(null);
+      einstellungen.clearInvocations();
+      assertThrows(IOException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
+      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON), never());
+      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS), never());
     }
   }
 

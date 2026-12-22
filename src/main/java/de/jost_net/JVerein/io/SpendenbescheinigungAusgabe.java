@@ -121,8 +121,8 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
    * 
    * @param spb
    *          Die Spendenbescheinigung aus der Datenbank
-   * @param fileName
-   *          Der Dateiname, wohin das Dokument geschrieben werden soll
+   * @param file
+   *          Datei, in die das Dokument geschrieben werden soll
    * @throws IOException
    * @throws DocumentException
    * @throws ApplicationException
@@ -131,15 +131,16 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       Spendenbescheinigung spb, File file, Adressblatt adressblatt)
       throws IOException, DocumentException, ApplicationException
   {
-    Date bescheiddatum = (Date) Einstellungen
-        .getEinstellung(Property.BESCHEIDDATUM);
-    if (bescheiddatum == null)
+    Date bescheiddatum = getSpendenbescheinigungDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
+    String bescheiddatumFormatiert = new JVDateFormatTTMMJJJJ().format(bescheiddatum);
+    boolean vorlaeufig = (Boolean) Einstellungen.getEinstellung(Property.VORLAEUFIG);
+    Date veranlagungVon = null;
+    Date veranlagungBis = null;
+    if (!vorlaeufig)
     {
-      throw new ApplicationException(
-          "Bescheiddatum fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
+      veranlagungVon = getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
+      veranlagungBis = getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
     }
-    String bescheiddatumFormatiert = new JVDateFormatTTMMJJJJ()
-        .format(bescheiddatum);
     if (fos == null)
     {
       fos = new FileOutputStream(file);
@@ -344,7 +345,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     {
       rpt.add(new Paragraph(" ", Reporter.getFreeSans(8)));
     }
-    if ((Boolean) Einstellungen.getEinstellung(Property.VORLAEUFIG))
+    if (vorlaeufig)
     {
       // Verein neu gegründet, hat noch keinen Bescheid
       String txt = "     Wir sind wegen "
@@ -401,11 +402,9 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           + ", vom "
           + bescheiddatumFormatiert
           + " für den letzten Veranlagungszeitraum "
-          + new JVDateFormatJJJJ().format(
-              (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
+          + new JVDateFormatJJJJ().format(veranlagungVon)
           + " bis "
-          + new JVDateFormatJJJJ().format(
-              (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGBIS))
+          + new JVDateFormatJJJJ().format(veranlagungBis)
           + " nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach "
           + "§ 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.\n ";
       Paragraph p = new Paragraph();
@@ -665,6 +664,18 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
         + (String) Einstellungen.getEinstellung(Property.ORT);
   }
 
+  private Date getSpendenbescheinigungDatum(Property property, String bezeichnung)
+      throws RemoteException, ApplicationException
+  {
+    Date datum = (Date) Einstellungen.getEinstellung(property);
+    if (datum == null)
+    {
+      throw new ApplicationException(bezeichnung
+          + " fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
+    }
+    return datum;
+  }
+
   @Override
   protected String getZipDateiname(DBObject object) throws RemoteException
   {
@@ -687,10 +698,16 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
   }
 
   @Override
-  protected String getDateiname(DBObject object) throws RemoteException
+  protected String getDateiname(DBObject object) throws RemoteException, ApplicationException
   {
     if (object != null)
     {
+      Spendenbescheinigung spb = (Spendenbescheinigung) object;
+      if (spb.getFormular() == null && !(Boolean) Einstellungen.getEinstellung(Property.VORLAEUFIG))
+      {
+        getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
+        getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
+      }
       return VorlageUtil
           .getName(VorlageTyp.SPENDENBESCHEINIGUNG_MITGLIED_DATEINAME, object);
     }

@@ -303,8 +303,7 @@ public abstract class AbstractAusgabe
    * @return Der Dateiname
    * @throws RemoteException
    */
-  protected abstract String getDateiname(DBObject object)
-      throws RemoteException;
+  protected abstract String getDateiname(DBObject object) throws RemoteException, ApplicationException;
 
   /**
    * Liefert das Formular für das Object
