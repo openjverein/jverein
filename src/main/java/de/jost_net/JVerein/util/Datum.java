@@ -100,6 +100,10 @@ public class Datum
 
   public static Date toDate(String value) throws ParseException
   {
+    if (value == null || value.isBlank())
+    {
+      return null;
+    }
     SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
     return sdf.parse(value);
   }
