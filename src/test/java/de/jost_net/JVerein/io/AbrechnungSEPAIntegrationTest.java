@@ -762,6 +762,15 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
 
     assertEquals(dateienVorher, dateienImBelegspeicher(),
         "Nach dem Rollback sind verwaiste Buchungsbelege vorhanden");
+
+    // TODO Einstellungen müssen explizit neu geladen werden, sollte noch anders
+    // gelöst werden
+    Einstellungen.loadEinstellungen();
+
+    assertEquals(1,
+        Einstellungen.getEinstellung(Property.BELEG_ZAEHLER_BUCHUNG));
+
+    assertEquals(1, Einstellungen.getEinstellung(Property.RECHNUNG_ZAHLER));
   }
 
   private List<Path> dateienImBelegspeicher() throws Exception
