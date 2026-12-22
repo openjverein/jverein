@@ -143,6 +143,26 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     super.aufbereiten(list, art, betreff, text, pdfa, encrypt, versanddatum);
   }
 
+  @Override
+  protected void pruefeVorAusgabe(ArrayList<? extends DBObject> list)
+      throws RemoteException, ApplicationException
+  {
+    for (DBObject object : list)
+    {
+      if (((Spendenbescheinigung) object).getFormular() == null)
+      {
+        getSpendenbescheinigungDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
+        if (!getBooleanEinstellung(Property.VORLAEUFIG))
+        {
+          getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
+          getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
+        }
+        pruefeStandardformularEinstellungen();
+        return;
+      }
+    }
+  }
+
   /**
    * Generierung des Standard-Dokumentes zu verwenden für Spendenbescheinigungen
    * ab 01.01.2014
@@ -170,9 +190,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       veranlagungVon = getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
       veranlagungBis = getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
     }
-    pruefeSpendenbescheinigungEinstellung(Property.FINANZAMT, "Finanzamt");
-    pruefeSpendenbescheinigungEinstellung(Property.STEUERNUMMER, "Steuernummer");
-    pruefeSpendenbescheinigungEinstellung(Property.BEGUENSTIGTERZWECK, "Begünstigter Zweck");
+    pruefeStandardformularEinstellungen();
     if (fos == null)
     {
       fos = new FileOutputStream(file);
@@ -716,6 +734,13 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       throw new ApplicationException("Einstellung \"" + bezeichnung
           + "\" fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
     }
+  }
+
+  private void pruefeStandardformularEinstellungen() throws RemoteException, ApplicationException
+  {
+    pruefeSpendenbescheinigungEinstellung(Property.FINANZAMT, "Finanzamt");
+    pruefeSpendenbescheinigungEinstellung(Property.STEUERNUMMER, "Steuernummer");
+    pruefeSpendenbescheinigungEinstellung(Property.BEGUENSTIGTERZWECK, "Begünstigter Zweck");
   }
 
   @Override

@@ -83,6 +83,7 @@ public abstract class AbstractAusgabe
     {
       return;
     }
+    pruefeVorAusgabe(list);
 
     DBObject dateinameContext = null;
     if (list.size() == 1)
@@ -178,6 +179,11 @@ public abstract class AbstractAusgabe
         new ZipMailer(file, betreff, text);
         break;
     }
+  }
+
+  protected void pruefeVorAusgabe(ArrayList<? extends DBObject> list)
+      throws RemoteException, ApplicationException
+  {
   }
 
   /**
