@@ -3,12 +3,16 @@ package de.jost_net.JVerein.io;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
+import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Date;
 import java.util.ArrayList;
@@ -17,20 +21,30 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
+import com.itextpdf.text.pdf.PdfReader;
+import com.itextpdf.text.pdf.parser.PdfTextExtractor;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.JVereinPlugin;
 import de.jost_net.JVerein.keys.Adressblatt;
 import de.jost_net.JVerein.keys.Ausgabeart;
+import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.Spendenart;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.willuhn.datasource.rmi.DBObject;
+import de.willuhn.jameica.plugin.Manifest;
+import de.willuhn.jameica.plugin.PluginLoader;
+import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.Settings;
 import de.willuhn.util.ApplicationException;
 
@@ -38,6 +52,112 @@ class SpendenbescheinigungAusgabeTest
 {
   @TempDir
   Path directory;
+
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void standardformularEnthaeltSteuerangaben(boolean vorlaeufig) throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class);
+        MockedStatic<Application> application = Mockito.mockStatic(Application.class))
+    {
+      PluginLoader pluginLoader = mock(PluginLoader.class);
+      JVereinPlugin plugin = mock(JVereinPlugin.class);
+      doReturn(new Manifest(new File("plugin.xml").getAbsoluteFile())).when(plugin).getManifest();
+      when(pluginLoader.getPlugin(JVereinPlugin.class)).thenReturn(plugin);
+      application.when(Application::getPluginLoader).thenReturn(pluginLoader);
+
+      setzeAussteller(einstellungen);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STAAT)).thenReturn("DE");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.IBAN)).thenReturn("");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BIC)).thenReturn("");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.TABELLEN_HEADER_TRANSPARENT)).thenReturn(false);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.TABELLEN_ZELLEN_TRANSPARENT)).thenReturn(false);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.MITGLIEDSBETRAEGE)).thenReturn(false);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN)).thenReturn(false);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt Musterstadt");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123/456/789");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          .thenReturn(Date.valueOf("2024-06-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(vorlaeufig);
+      if (!vorlaeufig)
+      {
+        einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
+            .thenReturn(Date.valueOf("2022-01-01"));
+        einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS))
+            .thenReturn(Date.valueOf("2024-12-31"));
+      }
+
+      Buchung buchung = mock(Buchung.class);
+      when(buchung.getVerzicht()).thenReturn(false);
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+      when(spb.getID()).thenReturn("1");
+      when(spb.getBuchungen()).thenReturn(List.of(buchung));
+      when(spb.getSpendenart()).thenReturn(Spendenart.GELDSPENDE);
+      when(spb.getBetrag()).thenReturn(new BigDecimal("123.45"));
+      when(spb.getZeile1()).thenReturn("Herr");
+      when(spb.getZeile2()).thenReturn("Max Mustermann");
+      when(spb.getZeile3()).thenReturn("Musterstraße 2");
+      when(spb.getZeile4()).thenReturn("12345 Musterstadt");
+      when(spb.getZeile5()).thenReturn("");
+      when(spb.getZeile6()).thenReturn("");
+      when(spb.getZeile7()).thenReturn("");
+      when(spb.getSpendedatum()).thenReturn(Date.valueOf("2024-05-01"));
+      when(spb.getZeitraumBis()).thenReturn(Date.valueOf("2024-05-01"));
+      when(spb.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-02"));
+      when(spb.getUnterlagenWertermittlung()).thenReturn(false);
+      when(spb.getHerkunftSpende()).thenReturn(HerkunftSpende.KEINEANGABEN);
+
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT);
+      Path datei = directory.resolve("spendenbescheinigung.pdf");
+      ausgabe.createPDF(null, null, datei.toFile(), spb);
+      ausgabe.closeDocument(null, spb);
+
+      PdfReader reader = new PdfReader(Files.readAllBytes(datei));
+      StringBuilder inhalt = new StringBuilder();
+      try
+      {
+        for (int seite = 1; seite <= reader.getNumberOfPages(); seite++)
+        {
+          inhalt.append(PdfTextExtractor.getTextFromPage(reader, seite)).append('\n');
+        }
+      }
+      finally
+      {
+        reader.close();
+      }
+      String text = inhalt.toString().replaceAll("-\\s+", "").replaceAll("\\s+", " ");
+      assertTrue(text.contains("Verein, Straße 1, 12345 Ort"), text);
+      assertTrue(text.contains("Max Mustermann"), text);
+      assertTrue(text.contains("123,45"), text);
+      assertTrue(text.contains("01.05.2024"), text);
+      assertTrue(text.contains("02.01.2025"), text);
+      assertTrue(text.contains("Wer vorsätzlich oder grob fahrlässig eine unrichtige Zuwendungsbestätigung "
+          + "erstellt oder veranlasst, dass Zuwendungen nicht zu den in der Zuwendungsbestätigung "
+          + "angegebenen steuerbegünstigten Zwecken verwendet werden, haftet für die entgangene Steuer "
+          + "(§ 10b Absatz 4 EStG, § 9 Absatz 3 KStG, § 9 Nummer 5 GewStG)."), text);
+      assertTrue(text.contains("Diese Bestätigung wird nicht als Nachweis für die steuerliche Berücksichtigung "
+          + "der Zuwendung anerkannt, wenn das Datum des Freistellungsbescheides länger als 5 Jahre bzw. "
+          + "das Datum der Feststellung der Einhaltung der satzungsmäßigen Voraussetzungen nach § 60a Abs. 1 AO "
+          + "länger als 3 Jahre seit Ausstellung des Bescheides zurückliegt (§ 63 Abs. 5 AO)."), text);
+      if (vorlaeufig)
+      {
+        assertTrue(text.contains("❑ Wir sind wegen Förderung"), text);
+        assertTrue(text.contains("✕ Die Einhaltung der satzungsgemäßen Voraussetzungen nach den "
+            + "§§ 51, 59, 60 und 61 AO wurde vom Finanzamt Finanzamt Musterstadt, "
+            + "StNr. 123/456/789, mit Bescheid vom 01.06.2024 nach § 60a AO gesondert festgestellt. "
+            + "Wir fördern nach unserer Satzung Sport."), text);
+      }
+      else
+      {
+        assertTrue(text.contains("✕ Wir sind wegen Sport nach dem Freistellungsbescheid bzw. "
+            + "nach der Anlage zum Körperschaftssteuerbescheid des Finanzamtes Finanzamt Musterstadt, "
+            + "StNr. 123/456/789, vom 01.06.2024 für den letzten Veranlagungszeitraum 2022 bis 2024"), text);
+        assertTrue(text.contains("❑ Die Einhaltung der satzungsgemäßen Voraussetzungen"), text);
+      }
+    }
+  }
 
   @Test
   void standardformularBenoetigtBescheiddatum() throws Exception
