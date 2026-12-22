@@ -49,8 +49,7 @@ import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
-import de.jost_net.JVerein.util.JVDateFormatJJJJ;
-import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
+import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.util.ApplicationException;
@@ -181,7 +180,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       throws IOException, DocumentException, ApplicationException
   {
     Date bescheiddatum = getSpendenbescheinigungDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
-    String bescheiddatumFormatiert = new JVDateFormatTTMMJJJJ().format(bescheiddatum);
+    String bescheiddatumFormatiert = Datum.formatDate(bescheiddatum);
     boolean vorlaeufig = getBooleanEinstellung(Property.VORLAEUFIG);
     Date veranlagungVon = null;
     Date veranlagungBis = null;
@@ -453,9 +452,9 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           + ", vom "
           + bescheiddatumFormatiert
           + " für den letzten Veranlagungszeitraum "
-          + new JVDateFormatJJJJ().format(veranlagungVon)
+          + Datum.getJahr(veranlagungVon)
           + " bis "
-          + new JVDateFormatJJJJ().format(veranlagungBis)
+          + Datum.getJahr(veranlagungBis)
           + " nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach "
           + "§ 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.\n ";
       p.add(new Chunk((char) 53,
@@ -559,7 +558,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     }
     rpt.add(
         "\n" + Einstellungen.getEinstellung(Property.ORT) + ", "
-            + new JVDateFormatTTMMJJJJ().format(spb.getBescheinigungsdatum()),
+            + Datum.formatDate(spb.getBescheinigungsdatum()),
         9);
 
     rpt.addLight(
