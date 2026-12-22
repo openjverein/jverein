@@ -134,8 +134,10 @@ public class Datum
   /**
    * Addiert (oder subtrahiert bei negativem Wert) Jahre zu einem Datum.
    *
-   * @param datum das Ausgangsdatum.
-   * @param jahre die Anzahl der zu addierenden Jahre.
+   * @param datum
+   *          das Ausgangsdatum.
+   * @param jahre
+   *          die Anzahl der zu addierenden Jahre.
    * @return das um jahre verschobene Datum.
    */
   public static Date addJahre(Date datum, int jahre)
@@ -155,7 +157,7 @@ public class Datum
   }
 
   /**
-   * Gibt einen Leerstring aus, falls der Text null ist.
+   * Gibt einen Leerstring aus, falls Date null ist.
    * 
    * @return der Text oder Leerstring - niemals null.
    */
