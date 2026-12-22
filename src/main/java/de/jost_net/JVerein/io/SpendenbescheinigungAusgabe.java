@@ -129,7 +129,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
             "PDF mit Standard und individuellen Spendenbescheinigungen wird nicht unterstützt!");
       }
       if (buchungen != null && buchungen.size() > 1
-          && Boolean.TRUE.equals(Einstellungen.getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART)))
+          && getBooleanEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART))
       {
         for (Buchung buchung : buchungen)
         {
@@ -161,7 +161,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
   {
     Date bescheiddatum = getSpendenbescheinigungDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
     String bescheiddatumFormatiert = new JVDateFormatTTMMJJJJ().format(bescheiddatum);
-    boolean vorlaeufig = (Boolean) Einstellungen.getEinstellung(Property.VORLAEUFIG);
+    boolean vorlaeufig = getBooleanEinstellung(Property.VORLAEUFIG);
     Date veranlagungVon = null;
     Date veranlagungBis = null;
     if (!vorlaeufig)
@@ -353,7 +353,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
 
     if (!isSammelbestaetigung && spb.getSpendenart() != Spendenart.SACHSPENDE)
     {
-      if (spb.getBuchungen().get(0).getVerzicht().booleanValue())
+      if (spb.getBuchungen().get(0).getVerzicht())
       {
         verzichtJa = (char) 53; // X
         verzichtNein = (char) 113; // box leer
@@ -496,7 +496,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       p.setIndentationLeft((float) 17.5);
       p.setMultipliedLeading(1.5f);
       char mitgliedBetraege = (char) 113; // box leer
-      if (!(Boolean) Einstellungen.getEinstellung(Property.MITGLIEDSBETRAEGE))
+      if (!getBooleanEinstellung(Property.MITGLIEDSBETRAEGE))
       {
         mitgliedBetraege = (char) 53; // X
       }
@@ -528,7 +528,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     boolean unterschriftDrucken = false;
     String unterschrift = (String) Einstellungen
         .getEinstellung(Property.UNTERSCHRIFT);
-    if ((Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN)
+    if (getBooleanEinstellung(Property.UNTERSCHRIFTDRUCKEN)
         && unterschrift != null && !unterschrift.isBlank()
         && spb.isEchteGeldspende())
     {
@@ -607,8 +607,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           BaseColor.LIGHT_GRAY);
       rpt.createHeader();
 
-      boolean printBuchungsart = (Boolean) Einstellungen
-          .getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART);
+      boolean printBuchungsart = getBooleanEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART);
 
       /* Buchungszeilen */
       for (Buchung buchung : buchungen)
@@ -625,7 +624,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
         }
         rpt.addColumn(verwendung, Element.ALIGN_LEFT);
         String verzicht = "";
-        if (buchung.getVerzicht().booleanValue())
+        if (buchung.getVerzicht())
         {
           verzicht = "ja";
         }
@@ -695,6 +694,11 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
         + (String) Einstellungen.getEinstellung(Property.ORT);
   }
 
+  private boolean getBooleanEinstellung(Property property) throws RemoteException
+  {
+    return Boolean.TRUE.equals((Boolean) Einstellungen.getEinstellung(property));
+  }
+
   private Date getSpendenbescheinigungDatum(Property property, String bezeichnung)
       throws RemoteException, ApplicationException
   {
@@ -745,7 +749,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     if (object != null)
     {
       Spendenbescheinigung spb = (Spendenbescheinigung) object;
-      if (spb.getFormular() == null && !(Boolean) Einstellungen.getEinstellung(Property.VORLAEUFIG))
+      if (spb.getFormular() == null && !getBooleanEinstellung(Property.VORLAEUFIG))
       {
         getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
         getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");

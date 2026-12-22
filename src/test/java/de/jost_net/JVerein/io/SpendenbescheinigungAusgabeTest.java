@@ -86,7 +86,7 @@ class SpendenbescheinigungAusgabeTest
     try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
         MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
     {
-      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(null);
       Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
       when(spb.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
       when(spb.getSpendedatum()).thenReturn(Date.valueOf("2024-01-01"));
@@ -101,6 +101,7 @@ class SpendenbescheinigungAusgabeTest
           "Einstellung \"Veranlagung von\" fehlt! Bitte unter Administration->Einstellungen"
               + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
           .thenReturn(Date.valueOf("2022-01-01"));
       e = assertThrows(ApplicationException.class,
@@ -120,7 +121,7 @@ class SpendenbescheinigungAusgabeTest
     {
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
           .thenReturn(Date.valueOf("2024-01-01"));
-      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(null);
       SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT);
       Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
 
@@ -131,6 +132,7 @@ class SpendenbescheinigungAusgabeTest
               + "->Spendenbescheinigungen eintragen.",
           e.getMessage());
 
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
           .thenReturn(Date.valueOf("2022-01-01"));
       e = assertThrows(ApplicationException.class, () -> ausgabe.createPDF(null, null, directory.toFile(), spb));
