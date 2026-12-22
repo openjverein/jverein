@@ -77,6 +77,7 @@ public abstract class AbstractJVereinTest
     application.when(Application::getClassLoader).thenReturn(loader);
 
     Config config = mock(Config.class);
+    when(config.getLogLevel()).thenReturn("INFO");
     application.when(Application::getConfig).thenReturn(config);
 
     new ClassService().prepareClasses(manifest);

@@ -184,13 +184,17 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     }
     if (isNewObject())
     {
-      empfaenger = new ArrayList<>();
+      if (empfaenger == null)
+      {
+        empfaenger = new ArrayList<>();
+      }
       return empfaenger;
     }
     DBIterator<MailEmpfaenger> it = Einstellungen.getDBService()
         .createList(MailEmpfaenger.class);
     it.addFilter("mail = ?", getID());
-    return PseudoIterator.asList(it);
+    empfaenger = PseudoIterator.asList(it);
+    return empfaenger;
   }
 
   @Override
@@ -214,7 +218,10 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     }
     if (isNewObject())
     {
-      anhang = new ArrayList<>();
+      if (anhang == null)
+      {
+        anhang = new ArrayList<>();
+      }
       return anhang;
     }
     DBIterator<MailAnhang> it = Einstellungen.getDBService()
