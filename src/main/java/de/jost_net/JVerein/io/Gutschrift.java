@@ -348,8 +348,8 @@ public class Gutschrift extends SEPASupport
 
     // Überweisungen erzeugen
     ueberweisung = generiereUeberweisung(prov, zweck, ueberweisungsbetrag);
-    if (ueberweisungsbetrag > LIMIT & ueberweisung.getIban() != null
-        & !ueberweisung.getIban().isEmpty())
+    if (ueberweisungsbetrag > LIMIT && ueberweisung.getIban() != null
+        && !ueberweisung.getIban().isEmpty())
     {
       ueberweisungen.add(ueberweisung);
       monitor.setStatusText(MARKER + "Überweisung erzeugt");

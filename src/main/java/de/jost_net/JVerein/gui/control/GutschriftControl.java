@@ -618,7 +618,7 @@ public class GutschriftControl extends AbstractAbrechnungControl
 
     // Bei Lastschrift ohne Zahler erstatten wir auf das gleiche Konto
     // wie bei der Lastschrift
-    if (provider.getGutschriftZahler() != null & provider.getGutschriftZahler()
+    if (provider.getGutschriftZahler() != null && provider.getGutschriftZahler()
         .getZahlungsweg() != Zahlungsweg.BARZAHLUNG)
     {
       String iban = provider.getGutschriftZahler().getIban();
