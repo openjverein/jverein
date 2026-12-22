@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.sql.Date;
 import java.util.ArrayList;
@@ -24,6 +25,9 @@ import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.keys.Adressblatt;
 import de.jost_net.JVerein.keys.Ausgabeart;
+import de.jost_net.JVerein.keys.Spendenart;
+import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.willuhn.datasource.rmi.DBObject;
@@ -85,6 +89,9 @@ class SpendenbescheinigungAusgabeTest
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
       Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
       when(spb.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      when(spb.getSpendedatum()).thenReturn(Date.valueOf("2024-01-01"));
+      when(spb.getBetrag()).thenReturn(BigDecimal.ONE);
+      when(spb.getSpendenart()).thenReturn(Spendenart.SACHSPENDE);
       SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT);
       ArrayList<Spendenbescheinigung> liste = new ArrayList<>(List.of(spb));
 
@@ -191,6 +198,11 @@ class SpendenbescheinigungAusgabeTest
       Spendenbescheinigung individuell = mock(Spendenbescheinigung.class);
       when(standard.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
       when(individuell.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      when(standard.getSpendedatum()).thenReturn(Date.valueOf("2024-01-01"));
+      when(individuell.getSpendedatum()).thenReturn(Date.valueOf("2024-01-01"));
+      when(standard.getBetrag()).thenReturn(BigDecimal.ONE);
+      when(individuell.getBetrag()).thenReturn(BigDecimal.ONE);
+      when(standard.getSpendenart()).thenReturn(Spendenart.SACHSPENDE);
       when(individuell.getFormular()).thenReturn(mock(Formular.class));
 
       for (Spendenbescheinigung spb : List.of(standard, individuell))
@@ -200,6 +212,58 @@ class SpendenbescheinigungAusgabeTest
       }
       einstellungen.verify(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM),
           never());
+    }
+  }
+
+  @Test
+  void fehlendeDatenWerdenVorDerAusgabeBenannt() throws Exception
+  {
+    try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
+        MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
+    {
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT)
+      {
+        @Override
+        protected boolean checkVersendet(ArrayList<? extends DBObject> list, Ausgabeart art)
+        {
+          return false;
+        }
+      };
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+      ArrayList<Spendenbescheinigung> liste = new ArrayList<>(List.of(spb));
+
+      ApplicationException e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Datum der Spendenbescheinigung fehlt.", e.getMessage());
+      when(spb.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Spendedatum der Spendenbescheinigung fehlt.", e.getMessage());
+      when(spb.getSpendedatum()).thenReturn(Date.valueOf("2024-01-01"));
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Betrag der Spendenbescheinigung fehlt.", e.getMessage());
+      when(spb.getBetrag()).thenReturn(BigDecimal.ONE);
+      when(spb.getSpendenart()).thenReturn(Spendenart.GELDSPENDE);
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Der Spendenbescheinigung ist keine Buchung zugeordnet.", e.getMessage());
+
+      Buchung buchung = mock(Buchung.class);
+      Buchung buchung2 = mock(Buchung.class);
+      when(spb.getBuchungen()).thenReturn(List.of(buchung, buchung2));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART))
+          .thenReturn(true);
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Bei einer Buchung der Spendenbescheinigung fehlt die Buchungsart.", e.getMessage());
+      when(buchung.getBuchungsart()).thenReturn(mock(Buchungsart.class));
+      when(buchung2.getBuchungsart()).thenReturn(mock(Buchungsart.class));
+      assertDoesNotThrow(() -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
+      when(buchung.getBuchungsart()).thenReturn(null);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART))
+          .thenReturn(false);
+      assertDoesNotThrow(() -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
     }
   }
 }

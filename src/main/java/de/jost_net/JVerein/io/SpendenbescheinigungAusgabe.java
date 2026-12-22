@@ -91,6 +91,19 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     for (DBObject o : list)
     {
       Spendenbescheinigung spb = (Spendenbescheinigung) o;
+      if (spb.getBescheinigungsdatum() == null)
+      {
+        throw new ApplicationException("Datum der Spendenbescheinigung fehlt.");
+      }
+      if (spb.getSpendedatum() == null)
+      {
+        throw new ApplicationException("Spendedatum der Spendenbescheinigung fehlt.");
+      }
+      List<Buchung> buchungen = spb.getBuchungen();
+      if (spb.getBetrag() == null)
+      {
+        throw new ApplicationException("Betrag der Spendenbescheinigung fehlt.");
+      }
       gc.setTime(spb.getBescheinigungsdatum());
       Formular spendeformular = spb.getFormular();
       if (spendeformular == null && (gc.get(GregorianCalendar.YEAR) <= 2013))
@@ -101,6 +114,10 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       if (spendeformular == null)
       {
         standard = true;
+        if (spb.getSpendenart() == Spendenart.GELDSPENDE && (buchungen == null || buchungen.isEmpty()))
+        {
+          throw new ApplicationException("Der Spendenbescheinigung ist keine Buchung zugeordnet.");
+        }
       }
       else
       {
@@ -110,6 +127,17 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       {
         throw new ApplicationException(
             "PDF mit Standard und individuellen Spendenbescheinigungen wird nicht unterstützt!");
+      }
+      if (buchungen != null && buchungen.size() > 1
+          && Boolean.TRUE.equals(Einstellungen.getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART)))
+      {
+        for (Buchung buchung : buchungen)
+        {
+          if (buchung.getBuchungsart() == null)
+          {
+            throw new ApplicationException("Bei einer Buchung der Spendenbescheinigung fehlt die Buchungsart.");
+          }
+        }
       }
     }
     super.aufbereiten(list, art, betreff, text, pdfa, encrypt, versanddatum);
