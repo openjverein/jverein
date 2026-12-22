@@ -104,7 +104,7 @@ public class AbrechnungSEPA extends SEPASupport
 
   public interface AbrechnungCallback
   {
-    void confirm(Abrechnungslauf abrechnungslauf) throws ApplicationException;
+    void confirm(Abrechnungslauf abrechnungslauf) throws Exception;
   }
 
   /**

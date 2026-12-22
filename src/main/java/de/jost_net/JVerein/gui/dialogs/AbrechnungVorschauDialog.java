@@ -1,14 +1,18 @@
 package de.jost_net.JVerein.gui.dialogs;
 
-import org.eclipse.swt.SWT;
+import java.rmi.RemoteException;
+
 import org.eclipse.swt.widgets.Composite;
 import de.jost_net.JVerein.gui.control.AbrechnungslaufDetailControl;
 import de.jost_net.JVerein.gui.parts.AbrechnungslaufPart;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.willuhn.jameica.gui.parts.ButtonArea;
+import de.willuhn.logging.Logger;
 
-public class AbrechnungVorschauDialog extends AbstractJVereinDialog<Void>
+public class AbrechnungVorschauDialog extends AbstractJVereinDialog<Boolean>
 {
+
+  private Boolean returnValue = false;
 
   private Abrechnungslauf abrechnungslauf;
 
@@ -32,15 +36,24 @@ public class AbrechnungVorschauDialog extends AbstractJVereinDialog<Void>
     ButtonArea b = new ButtonArea();
     b.addButton("Abbrechen", context -> onEscape(), null, false,
         "process-stop.png");
-    b.addButton("Übernehmen", context -> close(), null, true,
-        "document-save.png");
+    b.addButton("Übernehmen", context -> {
+      try
+      {
+        control.prepareStore();
+      }
+      catch (RemoteException e)
+      {
+        Logger.error("Fehler beim Speichern.", e);
+      }
+      returnValue = true;
+      close();
+    }, null, true, "document-save.png");
     b.paint(parent);
   }
 
   @Override
-  protected Void getData() throws Exception
+  protected Boolean getData() throws Exception
   {
-    return null;
+    return returnValue;
   }
-
 }

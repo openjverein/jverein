@@ -693,11 +693,7 @@ public abstract class AbstractAbrechnungControl
         {
           AbrechnungSEPA abrechnung = new AbrechnungSEPA();
           abrechnung.abrechnen(param, monitor, this, abrl -> {
-            try
-            {
-              new AbrechnungVorschauDialog(abrl).open();
-            }
-            catch (Exception e)
+            if (!new AbrechnungVorschauDialog(abrl).open())
             {
               throw new OperationCanceledException();
             }

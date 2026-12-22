@@ -116,6 +116,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
 
   private int selectedTab = TAB_BUCHUNGEN;
 
+  private boolean showMenue = true;
+
   public void setFolderSelection(int selection)
   {
     selectedTab = selection;
@@ -133,6 +135,9 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       this.abrl = abrl;
     }
+    // Bei Aufruf aus dem AbrchnungVorschauDialog sollen keine Menüs angezeigt
+    // werden
+    showMenue = false;
   }
 
   private Abrechnungslauf getAbrechnungslauf()
@@ -423,7 +428,10 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         Column.SORT_BY_DISPLAY));
     part.setMulti(true);
 
-    part.setContextMenu(new BuchungAbrechnugslaufMenu());
+    if (showMenue)
+    {
+      part.setContextMenu(new BuchungAbrechnugslaufMenu());
+    }
   }
 
   public JVereinTablePart getSollbuchungList() throws RemoteException
@@ -459,7 +467,10 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       sollbuchungList.addColumn("Rechnung", "rechnung.nummer");
     }
-    sollbuchungList.setContextMenu(new SollbuchungMenu(null));
+    if (showMenue)
+    {
+      sollbuchungList.setContextMenu(new SollbuchungMenu(null));
+    }
     sollbuchungList.setMulti(true);
 
     return sollbuchungList;
@@ -496,7 +507,10 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     lastschriftList.addColumn("Mandat", "mandatid");
     lastschriftList.addColumn("Mandatdatum", "mandatdatum",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
-    lastschriftList.setContextMenu(new LastschriftMenu(lastschriftList));
+    if (showMenue)
+    {
+      lastschriftList.setContextMenu(new LastschriftMenu(lastschriftList));
+    }
     lastschriftList.setMulti(true);
     return lastschriftList;
   }
@@ -568,8 +582,11 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     }
     zusatzbetraegeList.addColumn("Zahlt selbst", "mitgliedzahltselbst",
         new JaNeinFormatter(), false, Column.ALIGN_LEFT);
-    zusatzbetraegeList
-        .setContextMenu(new ZusatzbetraegeMenu(zusatzbetraegeList));
+    if (showMenue)
+    {
+      zusatzbetraegeList
+          .setContextMenu(new ZusatzbetraegeMenu(zusatzbetraegeList));
+    }
     zusatzbetraegeList.setMulti(true);
 
     return zusatzbetraegeList;
