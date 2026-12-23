@@ -24,7 +24,7 @@ public class UniversalDateFormat
 {
   public String format(String format, Date date)
   {
-    if (date == null)
+    if (date == null || format == null || format.isBlank())
     {
       return "";
     }
@@ -33,7 +33,7 @@ public class UniversalDateFormat
 
   public Date parse(String format, String date) throws ParseException
   {
-    if (date.isBlank())
+    if (date == null || date.isBlank() || format == null || format.isBlank())
     {
       return null;
     }

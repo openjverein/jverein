@@ -24,7 +24,9 @@ import com.itextpdf.text.Element;
 import com.itextpdf.text.Font;
 import com.itextpdf.text.Image;
 import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.io.RandomAccessSourceFactory;
 import com.itextpdf.text.pdf.PdfImportedPage;
+import com.itextpdf.text.pdf.RandomAccessFileOrArray;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfWriter;
 
@@ -363,7 +365,12 @@ public class BelegBuchungExport implements Exporter
   private void addPdfBeleg(Reporter reporter, ExportLayoutParam params,
       Beleg beleg, File file) throws IOException, DocumentException
   {
-    PdfReader reader = new PdfReader(file.getAbsolutePath());
+    // Vermeidet Memory-Mapped-Dateien, die Windows auch nach dem Schließen
+    // noch sperren können.
+    RandomAccessFileOrArray source = new RandomAccessFileOrArray(
+        new RandomAccessSourceFactory().setUsePlainRandomAccess(true)
+            .createBestSource(file.getAbsolutePath()));
+    PdfReader reader = new PdfReader(source, null);
     // Reader muss bis zum Schließen des Dokuments geöffnet bleiben.
     pdfReaders.add(reader);
     PdfWriter writer = reporter.getWriter();
