@@ -1,0 +1,42 @@
+package de.jost_net.JVerein.util;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class EncodingErkennungTest
+{
+  @TempDir
+  private Path dir;
+
+  private String erkenne(Charset charset) throws Exception
+  {
+    Path datei = Files.write(dir.resolve("test.csv"),
+        "name;vorname\nMüller;Jörg".getBytes(charset));
+    return EncodingErkennung.erkenne(datei.toFile());
+  }
+
+  @Test
+  void utf8WirdErkannt() throws Exception
+  {
+    assertEquals("UTF-8", erkenne(StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void utf16WirdErkannt() throws Exception
+  {
+    assertEquals("UTF-16", erkenne(StandardCharsets.UTF_16));
+  }
+
+  @Test
+  void excelDateiWirdErkannt() throws Exception
+  {
+    assertEquals("windows-1252", erkenne(Charset.forName("windows-1252")));
+  }
+}

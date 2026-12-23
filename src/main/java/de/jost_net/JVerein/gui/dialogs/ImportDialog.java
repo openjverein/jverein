@@ -31,6 +31,7 @@ import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.io.IOFormat;
 import de.jost_net.JVerein.io.IORegistry;
 import de.jost_net.JVerein.io.Importer;
+import de.jost_net.JVerein.util.EncodingErkennung;
 import de.willuhn.datasource.GenericObject;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
@@ -57,6 +58,12 @@ public class ImportDialog extends AbstractDialog<Object>
 {
 
   private final static int WINDOW_WIDTH = 420;
+
+  /**
+   * Unter "encoding" kann noch das früher voreingestellte Big5 gespeichert
+   * sein, ohne dass es jemand ausgewählt hat. Deshalb ein neuer Schlüssel.
+   */
+  private final static String SETTING_ENCODING = "encoding.auswahl";
 
   private Input importerListe = null;
 
@@ -94,7 +101,8 @@ public class ImportDialog extends AbstractDialog<Object>
     this.helplink = helplink;
     if (enc)
     {
-      this.encoding = new EncodingInput(settings.getString("encoding", null));
+      this.encoding = new EncodingInput(
+          settings.getString(SETTING_ENCODING, null));
     }
   }
 
@@ -210,9 +218,9 @@ public class ImportDialog extends AbstractDialog<Object>
 
       if (encoding != null)
       {
-        settings.setAttribute("encoding", encoding.getText());
+        settings.setAttribute(SETTING_ENCODING, encoding.getText());
       }
-      final String enc = encoding != null ? encoding.getText() : null;
+      final String encAuswahl = encoding != null ? encoding.getText() : null;
       // Dialog schliessen
       close();
 
@@ -228,6 +236,14 @@ public class ImportDialog extends AbstractDialog<Object>
           try
           {
             monitor.setPercentComplete(0);
+            String enc = null;
+            if (encAuswahl != null)
+            {
+              enc = EncodingInput.AUTOMATISCH.equals(encAuswahl)
+                  ? EncodingErkennung.erkenne(file)
+                  : encAuswahl;
+              monitor.log("Encoding: " + enc);
+            }
             importer.doImport(context, format, file, enc, monitor);
             monitor.setPercentComplete(100);
             monitor.setStatus(ProgressMonitor.STATUS_DONE);
