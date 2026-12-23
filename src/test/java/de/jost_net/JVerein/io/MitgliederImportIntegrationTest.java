@@ -282,6 +282,29 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
   }
 
   @Test
+  void leereZeilenWerdenUebersprungen() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe
+        Mustermann;Anna;Vollzahler
+        ;;
+        Mustermann;Max;Vollzahler
+        ; ;"""));
+
+    assertEquals(2, anzahlMitglieder());
+    verify(monitor, never()).log(anyString());
+  }
+
+  @Test
+  void leereZeileVerschiebtDieZeilennummerNicht() throws Exception
+  {
+    importFehler(csv("""
+        name;vorname;beitragsgruppe
+        ;;
+        Mustermann;;Vollzahler"""), "Zeile 2: Vorname fehlt");
+  }
+
+  @Test
   void mehrereLokaleVerweiseWerdenAufgeloest() throws Exception
   {
     File file = csv("""

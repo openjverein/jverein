@@ -1483,6 +1483,22 @@ public class MitgliederImport implements Importer
       return wert == null || wert.isBlank() ? null : wert;
     }
 
+    /**
+     * Stehen in der aktuellen Zeile nur Trennzeichen? Excel schreibt solche
+     * Zeilen, wenn unter den Daten einmal etwas stand.
+     */
+    private boolean istLeer() throws SQLException
+    {
+      for (String spalte : spalten)
+      {
+        if (zelle(spalte) != null)
+        {
+          return false;
+        }
+      }
+      return true;
+    }
+
     private void planen()
         throws SQLException, ApplicationException, RemoteException
     {
@@ -1493,6 +1509,10 @@ public class MitgliederImport implements Importer
       {
         int zeile = results.getRow();
         String zahlerId = zelle("voll_zahlerid");
+        if (istLeer())
+        {
+          continue;
+        }
         if (zahlerId == null)
         {
           ohneVollzahler.add(zeile);
