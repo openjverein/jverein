@@ -180,7 +180,7 @@ class BelegBuchungExportTest
       Path exportDatei = tempDir.resolve("export-" + format + ".pdf");
       export(createBuchung(belegDatei.toFile()), exportDatei);
 
-      PdfReader reader = new PdfReader(exportDatei.toString());
+      PdfReader reader = new PdfReader(Files.readAllBytes(exportDatei));
       try
       {
         PdfDictionary resources = reader.getPageN(1)
@@ -284,7 +284,7 @@ class BelegBuchungExportTest
 
   private String extractText(Path pdfFile) throws Exception
   {
-    PdfReader reader = new PdfReader(pdfFile.toString());
+    PdfReader reader = new PdfReader(Files.readAllBytes(pdfFile));
     try
     {
       return PdfTextExtractor.getTextFromPage(reader, 1);

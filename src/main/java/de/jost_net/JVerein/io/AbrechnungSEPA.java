@@ -104,7 +104,7 @@ public class AbrechnungSEPA extends SEPASupport
 
   public interface AbrechnungCallback
   {
-    void confirm(Abrechnungslauf abrechnungslauf) throws ApplicationException;
+    void confirm(Abrechnungslauf abrechnungslauf) throws Exception;
   }
 
   /**
@@ -398,8 +398,13 @@ public class AbrechnungSEPA extends SEPASupport
       }
 
       gesamtsumme = gesamtsumme.add(summe);
-      Lastschrift ls = getLastschrift(erste, abrl, summe,
-          String.join(", ", verwendungszwecke).toUpperCase(), kompakt);
+      String zweck = de.jost_net.OBanToo.StringLatin.Zeichen
+          .convert(String.join(", ", verwendungszwecke).toUpperCase());
+      if (zweck.length() > 140)
+      {
+        zweck = zweck.substring(0, 137) + "...";
+      }
+      Lastschrift ls = getLastschrift(erste, abrl, summe, zweck, kompakt);
 
       ls.store();
     }
