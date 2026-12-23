@@ -1362,8 +1362,10 @@ public class MitgliederImport implements Importer
     catch (Exception e)
     {
       DBTransaction.rollback();
-      monitor.log("Import abgebrochen: " + e.getMessage());
       Logger.error("Fehler", e);
+      // Nicht nur protokollieren, sonst meldet der Dialog einen Erfolg
+      throw new ApplicationException("Import abgebrochen: " + e.getMessage(),
+          e);
     }
   }
 
