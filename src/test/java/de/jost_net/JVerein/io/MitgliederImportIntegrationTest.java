@@ -474,6 +474,34 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     assertEquals(vorher, anzahlMitglieder());
   }
 
+  // ---- Spaltennamen in Meldungen ----
+
+  @Test
+  void fehlendeSpalteWirdBeimNamenGenannt() throws Exception
+  {
+    importFehler(csv("""
+        name;beitragsgruppe
+        Mustermann;Vollzahler"""), "Spalte vorname fehlt in der Datei");
+  }
+
+  @Test
+  void textStattZahlNenntZeileUndSpalte() throws Exception
+  {
+    importFehler(csv("""
+        name;vorname;beitragsgruppe;zahlungsweg
+        Mustermann;Anna;Vollzahler;Lastschrift"""),
+        "Zeile 1: zahlungsweg ist keine ganze Zahl: Lastschrift");
+  }
+
+  @Test
+  void falscheIbanNenntDieZeile() throws Exception
+  {
+    importFehler(csv("""
+        name;vorname;beitragsgruppe;iban
+        Mustermann;Anna;Vollzahler;DE02120300000000202052"""),
+        "Zeile 1: Ungültige IBAN: DE02120300000000202052");
+  }
+
   // ---- Abweichender Zahler ----
 
   @Test
