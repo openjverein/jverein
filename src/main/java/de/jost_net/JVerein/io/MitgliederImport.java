@@ -46,7 +46,6 @@ import de.jost_net.JVerein.rmi.Zusatzfelder;
 import de.jost_net.JVerein.server.EigenschaftenNode;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.EmailValidator;
-import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.OBanToo.SEPA.IBAN;
 import de.jost_net.OBanToo.SEPA.SEPAException;
@@ -317,15 +316,7 @@ public class MitgliederImport implements Importer
             String eintritt = results.getString("eintritt");
             if (eintritt != null && eintritt.length() != 0)
             {
-              try
-              {
-                m.setEintritt(Datum.toDate(eintritt));
-              }
-              catch (ParseException e)
-              {
-                throw new ApplicationException("Zeile " + anz
-                    + ": Ungültiges Datumsformat für eintritt: " + eintritt);
-              }
+              m.setEintritt(datum(eintritt, "eintritt", anz));
             }
             else if ((Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
@@ -351,19 +342,12 @@ public class MitgliederImport implements Importer
           String austritt = results.getString("austritt");
           if (austritt != null && austritt.length() != 0)
           {
-            try
-            {
-              if (m.getEintritt() != null
-                  && Datum.toDate(austritt).before(m.getEintritt()))
-                throw new ApplicationException("Zeile " + anz
-                    + ": Austritt kann nicht vor Eintritt liegen");
-              m.setAustritt(austritt);
-            }
-            catch (ParseException e)
-            {
+            Date austrittsdatum = datum(austritt, "austritt", anz);
+            if (m.getEintritt() != null
+                && austrittsdatum.before(m.getEintritt()))
               throw new ApplicationException("Zeile " + anz
-                  + ": Ungültiges Datumsformat für austritt: " + austritt);
-            }
+                  + ": Austritt kann nicht vor Eintritt liegen");
+            m.setAustritt(austrittsdatum);
           }
         }
         catch (SQLException e)
@@ -584,7 +568,7 @@ public class MitgliederImport implements Importer
           String mandatdatum = results.getString("mandatdatum");
           if (mandatdatum != null && mandatdatum.length() != 0)
           {
-            m.setMandatDatum(Datum.toDate(mandatdatum));
+            m.setMandatDatum(datum(mandatdatum, "mandatdatum", anz));
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
@@ -781,10 +765,11 @@ public class MitgliederImport implements Importer
           String geburtsdatum = results.getString("geburtsdatum");
           if (geburtsdatum != null && geburtsdatum.length() != 0)
           {
-            if (Datum.toDate(geburtsdatum).after(new Date()))
+            Date geburt = datum(geburtsdatum, "geburtsdatum", anz);
+            if (geburt.after(new Date()))
               throw new ApplicationException(
                   "Zeile " + anz + ": Geburtsdatum liegt in der Zukunft");
-            m.setGeburtsdatum(Datum.toDate(geburtsdatum));
+            m.setGeburtsdatum(geburt);
           }
           else if (((Boolean) Einstellungen
               .getEinstellung(Property.GEBURTSDATUMPFLICHT)
@@ -856,7 +841,7 @@ public class MitgliederImport implements Importer
           String kuendigung = results.getString("kuendigung");
           if (kuendigung != null && kuendigung.length() != 0)
           {
-            m.setKuendigung(kuendigung);
+            m.setKuendigung(datum(kuendigung, "kuendigung", anz));
           }
         }
         catch (SQLException e)
@@ -869,7 +854,7 @@ public class MitgliederImport implements Importer
           String sterbetag = results.getString("sterbetag");
           if (sterbetag != null && sterbetag.length() != 0)
           {
-            m.setSterbetag(sterbetag);
+            m.setSterbetag(datum(sterbetag, "sterbetag", anz));
           }
         }
         catch (SQLException e)
@@ -1146,16 +1131,8 @@ public class MitgliederImport implements Importer
             switch (f.getDatentyp())
             {
               case Datentyp.DATUM:
-                try
-                {
-                  zusatzfeld
-                      .setFeldDatum(new JVDateFormatTTMMJJJJ().parse(inhalt));
-                }
-                catch (ParseException e)
-                {
-                  throw new ApplicationException(
-                      "Zeile " + anz + ": ungültiges Datumsformat " + inhalt);
-                }
+                zusatzfeld.setFeldDatum(
+                    datum(inhalt, "zusatzfeld_" + f.getName(), anz));
                 break;
               case Datentyp.GANZZAHL:
                 try
@@ -1601,6 +1578,20 @@ public class MitgliederImport implements Importer
             + zahlerId + " ist keine gültige Integer Zahl.");
       }
       return zahlerId;
+    }
+  }
+
+  private static Date datum(String wert, String spalte, int zeile)
+      throws ApplicationException
+  {
+    try
+    {
+      return Datum.toDateStreng(wert);
+    }
+    catch (ParseException e)
+    {
+      throw new ApplicationException("Zeile " + zeile
+          + ": Ungültiges Datumsformat für " + spalte + ": " + wert);
     }
   }
 

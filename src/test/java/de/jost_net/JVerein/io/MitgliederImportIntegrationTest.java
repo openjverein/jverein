@@ -21,6 +21,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedConstruction;
 import org.mockito.Mockito;
 
@@ -258,6 +260,23 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     assertNull(otto.getEintritt());
     assertNotNull(otto.getAustritt());
     verify(monitor, never()).log(anyString());
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "eintritt,31.02.2020", "austritt,01.02.20",
+      "geburtsdatum,31.02.1980", "geburtsdatum,01.02.85",
+      "mandatdatum,2020-01-01", "kuendigung,bald", "sterbetag,32.01.2020",
+      "zusatzfeld_frist,29.02.2027" })
+  void falschesDatumBrichtImportAb(String spalte, String wert) throws Exception
+  {
+    createFelddefinition("frist", Datentyp.DATUM);
+
+    importFehler(
+        csv("name;vorname;beitragsgruppe;" + spalte
+            + "\nMustermann;Anna;Vollzahler;" + wert),
+        "Zeile 1: Ungültiges Datumsformat für " + spalte + ": " + wert);
+
+    assertEquals(0, anzahlMitglieder());
   }
 
   // ---- Reihenfolge und lokale Verweise ----

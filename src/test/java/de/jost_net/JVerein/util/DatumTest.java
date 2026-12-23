@@ -14,6 +14,7 @@ package de.jost_net.JVerein.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.text.ParseException;
@@ -118,5 +119,18 @@ class DatumTest
     Date faelligkeit = Datum.toDate("03.01.2027");
     assertEquals(faelligkeit,
         Datum.addInterval(faelligkeit, 0, Datum.toDate("29.11.2026")));
+  }
+
+  @Test
+  void toDateStrengNimmtNurEchteTage() throws Exception
+  {
+    assertEquals(Datum.toDate("01.02.1985"), Datum.toDateStreng("1.2.1985"));
+    assertEquals(Datum.toDate("29.02.2024"), Datum.toDateStreng("29.02.2024"));
+    for (String falsch : new String[] { "31.02.1980", "29.02.2023", "01.02.85",
+        "1985-02-01", "" })
+    {
+      assertThrows(ParseException.class,
+          () -> Datum.toDateStreng(falsch), falsch);
+    }
   }
 }

@@ -18,7 +18,11 @@ package de.jost_net.JVerein.util;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -26,6 +30,8 @@ import de.jost_net.JVerein.keys.Altermodel;
 
 public class Datum
 {
+  private static final DateTimeFormatter STRENG = DateTimeFormatter
+      .ofPattern("d.M.uuuu").withResolverStyle(ResolverStyle.STRICT);
 
   /**
    * Berechnung der Differenz in Monaten zwischen 2 Daten. Die Tagesangaben
@@ -154,6 +160,24 @@ public class Datum
     }
     SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
     return sdf.parse(value);
+  }
+
+  /**
+   * Wie toDate, lehnt aber Tage ab, die es nicht gibt (31.02.), und verlangt
+   * ein vierstelliges Jahr.
+   */
+  public static Date toDateStreng(String value) throws ParseException
+  {
+    try
+    {
+      return Date.from(LocalDate.parse(value, STRENG)
+          .atStartOfDay(ZoneId.systemDefault()).toInstant());
+    }
+    catch (DateTimeParseException e)
+    {
+      throw new ParseException("Ungültiges Datum: " + value,
+          e.getErrorIndex());
+    }
   }
 
   /**
