@@ -34,6 +34,7 @@ import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.Queries.MitgliedQuery;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.ArtBeitragsart;
 import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.BelegArt;
@@ -187,16 +188,14 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
         throw new ApplicationException("Bitte Beitragsgruppe eingeben!");
       }
       if (getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)
-          && getPersonenart().equalsIgnoreCase("n")
-          && getGeburtsdatum() == null
+          && getPersonenart().equalsIgnoreCase("n") && getGeburtsdatum() == null
           && (Boolean) Einstellungen
               .getEinstellung(Property.GEBURTSDATUMPFLICHT))
       {
         throw new ApplicationException("Bitte Geburtsdatum eingeben!");
       }
       if (!getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)
-          && getPersonenart().equalsIgnoreCase("n")
-          && getGeburtsdatum() == null
+          && getPersonenart().equalsIgnoreCase("n") && getGeburtsdatum() == null
           && (Boolean) Einstellungen
               .getEinstellung(Property.NICHTMITGLIEDGEBURTSDATUMPFLICHT))
       {
@@ -246,8 +245,7 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
       }
 
       if (getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)
-          && getEintritt() == null
-          && (Boolean) Einstellungen
+          && getEintritt() == null && (Boolean) Einstellungen
               .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
       {
         throw new ApplicationException("Bitte Eintrittsdatum eingeben!");
@@ -914,9 +912,10 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
     };
 
     String sql = "select max(abrechnungslauf.FAELLIGKEIT) from lastschrift, abrechnungslauf "
-        + "where lastschrift.ABRECHNUNGSLAUF = abrechnungslauf.id and lastschrift.MITGLIED = ? and lastschrift.mandatid = ?";
+        + "where lastschrift.ABRECHNUNGSLAUF = abrechnungslauf.id and lastschrift.MITGLIED = ? and lastschrift.mandatid = ? and abrechnungslauf.modus != ?";
     Date d = (Date) Einstellungen.getDBService().execute(sql,
-        new Object[] { getID(), getMandatID() }, rs);
+        new Object[] { getID(), getMandatID(), Abrechnungsmodi.GUTSCHRIFT },
+        rs);
 
     return d;
   }
@@ -1688,8 +1687,8 @@ public class MitgliedImpl extends AbstractBelegDBObjectImpl implements Mitglied
   public List<Mitglied> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    return new MitgliedQuery(filter)
-        .get(MitgliedQuery.MitgliedAuswahl.ALLE, null);
+    return new MitgliedQuery(filter).get(MitgliedQuery.MitgliedAuswahl.ALLE,
+        null);
   }
 
   @Override

@@ -109,6 +109,9 @@ public class VorlageUtil
         case LASTSCHRIFTEN_DATEINAME:
         case LASTSCHRIFTEN_SUBTITEL:
         case LASTSCHRIFTEN_TITEL:
+        case UEBERWEISUNGEN_DATEINAME:
+        case UEBERWEISUNGEN_SUBTITEL:
+        case UEBERWEISUNGEN_TITEL:
         case LEHRGAENGE_DATEINAME:
         case LEHRGAENGE_SUBTITEL:
         case LEHRGAENGE_TITEL:
@@ -458,6 +461,9 @@ public class VorlageUtil
         case LASTSCHRIFTEN_DATEINAME:
         case LASTSCHRIFTEN_SUBTITEL:
         case LASTSCHRIFTEN_TITEL:
+        case UEBERWEISUNGEN_DATEINAME:
+        case UEBERWEISUNGEN_SUBTITEL:
+        case UEBERWEISUNGEN_TITEL:
           set = Einstellungen.getSupportedFilters(Lastschrift.class);
           map = new FilterMap().getDummyMap(set, map);
           break;

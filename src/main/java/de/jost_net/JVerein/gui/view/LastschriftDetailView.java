@@ -33,14 +33,22 @@ public class LastschriftDetailView extends AbstractView
   @Override
   public void bind() throws Exception
   {
-    GUI.getView().setTitle("Lastschrift");
 
     control = new LastschriftDetailControl(this);
+
+    String titel = "Lastschrift";
+
+    if (control.isUeberweisung())
+    {
+      titel = "Überweisung";
+    }
+
+    GUI.getView().setTitle(titel);
 
     ScrolledContainer scrolled = new ScrolledContainer(getParent(), 1);
 
     LabelGroup group = new LabelGroup(scrolled.getComposite(),
-        "Daten der Lastschrift");
+        "Daten der " + titel);
     ColumnLayout cl = new ColumnLayout(group.getComposite(), 2);
 
     SimpleContainer left = new SimpleContainer(cl.getComposite());
@@ -65,10 +73,20 @@ public class LastschriftDetailView extends AbstractView
     right.addInput(control.getIBAN());
     right.addInput(control.getBIC());
     right.addInput(control.getBetrag());
-    right.addInput(control.getVersanddatum());
+    if (!control.isUeberweisung())
+    {
+      right.addInput(control.getVersanddatum());
+    }
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();
-    buttons.addButton(new HelpButton(DokumentationUtil.LASTSCHRIFT));
+    if (!control.isUeberweisung())
+    {
+      buttons.addButton(new HelpButton(DokumentationUtil.LASTSCHRIFT));
+    }
+    else
+    {
+      buttons.addButton(new HelpButton(DokumentationUtil.UEBERWEISUNG));
+    }
     buttons.addButton(control.getZurueckButton());
     buttons.addButton(control.getInfoButton());
     buttons.addButton(control.getVorButton());
