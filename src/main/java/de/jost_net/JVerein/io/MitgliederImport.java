@@ -841,7 +841,12 @@ public class MitgliederImport implements Importer
           String kuendigung = results.getString("kuendigung");
           if (kuendigung != null && kuendigung.length() != 0)
           {
-            m.setKuendigung(datum(kuendigung, "kuendigung", anz, monitor));
+            Date datum = datumOderWarnung(kuendigung, "kuendigung", anz,
+                monitor);
+            if (datum != null)
+            {
+              m.setKuendigung(datum);
+            }
           }
         }
         catch (SQLException e)
@@ -854,7 +859,11 @@ public class MitgliederImport implements Importer
           String sterbetag = results.getString("sterbetag");
           if (sterbetag != null && sterbetag.length() != 0)
           {
-            m.setSterbetag(datum(sterbetag, "sterbetag", anz, monitor));
+            Date datum = datumOderWarnung(sterbetag, "sterbetag", anz, monitor);
+            if (datum != null)
+            {
+              m.setSterbetag(datum);
+            }
           }
         }
         catch (SQLException e)
@@ -1597,6 +1606,25 @@ public class MitgliederImport implements Importer
         return Datum.ergaenzeJahr(wert, 1);
       default:
         return Datum.ergaenzeJahr(wert, 20);
+    }
+  }
+
+  /**
+   * Liest ein Datum, das kein Pflichtfeld ist. Ist es ungültig, steht eine
+   * Warnung im Protokoll und das Ergebnis ist null.
+   */
+  private static Date datumOderWarnung(String wert, String spalte, int zeile,
+      ProgressMonitor monitor)
+  {
+    try
+    {
+      return datum(wert, spalte, zeile, monitor);
+    }
+    catch (ApplicationException e)
+    {
+      monitor.log("Warnung: Zeile " + zeile + ": " + spalte + " \"" + wert
+          + "\" ist kein gültiges Datum und wird nicht übernommen");
+      return null;
     }
   }
 

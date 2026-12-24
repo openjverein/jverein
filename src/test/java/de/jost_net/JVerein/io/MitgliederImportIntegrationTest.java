@@ -266,8 +266,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
   @ParameterizedTest
   @CsvSource({ "eintritt,31.02.2020", "austritt,31.02.20",
       "geburtsdatum,31.02.1980", "geburtsdatum,29.02.85",
-      "mandatdatum,2020-01-01", "kuendigung,bald", "sterbetag,32.01.2020",
-      "zusatzfeld_frist,29.02.2027" })
+      "mandatdatum,2020-01-01", "zusatzfeld_frist,29.02.2027" })
   void falschesDatumBrichtImportAb(String spalte, String wert) throws Exception
   {
     createFelddefinition("frist", Datentyp.DATUM);
@@ -278,6 +277,35 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         "Zeile 1: Ungültiges Datumsformat für " + spalte + ": " + wert);
 
     assertEquals(0, anzahlMitglieder());
+  }
+
+  @Test
+  void ungueltigeKuendigungUndSterbetagWarnenNur() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe;kuendigung;sterbetag
+        Mustermann;Anna;Vollzahler;bald;32.01.2020"""));
+
+    Mitglied anna = getMitgliedMitVorname("Anna");
+    assertNull(anna.getKuendigung());
+    assertNull(anna.getSterbetag());
+    verify(monitor).log("Warnung: Zeile 1: kuendigung \"bald\" ist kein "
+        + "gültiges Datum und wird nicht übernommen");
+    verify(monitor).log("Warnung: Zeile 1: sterbetag \"32.01.2020\" ist kein "
+        + "gültiges Datum und wird nicht übernommen");
+  }
+
+  @Test
+  void ungueltigeKuendigungLaesstDenAltenWertStehen() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe;kuendigung
+        Mustermann;Anna;Vollzahler;01.02.2026"""));
+    importieren(csv("id;kuendigung\n" + getMitgliedMitVorname("Anna").getID()
+        + ";bald"));
+
+    assertEquals(Datum.toDate("01.02.2026"),
+        getMitgliedMitVorname("Anna").getKuendigung());
   }
 
   @Test
