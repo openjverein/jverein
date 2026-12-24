@@ -528,7 +528,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe;zahlungsweg;mandatdatum;iban
         Mustermann;Anna;Vollzahler;1;01.01.2020;"""),
-        "Zeile 1: IBAN fehlt (Pflichtfeld bei Basislastschrift)");
+        "Zeile 2: IBAN fehlt (Pflichtfeld bei Basislastschrift)");
   }
 
   @Test
@@ -537,7 +537,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe;zahlungsweg
         Mustermann;Anna;Vollzahler;Lastschrift"""),
-        "Zeile 1: zahlungsweg ist keine ganze Zahl: Lastschrift");
+        "Zeile 2: zahlungsweg ist keine ganze Zahl: Lastschrift");
   }
 
   @Test
@@ -546,7 +546,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe;iban
         Mustermann;Anna;Vollzahler;DE02120300000000202052"""),
-        "Zeile 1: Ungültige IBAN. Prüfziffer falsch. DE02120300000000202052");
+        "Zeile 2: Ungültige IBAN. Prüfziffer falsch. DE02120300000000202052");
   }
 
   // ---- Abweichender Zahler ----
