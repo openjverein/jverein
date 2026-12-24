@@ -195,7 +195,7 @@ public class MitgliederImport implements Importer
       int verarbeitet = 0;
       while (durchlauf.next())
       {
-        // Die Kopfzeile zählt im ResultSet nicht mit, in Excel schon
+        // Die Kopfzeile zählt im ResultSet nicht mit, in der CSV-Datei schon
         anz = results.getRow() + 1;
         verarbeitet++;
         monitor.setPercentComplete(verarbeitet * 100 / zeilen);
