@@ -163,6 +163,46 @@ public class Datum
   }
 
   /**
+   * Ergänzt ein zweistelliges Jahr, aus 01.02.85 wird 01.02.1985. Gewählt wird
+   * das späteste passende Jahr.
+   *
+   * @param value
+   *          Datum als Text
+   * @param jahreVoraus
+   *          so viele Jahre darf das Datum höchstens in der Zukunft liegen
+   * @return das Datum mit vierstelligem Jahr. Unverändert, wenn das Jahr schon
+   *         vierstellig ist oder der Text kein gültiges Datum ist.
+   */
+  public static String ergaenzeJahr(String value, int jahreVoraus)
+  {
+    if (!value.matches("\\d{1,2}\\.\\d{1,2}\\.\\d{2}"))
+    {
+      return value;
+    }
+    LocalDate heute = LocalDate.now();
+    int trenner = value.lastIndexOf('.') + 1;
+    int jahr = heute.getYear() / 100 * 100 + 100
+        + Integer.parseInt(value.substring(trenner));
+    for (int i = 0; i < 3; i++, jahr -= 100)
+    {
+      String ergaenzt = value.substring(0, trenner) + jahr;
+      try
+      {
+        if (!LocalDate.parse(ergaenzt, STRENG)
+            .isAfter(heute.plusYears(jahreVoraus)))
+        {
+          return ergaenzt;
+        }
+      }
+      catch (DateTimeParseException e)
+      {
+        // Diesen Tag gibt es in dem Jahr nicht
+      }
+    }
+    return value;
+  }
+
+  /**
    * Wie toDate, lehnt aber Tage ab, die es nicht gibt (31.02.), und verlangt
    * ein vierstelliges Jahr.
    */

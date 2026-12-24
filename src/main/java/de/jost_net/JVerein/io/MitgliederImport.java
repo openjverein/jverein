@@ -316,7 +316,7 @@ public class MitgliederImport implements Importer
             String eintritt = results.getString("eintritt");
             if (eintritt != null && eintritt.length() != 0)
             {
-              m.setEintritt(datum(eintritt, "eintritt", anz));
+              m.setEintritt(datum(eintritt, "eintritt", anz, monitor));
             }
             else if ((Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
@@ -342,7 +342,7 @@ public class MitgliederImport implements Importer
           String austritt = results.getString("austritt");
           if (austritt != null && austritt.length() != 0)
           {
-            Date austrittsdatum = datum(austritt, "austritt", anz);
+            Date austrittsdatum = datum(austritt, "austritt", anz, monitor);
             if (m.getEintritt() != null
                 && austrittsdatum.before(m.getEintritt()))
               throw new ApplicationException("Zeile " + anz
@@ -568,7 +568,7 @@ public class MitgliederImport implements Importer
           String mandatdatum = results.getString("mandatdatum");
           if (mandatdatum != null && mandatdatum.length() != 0)
           {
-            m.setMandatDatum(datum(mandatdatum, "mandatdatum", anz));
+            m.setMandatDatum(datum(mandatdatum, "mandatdatum", anz, monitor));
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
@@ -765,7 +765,7 @@ public class MitgliederImport implements Importer
           String geburtsdatum = results.getString("geburtsdatum");
           if (geburtsdatum != null && geburtsdatum.length() != 0)
           {
-            Date geburt = datum(geburtsdatum, "geburtsdatum", anz);
+            Date geburt = datum(geburtsdatum, "geburtsdatum", anz, monitor);
             if (geburt.after(new Date()))
               throw new ApplicationException(
                   "Zeile " + anz + ": Geburtsdatum liegt in der Zukunft");
@@ -841,7 +841,7 @@ public class MitgliederImport implements Importer
           String kuendigung = results.getString("kuendigung");
           if (kuendigung != null && kuendigung.length() != 0)
           {
-            m.setKuendigung(datum(kuendigung, "kuendigung", anz));
+            m.setKuendigung(datum(kuendigung, "kuendigung", anz, monitor));
           }
         }
         catch (SQLException e)
@@ -854,7 +854,7 @@ public class MitgliederImport implements Importer
           String sterbetag = results.getString("sterbetag");
           if (sterbetag != null && sterbetag.length() != 0)
           {
-            m.setSterbetag(datum(sterbetag, "sterbetag", anz));
+            m.setSterbetag(datum(sterbetag, "sterbetag", anz, monitor));
           }
         }
         catch (SQLException e)
@@ -1132,7 +1132,7 @@ public class MitgliederImport implements Importer
             {
               case Datentyp.DATUM:
                 zusatzfeld.setFeldDatum(
-                    datum(inhalt, "zusatzfeld_" + f.getName(), anz));
+                    datum(inhalt, "zusatzfeld_" + f.getName(), anz, monitor));
                 break;
               case Datentyp.GANZZAHL:
                 try
@@ -1581,12 +1581,39 @@ public class MitgliederImport implements Importer
     }
   }
 
-  private static Date datum(String wert, String spalte, int zeile)
-      throws ApplicationException
+  /**
+   * Ergänzt ein zweistelliges Jahr passend zur Spalte, zum Beispiel liegt ein
+   * Geburtsdatum nie in der Zukunft.
+   */
+  private static String ergaenzeJahr(String wert, String spalte)
+  {
+    switch (spalte)
+    {
+      case "geburtsdatum":
+      case "mandatdatum":
+      case "sterbetag":
+        return Datum.ergaenzeJahr(wert, 0);
+      case "eintritt":
+        return Datum.ergaenzeJahr(wert, 1);
+      default:
+        return Datum.ergaenzeJahr(wert, 20);
+    }
+  }
+
+  /** Liest ein Datum. Ein ergänztes Jahr steht als Hinweis im Protokoll. */
+  private static Date datum(String wert, String spalte, int zeile,
+      ProgressMonitor monitor) throws ApplicationException
   {
     try
     {
-      return Datum.toDateStreng(wert);
+      String ergaenzt = ergaenzeJahr(wert, spalte);
+      Date datum = Datum.toDateStreng(ergaenzt);
+      if (!ergaenzt.equals(wert))
+      {
+        monitor.log("Hinweis: Zeile " + zeile + ": " + spalte + " " + wert
+            + " wird als " + ergaenzt + " übernommen");
+      }
+      return datum;
     }
     catch (ParseException e)
     {

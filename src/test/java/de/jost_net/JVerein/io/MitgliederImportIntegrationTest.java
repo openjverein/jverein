@@ -37,6 +37,7 @@ import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.server.AbstractH2Test;
+import de.jost_net.JVerein.util.Datum;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.dialogs.YesNoDialog;
 import de.willuhn.util.ProgressMonitor;
@@ -263,8 +264,8 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
   }
 
   @ParameterizedTest
-  @CsvSource({ "eintritt,31.02.2020", "austritt,01.02.20",
-      "geburtsdatum,31.02.1980", "geburtsdatum,01.02.85",
+  @CsvSource({ "eintritt,31.02.2020", "austritt,31.02.20",
+      "geburtsdatum,31.02.1980", "geburtsdatum,29.02.85",
       "mandatdatum,2020-01-01", "kuendigung,bald", "sterbetag,32.01.2020",
       "zusatzfeld_frist,29.02.2027" })
   void falschesDatumBrichtImportAb(String spalte, String wert) throws Exception
@@ -277,6 +278,19 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         "Zeile 1: Ungültiges Datumsformat für " + spalte + ": " + wert);
 
     assertEquals(0, anzahlMitglieder());
+  }
+
+  @Test
+  void zweistelligesJahrWirdErgaenztUndGemeldet() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe;geburtsdatum;eintritt
+        Mustermann;Anna;Vollzahler;01.02.85;01.03.2015"""));
+
+    assertEquals(Datum.toDate("01.02.1985"),
+        getMitgliedMitVorname("Anna").getGeburtsdatum());
+    verify(monitor).log("Hinweis: Zeile 1: geburtsdatum 01.02.85 wird als "
+        + "01.02.1985 übernommen");
   }
 
   // ---- Reihenfolge und lokale Verweise ----
