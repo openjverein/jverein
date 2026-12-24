@@ -30,7 +30,7 @@ import de.willuhn.util.ApplicationException;
 public class MitgliedDeleteAction extends DeleteAction
 {
   @Override
-  protected String getText(JVereinDBObject object[])
+  protected String getText(JVereinDBObject[] object)
       throws RemoteException, ApplicationException
   {
     if (object == null || object.length == 0
