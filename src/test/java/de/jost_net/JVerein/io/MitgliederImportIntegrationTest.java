@@ -3,9 +3,9 @@ package de.jost_net.JVerein.io;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -37,6 +37,7 @@ import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.server.AbstractH2Test;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.dialogs.YesNoDialog;
+import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 import de.jost_net.JVerein.rmi.Eigenschaft;
 import de.jost_net.JVerein.rmi.EigenschaftGruppe;
@@ -95,8 +96,10 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
 
   private void importFehler(File file, String meldung) throws Exception
   {
-    importieren(file);
-    verify(monitor).log(contains("Import abgebrochen: " + meldung));
+    ApplicationException e = assertThrows(ApplicationException.class,
+        () -> importieren(file));
+    assertTrue(e.getMessage().startsWith("Import abgebrochen: " + meldung),
+        e.getMessage());
   }
 
   private int anzahlMitglieder() throws Exception
