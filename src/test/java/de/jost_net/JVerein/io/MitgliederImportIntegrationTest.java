@@ -277,7 +277,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(
         csv("name;vorname;beitragsgruppe;" + spalte
             + "\nMustermann;Anna;Vollzahler;" + wert),
-        "Zeile 1: Ungültiges Datumsformat für " + spalte + ": " + wert);
+        "Zeile 2: Ungültiges Datumsformat für " + spalte + ": " + wert);
 
     assertEquals(0, anzahlMitglieder());
   }
@@ -292,9 +292,9 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     Mitglied anna = getMitgliedMitVorname("Anna");
     assertNull(anna.getKuendigung());
     assertNull(anna.getSterbetag());
-    verify(monitor).log("Warnung: Zeile 1: kuendigung \"bald\" ist kein "
+    verify(monitor).log("Warnung: Zeile 2: kuendigung \"bald\" ist kein "
         + "gültiges Datum und wird nicht übernommen");
-    verify(monitor).log("Warnung: Zeile 1: sterbetag \"32.01.2020\" ist kein "
+    verify(monitor).log("Warnung: Zeile 2: sterbetag \"32.01.2020\" ist kein "
         + "gültiges Datum und wird nicht übernommen");
   }
 
@@ -320,7 +320,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
 
     assertEquals(Datum.toDate("01.02.1985"),
         getMitgliedMitVorname("Anna").getGeburtsdatum());
-    verify(monitor).log("Hinweis: Zeile 1: geburtsdatum 01.02.85 wird als "
+    verify(monitor).log("Hinweis: Zeile 2: geburtsdatum 01.02.85 wird als "
         + "01.02.1985 übernommen");
   }
 
