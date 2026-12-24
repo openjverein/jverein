@@ -35,8 +35,10 @@ class EncodingErkennungTest
   }
 
   @Test
-  void excelDateiWirdErkannt() throws Exception
+  void excelDateiWirdVermutet() throws Exception
   {
-    assertEquals("windows-1252", erkenne(Charset.forName("windows-1252")));
+    assertEquals("windows-1252", EncodingErkennung.VERMUTET);
+    assertEquals(EncodingErkennung.VERMUTET,
+        erkenne(Charset.forName("windows-1252")));
   }
 }

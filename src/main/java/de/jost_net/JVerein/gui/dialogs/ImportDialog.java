@@ -243,6 +243,13 @@ public class ImportDialog extends AbstractDialog<Object>
                   ? EncodingErkennung.erkenne(file)
                   : encAuswahl;
               monitor.log("Encoding: " + enc);
+              if (EncodingInput.AUTOMATISCH.equals(encAuswahl)
+                  && EncodingErkennung.VERMUTET.equals(enc))
+              {
+                monitor.log("Hinweis: Das Encoding konnte nicht sicher erkannt "
+                    + "werden, " + enc + " wurde angenommen. Bitte die "
+                    + "Umlaute prüfen.");
+              }
             }
             importer.doImport(context, format, file, enc, monitor);
             monitor.setPercentComplete(100);

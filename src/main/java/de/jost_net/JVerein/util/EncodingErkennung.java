@@ -12,6 +12,12 @@ import java.nio.file.Files;
  */
 public class EncodingErkennung
 {
+  /**
+   * Wird angenommen, wenn die Datei kein anderes Encoding erkennen lässt.
+   * Sicher ist das nicht, denn fast jeder Inhalt ist gültiges windows-1252.
+   */
+  public static final String VERMUTET = "windows-1252";
+
   private EncodingErkennung()
   {
   }
@@ -37,7 +43,7 @@ public class EncodingErkennung
     }
     catch (CharacterCodingException e)
     {
-      return "windows-1252";
+      return VERMUTET;
     }
   }
 }
