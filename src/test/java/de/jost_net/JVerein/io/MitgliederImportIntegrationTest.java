@@ -3,9 +3,9 @@ package de.jost_net.JVerein.io;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -40,6 +40,7 @@ import de.jost_net.JVerein.server.AbstractH2Test;
 import de.jost_net.JVerein.util.Datum;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.dialogs.YesNoDialog;
+import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 import de.jost_net.JVerein.rmi.Eigenschaft;
 import de.jost_net.JVerein.rmi.EigenschaftGruppe;
@@ -98,8 +99,10 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
 
   private void importFehler(File file, String meldung) throws Exception
   {
-    importieren(file);
-    verify(monitor).log(contains("Import abgebrochen: " + meldung));
+    ApplicationException e = assertThrows(ApplicationException.class,
+        () -> importieren(file));
+    assertTrue(e.getMessage().startsWith("Import abgebrochen: " + meldung),
+        e.getMessage());
   }
 
   private int anzahlMitglieder() throws Exception
@@ -343,6 +346,29 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
   }
 
   @Test
+  void leereZeilenWerdenUebersprungen() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe
+        Mustermann;Anna;Vollzahler
+        ;;
+        Mustermann;Max;Vollzahler
+        ; ;"""));
+
+    assertEquals(2, anzahlMitglieder());
+    verify(monitor, never()).log(anyString());
+  }
+
+  @Test
+  void leereZeileVerschiebtDieZeilennummerNicht() throws Exception
+  {
+    importFehler(csv("""
+        name;vorname;beitragsgruppe
+        ;;
+        Mustermann;;Vollzahler"""), "Zeile 3: Vorname fehlt");
+  }
+
+  @Test
   void mehrereLokaleVerweiseWerdenAufgeloest() throws Exception
   {
     File file = csv("""
@@ -389,7 +415,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         Mustermann;Anna;Angehoeriger;99;"""),
-        "Zeile 1: Vollzahler nicht gefunden: 99");
+        "Zeile 2: Vollzahler nicht gefunden: 99");
 
     assertEquals(0, anzahlMitglieder());
   }
@@ -401,7 +427,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         ;Mustermann;Anna;Angehoeriger;-2;
         -1;Mustermann;Berta;Vollzahler;"""),
-        "Zeile 1: Vollzahler für Id -2 nicht gefunden.");
+        "Zeile 2: Vollzahler für Id -2 nicht gefunden.");
   }
 
   @Test
@@ -410,7 +436,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         Mustermann;Anna;Angehoeriger;abc;"""),
-        "Zeile 1 : Vollzahler Id abc ist keine gültige Integer Zahl.");
+        "Zeile 2 : Vollzahler Id abc ist keine gültige Integer Zahl.");
   }
 
   @Test
@@ -419,7 +445,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         abc;Mustermann;Anna;Angehoeriger;;"""),
-        "Zeile 1: Mitglied ID abc ist keine gültige Integer Zahl.");
+        "Zeile 2: Mitglied ID abc ist keine gültige Integer Zahl.");
   }
 
   @Test
@@ -428,7 +454,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         ;Mustermann;Anna;Angehoeriger;;"""),
-        "Zeile 1: Vollzahler Id ist nicht gesetzt.");
+        "Zeile 2: Vollzahler Id ist nicht gesetzt.");
   }
 
   @Test
@@ -438,7 +464,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         -1;Mustermann;Anna;Angehoeriger;-1;
         -1;Mustermann;Berta;Vollzahler;;"""),
-        "Zeile 1: Mitglied ID -1 wurde bereits bei einem anderen Mitglied verwendet.");
+        "Zeile 2: Mitglied ID -1 wurde bereits bei einem anderen Mitglied verwendet.");
   }
 
   @Test
@@ -469,7 +495,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         ;Mustermann;Anna;Angehoeriger;-1;"""),
-        "Zeile 1: Vollzahler für Id -1 nicht gefunden.");
+        "Zeile 2: Vollzahler für Id -1 nicht gefunden.");
   }
 
   @Test
@@ -479,7 +505,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         ;Mustermann;Anna;Gibtesnicht;-1;
         -1;Mustermann;Berta;Vollzahler;;"""),
-        "Zeile 1: Beitragsgruppe nicht gefunden: Gibtesnicht");
+        "Zeile 2: Beitragsgruppe nicht gefunden: Gibtesnicht");
   }
 
   @Test
@@ -490,7 +516,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         Mustermann;Anna;Vollzahler;1;"""),
-        "Zeile 1: Vollzahler Id ist nur bei Beitragsgruppen der Art Familienangehöriger erlaubt: 1");
+        "Zeile 2: Vollzahler Id ist nur bei Beitragsgruppen der Art Familienangehöriger erlaubt: 1");
   }
 
   @Test
@@ -500,7 +526,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;adresstyp;beitragsgruppe;voll_zahlerid
         -1;Mustermann;Max;1;Vollzahler;
         ;Mustermann;Anna;2;Angehoeriger;-1"""),
-        "Zeile 2: Für Nicht-Mitglieder ist keine Vollzahler Id erlaubt: -1");
+        "Zeile 3: Für Nicht-Mitglieder ist keine Vollzahler Id erlaubt: -1");
 
     assertEquals(0, anzahlMitglieder(),
         "Rollback muss bereits gespeicherte Mitglieder entfernen");
@@ -515,7 +541,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;adresstyp;beitragsgruppe;voll_zahlerid
         -1;Mustermann;Max;1;Vollzahler;
         ;Mustermann;Anna;2;Angehoeriger;-1"""),
-        "Zeile 2: Für Nicht-Mitglieder ist keine Vollzahler Id erlaubt: -1");
+        "Zeile 3: Für Nicht-Mitglieder ist keine Vollzahler Id erlaubt: -1");
 
     assertEquals(vorher, anzahlMitglieder());
   }
@@ -530,7 +556,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         -1;Mustermann;Max;Vollzahler;;
         ;Mustermann;Anna;Vollzahler;-1;"""),
-        "Zeile 2: Vollzahler Id ist nur bei Beitragsgruppen der Art Familienangehöriger erlaubt");
+        "Zeile 3: Vollzahler Id ist nur bei Beitragsgruppen der Art Familienangehöriger erlaubt");
 
     assertEquals(vorher, anzahlMitglieder());
   }
@@ -543,7 +569,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         ;Mustermann;Anna;Vollzahler;;99"""),
-        "Zeile 1: Abweichenden Zahler nicht gefunden: 99");
+        "Zeile 2: Abweichenden Zahler nicht gefunden: 99");
   }
 
   @Test
@@ -552,7 +578,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         ;Mustermann;Anna;Vollzahler;;abc"""),
-        "Zeile 1: Abweichender Zahler Id abc ist keine gültige Integer Zahl.");
+        "Zeile 2: Abweichender Zahler Id abc ist keine gültige Integer Zahl.");
   }
 
   @Test
@@ -562,7 +588,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         -1;Mustermann;Anna;Vollzahler;;
         ;Mustermann;Tom;Vollzahler;;-2"""),
-        "Zeile 2: Abweichender Zahler für Id -2 nicht gefunden.");
+        "Zeile 3: Abweichender Zahler für Id -2 nicht gefunden.");
   }
 
   @Test
@@ -663,7 +689,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
         id;name;vorname;beitragsgruppe;voll_zahlerid;abweichende_zahlerid
         ;Mustermann;Anna;Angehoeriger;-2;99
         -2;Mustermann;Max;Vollzahler;;"""),
-        "Zeile 1: Abweichenden Zahler nicht gefunden: 99");
+        "Zeile 2: Abweichenden Zahler nicht gefunden: 99");
   }
 
   // ---- Bestehende Mitglieder überschreiben ----
@@ -690,7 +716,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
   {
     importFehler(csv("""
         id;name
-        99;Neu"""), "Zeile 1: Mitglied mit ID 99 nicht vorhanden.");
+        99;Neu"""), "Zeile 2: Mitglied mit ID 99 nicht vorhanden.");
   }
 
   @Test
