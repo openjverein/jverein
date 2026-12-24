@@ -124,15 +124,15 @@ class DatumTest
   }
 
   @Test
-  void toDateStrengNimmtNurEchteTage() throws Exception
+  void toDateStrictLehntUngueltigeDatumsangabenAb() throws Exception
   {
-    assertEquals(Datum.toDate("01.02.1985"), Datum.toDateStreng("1.2.1985"));
-    assertEquals(Datum.toDate("29.02.2024"), Datum.toDateStreng("29.02.2024"));
+    assertEquals(Datum.toDate("01.02.1985"), Datum.toDateStrict("1.2.1985"));
+    assertEquals(Datum.toDate("29.02.2024"), Datum.toDateStrict("29.02.2024"));
     for (String falsch : new String[] { "31.02.1980", "29.02.2023", "01.02.85",
         "1985-02-01", "" })
     {
       assertThrows(ParseException.class,
-          () -> Datum.toDateStreng(falsch), falsch);
+          () -> Datum.toDateStrict(falsch), falsch);
     }
   }
 

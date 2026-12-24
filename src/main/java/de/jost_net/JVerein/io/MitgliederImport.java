@@ -316,7 +316,7 @@ public class MitgliederImport implements Importer
             String eintritt = results.getString("eintritt");
             if (eintritt != null && eintritt.length() != 0)
             {
-              m.setEintritt(datum(eintritt, "eintritt", anz, monitor));
+              m.setEintritt(parseDatum(eintritt, "eintritt", anz, monitor));
             }
             else if ((Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
@@ -342,7 +342,7 @@ public class MitgliederImport implements Importer
           String austritt = results.getString("austritt");
           if (austritt != null && austritt.length() != 0)
           {
-            Date austrittsdatum = datum(austritt, "austritt", anz, monitor);
+            Date austrittsdatum = parseDatum(austritt, "austritt", anz, monitor);
             if (m.getEintritt() != null
                 && austrittsdatum.before(m.getEintritt()))
               throw new ApplicationException("Zeile " + anz
@@ -568,7 +568,7 @@ public class MitgliederImport implements Importer
           String mandatdatum = results.getString("mandatdatum");
           if (mandatdatum != null && mandatdatum.length() != 0)
           {
-            m.setMandatDatum(datum(mandatdatum, "mandatdatum", anz, monitor));
+            m.setMandatDatum(parseDatum(mandatdatum, "mandatdatum", anz, monitor));
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
@@ -765,7 +765,7 @@ public class MitgliederImport implements Importer
           String geburtsdatum = results.getString("geburtsdatum");
           if (geburtsdatum != null && geburtsdatum.length() != 0)
           {
-            Date geburt = datum(geburtsdatum, "geburtsdatum", anz, monitor);
+            Date geburt = parseDatum(geburtsdatum, "geburtsdatum", anz, monitor);
             if (geburt.after(new Date()))
               throw new ApplicationException(
                   "Zeile " + anz + ": Geburtsdatum liegt in der Zukunft");
@@ -1141,7 +1141,7 @@ public class MitgliederImport implements Importer
             {
               case Datentyp.DATUM:
                 zusatzfeld.setFeldDatum(
-                    datum(inhalt, "zusatzfeld_" + f.getName(), anz, monitor));
+                    parseDatum(inhalt, "zusatzfeld_" + f.getName(), anz, monitor));
                 break;
               case Datentyp.GANZZAHL:
                 try
@@ -1618,7 +1618,7 @@ public class MitgliederImport implements Importer
   {
     try
     {
-      return datum(wert, spalte, zeile, monitor);
+      return parseDatum(wert, spalte, zeile, monitor);
     }
     catch (ApplicationException e)
     {
@@ -1629,13 +1629,13 @@ public class MitgliederImport implements Importer
   }
 
   /** Liest ein Datum. Ein ergänztes Jahr steht als Hinweis im Protokoll. */
-  private static Date datum(String wert, String spalte, int zeile,
+  private static Date parseDatum(String wert, String spalte, int zeile,
       ProgressMonitor monitor) throws ApplicationException
   {
     try
     {
       String ergaenzt = ergaenzeJahr(wert, spalte);
-      Date datum = Datum.toDateStreng(ergaenzt);
+      Date datum = Datum.toDateStrict(ergaenzt);
       if (!ergaenzt.equals(wert))
       {
         monitor.log("Hinweis: Zeile " + zeile + ": " + spalte + " " + wert

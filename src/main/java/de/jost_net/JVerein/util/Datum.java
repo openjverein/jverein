@@ -30,7 +30,7 @@ import de.jost_net.JVerein.keys.Altermodel;
 
 public class Datum
 {
-  private static final DateTimeFormatter STRENG = DateTimeFormatter
+  private static final DateTimeFormatter STRICT = DateTimeFormatter
       .ofPattern("d.M.uuuu").withResolverStyle(ResolverStyle.STRICT);
 
   /**
@@ -188,7 +188,7 @@ public class Datum
       String ergaenzt = value.substring(0, trenner) + jahr;
       try
       {
-        if (!LocalDate.parse(ergaenzt, STRENG)
+        if (!LocalDate.parse(ergaenzt, STRICT)
             .isAfter(heute.plusYears(jahreVoraus)))
         {
           return ergaenzt;
@@ -206,11 +206,11 @@ public class Datum
    * Wie toDate, lehnt aber Tage ab, die es nicht gibt (31.02.), und verlangt
    * ein vierstelliges Jahr.
    */
-  public static Date toDateStreng(String value) throws ParseException
+  public static Date toDateStrict(String value) throws ParseException
   {
     try
     {
-      return Date.from(LocalDate.parse(value, STRENG)
+      return Date.from(LocalDate.parse(value, STRICT)
           .atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
     catch (DateTimeParseException e)
