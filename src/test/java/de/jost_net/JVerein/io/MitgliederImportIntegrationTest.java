@@ -304,7 +304,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe
         ;;
-        Mustermann;;Vollzahler"""), "Zeile 2: Vorname fehlt");
+        Mustermann;;Vollzahler"""), "Zeile 3: Vorname fehlt");
   }
 
   @Test
