@@ -21,6 +21,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedConstruction;
 import org.mockito.Mockito;
 
@@ -35,6 +37,7 @@ import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.server.AbstractH2Test;
+import de.jost_net.JVerein.util.Datum;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.dialogs.YesNoDialog;
 import de.willuhn.util.ApplicationException;
@@ -261,6 +264,64 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     assertNull(otto.getEintritt());
     assertNotNull(otto.getAustritt());
     verify(monitor, never()).log(anyString());
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "eintritt,31.02.2020", "austritt,31.02.20",
+      "geburtsdatum,31.02.1980", "geburtsdatum,29.02.85",
+      "mandatdatum,2020-01-01", "zusatzfeld_frist,29.02.2027" })
+  void falschesDatumBrichtImportAb(String spalte, String wert) throws Exception
+  {
+    createFelddefinition("frist", Datentyp.DATUM);
+
+    importFehler(
+        csv("name;vorname;beitragsgruppe;" + spalte
+            + "\nMustermann;Anna;Vollzahler;" + wert),
+        "Zeile 2: Ungültiges Datumsformat für " + spalte + ": " + wert);
+
+    assertEquals(0, anzahlMitglieder());
+  }
+
+  @Test
+  void ungueltigeKuendigungUndSterbetagWarnenNur() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe;kuendigung;sterbetag
+        Mustermann;Anna;Vollzahler;bald;32.01.2020"""));
+
+    Mitglied anna = getMitgliedMitVorname("Anna");
+    assertNull(anna.getKuendigung());
+    assertNull(anna.getSterbetag());
+    verify(monitor).log("Warnung: Zeile 2: kuendigung \"bald\" ist kein "
+        + "gültiges Datum und wird nicht übernommen");
+    verify(monitor).log("Warnung: Zeile 2: sterbetag \"32.01.2020\" ist kein "
+        + "gültiges Datum und wird nicht übernommen");
+  }
+
+  @Test
+  void ungueltigeKuendigungLaesstDenAltenWertStehen() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe;kuendigung
+        Mustermann;Anna;Vollzahler;01.02.2026"""));
+    importieren(csv("id;kuendigung\n" + getMitgliedMitVorname("Anna").getID()
+        + ";bald"));
+
+    assertEquals(Datum.toDate("01.02.2026"),
+        getMitgliedMitVorname("Anna").getKuendigung());
+  }
+
+  @Test
+  void zweistelligesJahrWirdErgaenztUndGemeldet() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;beitragsgruppe;geburtsdatum;eintritt
+        Mustermann;Anna;Vollzahler;01.02.85;01.03.2015"""));
+
+    assertEquals(Datum.toDate("01.02.1985"),
+        getMitgliedMitVorname("Anna").getGeburtsdatum());
+    verify(monitor).log("Hinweis: Zeile 2: geburtsdatum 01.02.85 wird als "
+        + "01.02.1985 übernommen");
   }
 
   // ---- Reihenfolge und lokale Verweise ----

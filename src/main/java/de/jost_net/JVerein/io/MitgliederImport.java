@@ -46,7 +46,6 @@ import de.jost_net.JVerein.rmi.Zusatzfelder;
 import de.jost_net.JVerein.server.EigenschaftenNode;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.EmailValidator;
-import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.OBanToo.SEPA.IBAN;
 import de.jost_net.OBanToo.SEPA.SEPAException;
@@ -318,15 +317,7 @@ public class MitgliederImport implements Importer
             String eintritt = results.getString("eintritt");
             if (eintritt != null && eintritt.length() != 0)
             {
-              try
-              {
-                m.setEintritt(Datum.toDate(eintritt));
-              }
-              catch (ParseException e)
-              {
-                throw new ApplicationException("Zeile " + anz
-                    + ": Ungültiges Datumsformat für eintritt: " + eintritt);
-              }
+              m.setEintritt(parseDatum(eintritt, "eintritt", anz, monitor));
             }
             else if ((Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
@@ -353,19 +344,12 @@ public class MitgliederImport implements Importer
           String austritt = results.getString("austritt");
           if (austritt != null && austritt.length() != 0)
           {
-            try
-            {
-              if (m.getEintritt() != null
-                  && Datum.toDate(austritt).before(m.getEintritt()))
-                throw new ApplicationException("Zeile " + anz
-                    + ": Austritt kann nicht vor Eintritt liegen");
-              m.setAustritt(austritt);
-            }
-            catch (ParseException e)
-            {
+            Date austrittsdatum = parseDatum(austritt, "austritt", anz, monitor);
+            if (m.getEintritt() != null
+                && austrittsdatum.before(m.getEintritt()))
               throw new ApplicationException("Zeile " + anz
-                  + ": Ungültiges Datumsformat für austritt: " + austritt);
-            }
+                  + ": Austritt kann nicht vor Eintritt liegen");
+            m.setAustritt(austrittsdatum);
           }
         }
         catch (SQLException e)
@@ -587,7 +571,7 @@ public class MitgliederImport implements Importer
           String mandatdatum = results.getString("mandatdatum");
           if (mandatdatum != null && mandatdatum.length() != 0)
           {
-            m.setMandatDatum(Datum.toDate(mandatdatum));
+            m.setMandatDatum(parseDatum(mandatdatum, "mandatdatum", anz, monitor));
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
@@ -791,10 +775,11 @@ public class MitgliederImport implements Importer
           String geburtsdatum = results.getString("geburtsdatum");
           if (geburtsdatum != null && geburtsdatum.length() != 0)
           {
-            if (Datum.toDate(geburtsdatum).after(new Date()))
+            Date geburt = parseDatum(geburtsdatum, "geburtsdatum", anz, monitor);
+            if (geburt.after(new Date()))
               throw new ApplicationException(
                   "Zeile " + anz + ": Geburtsdatum liegt in der Zukunft");
-            m.setGeburtsdatum(Datum.toDate(geburtsdatum));
+            m.setGeburtsdatum(geburt);
           }
           else if (((Boolean) Einstellungen
               .getEinstellung(Property.GEBURTSDATUMPFLICHT)
@@ -867,7 +852,12 @@ public class MitgliederImport implements Importer
           String kuendigung = results.getString("kuendigung");
           if (kuendigung != null && kuendigung.length() != 0)
           {
-            m.setKuendigung(kuendigung);
+            Date datum = datumOderWarnung(kuendigung, "kuendigung", anz,
+                monitor);
+            if (datum != null)
+            {
+              m.setKuendigung(datum);
+            }
           }
         }
         catch (SQLException e)
@@ -880,7 +870,11 @@ public class MitgliederImport implements Importer
           String sterbetag = results.getString("sterbetag");
           if (sterbetag != null && sterbetag.length() != 0)
           {
-            m.setSterbetag(sterbetag);
+            Date datum = datumOderWarnung(sterbetag, "sterbetag", anz, monitor);
+            if (datum != null)
+            {
+              m.setSterbetag(datum);
+            }
           }
         }
         catch (SQLException e)
@@ -1159,16 +1153,8 @@ public class MitgliederImport implements Importer
             switch (f.getDatentyp())
             {
               case Datentyp.DATUM:
-                try
-                {
-                  zusatzfeld
-                      .setFeldDatum(new JVDateFormatTTMMJJJJ().parse(inhalt));
-                }
-                catch (ParseException e)
-                {
-                  throw new ApplicationException(
-                      "Zeile " + anz + ": ungültiges Datumsformat " + inhalt);
-                }
+                zusatzfeld.setFeldDatum(
+                    parseDatum(inhalt, "zusatzfeld_" + f.getName(), anz, monitor));
                 break;
               case Datentyp.GANZZAHL:
                 try
@@ -1682,6 +1668,66 @@ public class MitgliederImport implements Importer
             + zahlerId + " ist keine gültige Integer Zahl.");
       }
       return zahlerId;
+    }
+  }
+
+  /**
+   * Ergänzt ein zweistelliges Jahr passend zur Spalte, zum Beispiel liegt ein
+   * Geburtsdatum nie in der Zukunft.
+   */
+  private static String ergaenzeJahr(String wert, String spalte)
+  {
+    switch (spalte)
+    {
+      case "geburtsdatum":
+      case "mandatdatum":
+      case "sterbetag":
+        return Datum.ergaenzeJahr(wert, 0);
+      case "eintritt":
+        return Datum.ergaenzeJahr(wert, 1);
+      default:
+        return Datum.ergaenzeJahr(wert, 20);
+    }
+  }
+
+  /**
+   * Liest ein Datum, das kein Pflichtfeld ist. Ist es ungültig, steht eine
+   * Warnung im Protokoll und das Ergebnis ist null.
+   */
+  private static Date datumOderWarnung(String wert, String spalte, int zeile,
+      ProgressMonitor monitor)
+  {
+    try
+    {
+      return parseDatum(wert, spalte, zeile, monitor);
+    }
+    catch (ApplicationException e)
+    {
+      monitor.log("Warnung: Zeile " + zeile + ": " + spalte + " \"" + wert
+          + "\" ist kein gültiges Datum und wird nicht übernommen");
+      return null;
+    }
+  }
+
+  /** Liest ein Datum. Ein ergänztes Jahr steht als Hinweis im Protokoll. */
+  private static Date parseDatum(String wert, String spalte, int zeile,
+      ProgressMonitor monitor) throws ApplicationException
+  {
+    try
+    {
+      String ergaenzt = ergaenzeJahr(wert, spalte);
+      Date datum = Datum.toDateStrict(ergaenzt);
+      if (!ergaenzt.equals(wert))
+      {
+        monitor.log("Hinweis: Zeile " + zeile + ": " + spalte + " " + wert
+            + " wird als " + ergaenzt + " übernommen");
+      }
+      return datum;
+    }
+    catch (ParseException e)
+    {
+      throw new ApplicationException("Zeile " + zeile
+          + ": Ungültiges Datumsformat für " + spalte + ": " + wert);
     }
   }
 
