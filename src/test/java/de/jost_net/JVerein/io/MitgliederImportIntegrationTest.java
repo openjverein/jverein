@@ -481,7 +481,28 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
   {
     importFehler(csv("""
         name;beitragsgruppe
-        Mustermann;Vollzahler"""), "Spalte vorname fehlt in der Datei");
+        Mustermann;Vollzahler"""),
+        "Vorname fehlt. Pflichtspalte „vorname“ fehlt in der Datei.");
+  }
+
+  @Test
+  void fehlendesEintrittsdatumNenntSpalteUndPflicht() throws Exception
+  {
+    Einstellungen.setEinstellung(Property.EINTRITTSDATUMPFLICHT, true);
+    importFehler(csv("""
+        name;vorname;beitragsgruppe
+        Mustermann;Anna;Vollzahler"""),
+        "Mitglied muss ein Eintrittsdatum haben! Pflichtspalte „eintritt“ "
+            + "fehlt in der Datei.");
+  }
+
+  @Test
+  void leereZelleNenntDasPflichtfeld() throws Exception
+  {
+    importFehler(csv("""
+        name;vorname;beitragsgruppe;zahlungsweg;mandatdatum;iban
+        Mustermann;Anna;Vollzahler;1;01.01.2020;"""),
+        "Zeile 1: IBAN fehlt (Pflichtfeld bei Basislastschrift)");
   }
 
   @Test
@@ -499,7 +520,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe;iban
         Mustermann;Anna;Vollzahler;DE02120300000000202052"""),
-        "Zeile 1: Ungültige IBAN: DE02120300000000202052");
+        "Zeile 1: Ungültige IBAN. Prüfziffer falsch. DE02120300000000202052");
   }
 
   // ---- Abweichender Zahler ----

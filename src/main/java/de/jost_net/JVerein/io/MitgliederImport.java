@@ -331,7 +331,8 @@ public class MitgliederImport implements Importer
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
             {
               throw new ApplicationException(
-                  "Zeile " + anz + ": Mitglied muss ein Eintrittsdatum haben!");
+                  "Zeile " + anz + ": Mitglied muss ein Eintrittsdatum haben!"
+                      + pflichtfeld("eintritt"));
             }
 
           }
@@ -340,7 +341,8 @@ public class MitgliederImport implements Importer
             if (id == null && (Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
             {
-              throw spalteFehlt("eintritt");
+              throw spalteFehlt("Mitglied muss ein Eintrittsdatum haben!",
+                  "eintritt");
             }
           }
         }
@@ -412,7 +414,7 @@ public class MitgliederImport implements Importer
         {
           if (id == null)
           {
-            throw spalteFehlt("beitragsgruppe");
+            throw spalteFehlt("Beitragsgruppe fehlt.", "beitragsgruppe");
           }
         }
 
@@ -589,7 +591,8 @@ public class MitgliederImport implements Importer
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
             throw new ApplicationException(
-                "Zeile " + anz + ": Mandatdatum fehlt");
+                "Zeile " + anz + ": Mandatdatum fehlt"
+                    + pflichtfeld("mandatdatum"));
           }
         }
         catch (SQLException e)
@@ -597,7 +600,7 @@ public class MitgliederImport implements Importer
           // Nur bei Zahlungsweg Lastschrift pflicht
           if (id == null && m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            throw spalteFehlt("mandatdatum");
+            throw spalteFehlt("Mandatdatum fehlt.", "mandatdatum");
           }
         }
 
@@ -638,7 +641,8 @@ public class MitgliederImport implements Importer
             else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
               throw new ApplicationException(
-                  "Zeile " + anz + ": MandatId fehlt");
+                  "Zeile " + anz + ": MandatId fehlt"
+                      + pflichtfeld("mandatid"));
             }
           }
           catch (SQLException e)
@@ -647,7 +651,7 @@ public class MitgliederImport implements Importer
             if (id == null
                 && m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
-              throw spalteFehlt("mandatid");
+              throw spalteFehlt("MandatId fehlt.", "mandatid");
             }
           }
         }
@@ -669,12 +673,13 @@ public class MitgliederImport implements Importer
                     + ": IBAN Ungültiges Land: " + e.getMessage());
               else
                 throw new ApplicationException(
-                    "Zeile " + anz + ": Ungültige IBAN: " + iban);
+                    "Zeile " + anz + ": " + e.getMessage());
             }
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            throw new ApplicationException("Zeile " + anz + ": IBAN fehlt");
+            throw new ApplicationException(
+                "Zeile " + anz + ": IBAN fehlt" + pflichtfeld("iban"));
           }
         }
         catch (SQLException e)
@@ -684,7 +689,7 @@ public class MitgliederImport implements Importer
             m.setIban("");
             if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
-              throw spalteFehlt("iban");
+              throw spalteFehlt("IBAN fehlt.", "iban");
             }
           }
         }
@@ -763,11 +768,13 @@ public class MitgliederImport implements Importer
             }
             else
               throw new ApplicationException(
-                  "Zeile " + anz + ": Externe Mitgliedsnummer fehlt");
+                  "Zeile " + anz + ": Externe Mitgliedsnummer fehlt"
+                      + pflichtfeld("externemitgliedsnummer"));
           }
           catch (SQLException e)
           {
-            throw spalteFehlt("externemitgliedsnummer");
+            throw spalteFehlt("Externe Mitgliedsnummer fehlt.",
+                "externemitgliedsnummer");
           }
         }
         else
@@ -797,7 +804,8 @@ public class MitgliederImport implements Importer
                   && m.getPersonenart().equalsIgnoreCase("n") && !m
                       .getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)))
             throw new ApplicationException(
-                "Zeile " + anz + ": Geburtsdatum fehlt");
+                "Zeile " + anz + ": Geburtsdatum fehlt"
+                    + pflichtfeld("geburtsdatum"));
         }
         catch (SQLException e)
         {
@@ -810,7 +818,7 @@ public class MitgliederImport implements Importer
                   .getEinstellung(Property.NICHTMITGLIEDGEBURTSDATUMPFLICHT)
                   && m.getPersonenart().equalsIgnoreCase("n") && !m
                       .getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)))
-            throw spalteFehlt("geburtsdatum");
+            throw spalteFehlt("Geburtsdatum fehlt.", "geburtsdatum");
         }
 
         try
@@ -887,13 +895,14 @@ public class MitgliederImport implements Importer
             m.setName(name);
           }
           else
-            throw new ApplicationException("Zeile " + anz + ": Name fehlt");
+            throw new ApplicationException(
+                "Zeile " + anz + ": Name fehlt" + pflichtfeld("name"));
         }
         catch (SQLException e)
         {
           if (id == null)
           {
-            throw spalteFehlt("name");
+            throw spalteFehlt("Name fehlt.", "name");
           }
         }
 
@@ -1079,14 +1088,15 @@ public class MitgliederImport implements Importer
           }
           else if (m.getPersonenart().equalsIgnoreCase("n"))
           {
-            throw new ApplicationException("Zeile " + anz + ": Vorname fehlt");
+            throw new ApplicationException(
+                "Zeile " + anz + ": Vorname fehlt" + pflichtfeld("vorname"));
           }
         }
         catch (SQLException e)
         {
           if (id == null && m.getPersonenart().equalsIgnoreCase("n"))
           {
-            throw spalteFehlt("vorname");
+            throw spalteFehlt("Vorname fehlt.", "vorname");
           }
         }
 
@@ -1372,10 +1382,33 @@ public class MitgliederImport implements Importer
     }
   }
 
-  private static ApplicationException spalteFehlt(String spalte)
+  private static ApplicationException spalteFehlt(String meldung,
+      String spalte)
   {
-    return new ApplicationException(
-        "Spalte " + spalte + " fehlt in der Datei");
+    return new ApplicationException(meldung + " Pflichtspalte „" + spalte
+        + "“ fehlt in der Datei.");
+  }
+
+  /** Hinweis für Fehlermeldungen, wann die Spalte ein Pflichtfeld ist. */
+  private static String pflichtfeld(String spalte)
+  {
+    switch (spalte)
+    {
+      case "iban":
+      case "mandatid":
+      case "mandatdatum":
+        return " (Pflichtfeld bei Basislastschrift)";
+      case "eintritt":
+      case "geburtsdatum":
+      case "externemitgliedsnummer":
+        return " (Pflichtfeld laut Einstellungen)";
+      case "vorname":
+        return " (Pflichtfeld bei natürlichen Personen)";
+      case "beitragsgruppe":
+        return " (Pflichtfeld bei Mitgliedern)";
+      default:
+        return " (Pflichtfeld)";
+    }
   }
 
   private static int ganzzahl(String wert, String spalte, int zeile)
