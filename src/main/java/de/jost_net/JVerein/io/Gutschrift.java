@@ -16,7 +16,6 @@
  **********************************************************************/
 package de.jost_net.JVerein.io;
 
-import java.io.File;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
@@ -26,9 +25,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-
-import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.FileDialog;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
@@ -44,7 +40,6 @@ import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.keys.UeberweisungAusgabe;
-import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -57,16 +52,13 @@ import de.jost_net.JVerein.server.SplitBuchung;
 import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.jost_net.JVerein.util.AbrechnungslaufUtil;
 import de.jost_net.JVerein.util.SplitbuchungUtil;
-import de.jost_net.JVerein.util.VorlageUtil;
 import de.jost_net.OBanToo.SEPA.Basislastschrift.MandatSequence;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.hbci.rmi.SepaSammelUeberweisung;
-import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
 import de.willuhn.jameica.system.OperationCanceledException;
-import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -93,255 +85,271 @@ public class Gutschrift extends SEPASupport
   // Die in Hibiscus angelegte Sammelüberweisung
   private SepaSammelUeberweisung hibiscusAuftrag = null;
 
-  private File file = null;
-
-  private Settings settings = null;
-
   private AbrechnungSEPAParam params;
 
   private JVereinDBService service;
 
-  public Gutschrift(GutschriftControl gcontrol, AbrechnungSEPAParam params)
+  private BackgroundTask task;
+
+  GutschriftControl gcontrol;
+
+  public interface GutschriftCallback
+  {
+    void confirm(Abrechnungslauf abrechnungslauf) throws Exception;
+  }
+
+  public Gutschrift(GutschriftControl gcontrol)
+  {
+    this.gcontrol = gcontrol;
+  }
+
+  public void abrechnen(AbrechnungSEPAParam params, ProgressMonitor monitor,
+      BackgroundTask task, GutschriftCallback callback)
+      throws ApplicationException
+  {
+    try
+    {
+      service = Einstellungen.getDBService();
+      this.params = params;
+      this.task = task;
+
+      if (params.faelligkeit == null || params.verwendungszweck == null
+          || params.verwendungszweck.isEmpty()
+          || (params.rechnung && (params.rechnungsformular == null
+              || params.rechnungsdatum == null))
+          || (params.fixerBetragAbrechnen
+              && (params.betrag == null || params.betrag.signum() <= 0)))
+      {
+        throw new ApplicationException("Eingabeparameter fehlerhaft!");
+      }
+
+      DBTransaction.starten();
+      monitor.setStatusText("Starte die Generierung der Gutschriften");
+      monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
+
+      abrl = getAbrechnungslauf(params);
+
+      doAbrechnung(params, monitor);
+
+      // Aufrufer zeigt die Vorschau und wirft bei Abbruch eine Exception
+      if (callback != null)
+      {
+        callback.confirm(abrl);
+      }
+
+      erstelleAusgaben(params, monitor, abrl);
+
+      monitor.setPercentComplete(100);
+      if (skip > 0)
+      {
+        monitor.setStatus(ProgressMonitor.STATUS_ERROR);
+      }
+      else
+      {
+        monitor.setStatus(ProgressMonitor.STATUS_DONE);
+      }
+
+      if (erstellt == 0)
+      {
+        monitor.setStatusText("Keine Gutschrift erstellt: "
+            + (skip > 0 ? skip + " übersprungen." : ""));
+      }
+      else
+      {
+        GUI.getCurrentView().reload();
+        monitor.setStatusText(erstellt + " Gutschrift(en) erstellt"
+            + (skip > 0 ? ", " + skip + " übersprungen." : "."));
+      }
+      DBTransaction.commit();
+    }
+    catch (OperationCanceledException oe)
+    {
+      DBTransaction.rollback();
+      loescheHibiscusAuftrag(monitor);
+      throw oe;
+    }
+    catch (ApplicationException ae)
+    {
+      DBTransaction.rollback();
+      loescheHibiscusAuftrag(monitor);
+      GUI.getStatusBar().setErrorText(ae.getMessage());
+      throw ae;
+    }
+    catch (Exception e)
+    {
+      DBTransaction.rollback();
+      loescheHibiscusAuftrag(monitor);
+      Logger.error("Fehler beim Gutschrift erstellen", e);
+      GUI.getStatusBar()
+          .setErrorText("Fehler beim Gutschrift erstellen: " + e.getMessage());
+      throw new ApplicationException("Fehler beim Gutschrift erstellen", e);
+    }
+  }
+
+  private boolean isInterrupted()
+  {
+    return task != null && task.isInterrupted();
+  }
+
+  private void doAbrechnung(AbrechnungSEPAParam params, ProgressMonitor monitor)
       throws Exception
   {
-    settings = new Settings(this.getClass());
-    settings.setStoreWhenRead(true);
-    service = Einstellungen.getDBService();
-    this.params = params;
-
-    if (params.faelligkeit == null || params.verwendungszweck == null
-        || params.verwendungszweck.isEmpty()
-        || (params.rechnung && (params.rechnungsformular == null
-            || params.rechnungsdatum == null))
-        || (params.fixerBetragAbrechnen
-            && (params.betrag == null || params.betrag.signum() <= 0)))
-    {
-      throw new ApplicationException("Eingabeparameter fehlerhaft!");
-    }
-
     konto = getKonto();
 
-    // Datei für SEPA Ausgabe holen
-    if (params.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
+    for (IGutschriftProvider provider : gcontrol.getProviderArray())
     {
-      file = getFile();
-      if (file == null)
+      if (isInterrupted())
       {
-        throw new ApplicationException("Keine Datei ausgewählt!");
+        monitor.setStatus(ProgressMonitor.STATUS_CANCEL);
+        monitor.setStatusText("Generierung abgebrochen.");
+        monitor.setPercentComplete(100);
+        throw new OperationCanceledException();
       }
+
+      monitor.setPercentComplete(
+          100 * (erstellt + skip) / gcontrol.getProviderArray().length);
+
+      String statustext = "";
+      String name = "";
+
+      statustext = provider.getObjektName() + " mit Nr. " + provider.getID();
+
+      String bug = gcontrol.doChecks(provider, null);
+      if (bug != null)
+      {
+        skip++;
+        monitor.setStatusText(SKIP + statustext + " " + bug);
+        continue;
+      }
+
+      if (provider instanceof Lastschrift
+          && provider.getGutschriftZahler() == null)
+      {
+        name = Adressaufbereitung.getNameVorname((IAdresse) provider);
+      }
+      else if (provider.getGutschriftZahler() != null)
+      {
+        name = Adressaufbereitung
+            .getNameVorname(provider.getGutschriftZahler());
+      }
+
+      // Beträge bestimmen
+      // Überweisungsbetrag ist maximal der bereits eingezahlte Betrag
+      // bzw. Providerbetrag
+      BigDecimal ueberweisungsbetrag = provider.getBetrag()
+          .min(provider.getIstSumme());
+      // Offenbetrag ist der Fehlbetrag des aktuellen Providers
+      BigDecimal offenbetrag = provider.getBetrag()
+          .subtract(provider.getIstSumme()).max(BigDecimal.ZERO);
+      // Ausgleichbetrag ist der Betrag der beim Provider mit einer
+      // Buchung ausgeglichen werden muss damit dieser dann nicht
+      // mehr als Fehlbetrag gelistet wird
+      BigDecimal ausgleichsbetrag = offenbetrag;
+      if (params.fixerBetragAbrechnen)
+      {
+        // Der Überweisungsbetrag wird mit offenen Beträgen verrechnet. Es
+        // wird nur etwas überwiesen wenn der fixe Betrag den offenen
+        // Betrag überschreitet
+        ueberweisungsbetrag = params.betrag.subtract(offenbetrag)
+            .max(BigDecimal.ZERO);
+        // Es muss der Betrag beim Provider ausgeglichen werden der mit
+        // dem fixen Betrag verrechnet wurde. Dieser gilt ja durch die
+        // Gutschrift als bezahlt
+        ausgleichsbetrag = params.betrag.subtract(ueberweisungsbetrag);
+      }
+
+      monitor.setStatusText("Generiere Gutschrift für " + statustext
+          + " und Zahler " + name + ".");
+
+      // Sollbuchung, Buchungen und Lastschriften erzeugen
+      Buchung buchung = generiereGutschrift(provider, ueberweisungsbetrag,
+          ausgleichsbetrag, name, monitor);
+      if (ausgleichsbetrag.signum() > 0)
+      {
+        sollbuchungenAusgleich(provider, ausgleichsbetrag, ueberweisungsbetrag,
+            buchung, monitor);
+      }
+      erstellt++;
     }
 
-    BackgroundTask t = new BackgroundTask()
+    if (summe.signum() > 0)
     {
-      private boolean interrupted = false;
+      // Gegenbuchung erstellen
+      getBuchung(summe, "JVerein", "Gegenbuchung", "", "").store();
+      monitor.setStatusText("Gegenbuchung erzeugt");
+    }
+  }
 
-      @Override
-      public void run(ProgressMonitor monitor) throws ApplicationException
+  private void erstelleAusgaben(AbrechnungSEPAParam params,
+      ProgressMonitor monitor, Abrechnungslauf abrl)
+      throws ApplicationException, NumberFormatException, RemoteException
+  {
+    if (summe.signum() > 0)
+    {
+      if (params.abbuchungsausgabe != Abrechnungsausgabe.KEINE_DATEI)
       {
+        UeberweisungAusgabe ausgabe = UeberweisungAusgabe.HIBISCUS;
+        if (params.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
+        {
+          ausgabe = UeberweisungAusgabe.SEPA_DATEI;
+        }
+        // Überweisung erstellen
+        // Wenn keine Datei ausgewählt wurde, dann wird keine generiert
+        Ueberweisung ueberweisung = new Ueberweisung(null);
         try
         {
-          DBTransaction.starten();
-          monitor.setStatusText("Starte die Generierung der Gutschriften");
-          monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
-
-          // Abrechnungslauf erzeugen damit man die Lastschrift speichern kann
-          // was
-          // wegen der Map nötig ist. Es hat auch noch den Vorteil, dass man ihn
-          // löschen kann und damit alle generierten Sollbuchungen und Buchungen
-          abrl = (Abrechnungslauf) Einstellungen.getDBService()
-              .createObject(Abrechnungslauf.class, null);
-          abrl.setDatum(new Date());
-          abrl.setModus(Abrechnungsmodi.GUTSCHRIFT);
-          abrl.setFaelligkeit(params.faelligkeit);
-          abrl.setStichtag(params.faelligkeit);
-          abrl.setZahlungsgrund(params.verwendungszweck);
-          abrl.setAbgeschlossen(false);
+          ueberweisung.write(ueberweisungen, params.sepafileRCUR,
+              params.faelligkeit, ausgabe, null);
+        }
+        catch (Exception ex)
+        {
+          switch (ausgabe)
+          {
+            case SEPA_DATEI:
+              throw new ApplicationException(
+                  "Fehler beim Schreiben der SEPA-Datei!");
+            case HIBISCUS:
+              throw new ApplicationException("Fehler der Hibiscus Übergabe!");
+          }
+        }
+        finally
+        {
+          hibiscusAuftrag = ueberweisung.getHibiscusAuftrag();
+        }
+        if (ausgabe == UeberweisungAusgabe.HIBISCUS)
+        {
+          abrl.setHibiscusAuftragId(Long.valueOf(hibiscusAuftrag.getID()));
           abrl.store();
-
-          for (IGutschriftProvider provider : gcontrol.getProviderArray())
-          {
-            if (isInterrupted())
-            {
-              monitor.setStatus(ProgressMonitor.STATUS_CANCEL);
-              monitor.setStatusText("Generierung abgebrochen.");
-              monitor.setPercentComplete(100);
-              throw new OperationCanceledException();
-            }
-
-            monitor.setPercentComplete(
-                100 * (erstellt + skip) / gcontrol.getProviderArray().length);
-
-            String statustext = "";
-            String name = "";
-
-            statustext = provider.getObjektName() + " mit Nr. "
-                + provider.getID();
-
-            String bug = gcontrol.doChecks(provider, null);
-            if (bug != null)
-            {
-              skip++;
-              monitor.setStatusText(SKIP + statustext + " " + bug);
-              continue;
-            }
-
-            if (provider instanceof Lastschrift
-                && provider.getGutschriftZahler() == null)
-            {
-              name = Adressaufbereitung.getNameVorname((IAdresse) provider);
-            }
-            else if (provider.getGutschriftZahler() != null)
-            {
-              name = Adressaufbereitung
-                  .getNameVorname(provider.getGutschriftZahler());
-            }
-
-            // Beträge bestimmen
-            // Überweisungsbetrag ist maximal der bereits eingezahlte Betrag
-            // bzw. Providerbetrag
-            BigDecimal ueberweisungsbetrag = provider.getBetrag()
-                .min(provider.getIstSumme());
-            // Offenbetrag ist der Fehlbetrag des aktuellen Providers
-            BigDecimal offenbetrag = provider.getBetrag()
-                .subtract(provider.getIstSumme()).max(BigDecimal.ZERO);
-            // Ausgleichbetrag ist der Betrag der beim Provider mit einer
-            // Buchung ausgeglichen werden muss damit dieser dann nicht
-            // mehr als Fehlbetrag gelistet wird
-            BigDecimal ausgleichsbetrag = offenbetrag;
-            if (params.fixerBetragAbrechnen)
-            {
-              // Der Überweisungsbetrag wird mit offenen Beträgen verrechnet. Es
-              // wird nur etwas überwiesen wenn der fixe Betrag den offenen
-              // Betrag überschreitet
-              ueberweisungsbetrag = params.betrag.subtract(offenbetrag)
-                  .max(BigDecimal.ZERO);
-              // Es muss der Betrag beim Provider ausgeglichen werden der mit
-              // dem fixen Betrag verrechnet wurde. Dieser gilt ja durch die
-              // Gutschrift als bezahlt
-              ausgleichsbetrag = params.betrag.subtract(ueberweisungsbetrag);
-            }
-
-            monitor.setStatusText("Generiere Gutschrift für " + statustext
-                + " und Zahler " + name + ".");
-
-            // Sollbuchung, Buchungen und Lastschriften erzeugen
-            Buchung buchung = generiereGutschrift(provider, ueberweisungsbetrag,
-                ausgleichsbetrag, name, monitor);
-            if (ausgleichsbetrag.signum() > 0)
-            {
-              sollbuchungenAusgleich(provider, ausgleichsbetrag,
-                  ueberweisungsbetrag, buchung, monitor);
-            }
-            erstellt++;
-          }
-
-          if (summe.signum() > 0)
-          {
-            // Gegenbuchung erstellen
-            getBuchung(summe, "JVerein", "Gegenbuchung", "", "").store();
-            monitor.setStatusText("Gegenbuchung erzeugt");
-
-            if (params.abbuchungsausgabe != Abrechnungsausgabe.KEINE_DATEI)
-            {
-              UeberweisungAusgabe ausgabe = UeberweisungAusgabe.HIBISCUS;
-              if (params.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
-              {
-                ausgabe = UeberweisungAusgabe.SEPA_DATEI;
-              }
-              // Überweisung erstellen
-              // Wenn keine Datei ausgewählt wurde, dann wird keine generiert
-              Ueberweisung ueberweisung = new Ueberweisung(null);
-              try
-              {
-                ueberweisung.write(ueberweisungen, file, params.faelligkeit,
-                    ausgabe, null);
-              }
-              finally
-              {
-                hibiscusAuftrag = ueberweisung.getHibiscusAuftrag();
-              }
-              if (ausgabe == UeberweisungAusgabe.HIBISCUS)
-              {
-                abrl.setHibiscusAuftragId(
-                    Long.valueOf(hibiscusAuftrag.getID()));
-                abrl.store();
-                monitor.setStatusText("SEPA Auftrag an Hibiscus übergeben");
-              }
-              else
-              {
-                // Dateiausgabe
-                monitor.setStatusText("SEPA Datei erzeugt");
-              }
-            }
-
-          }
-
-          monitor.setPercentComplete(100);
-          if (skip > 0)
-          {
-            monitor.setStatus(ProgressMonitor.STATUS_ERROR);
-          }
-          else
-          {
-            monitor.setStatus(ProgressMonitor.STATUS_DONE);
-          }
-
-          if (erstellt == 0)
-          {
-            monitor.setStatusText("Keine Gutschrift erstellt: "
-                + (skip > 0 ? skip + " übersprungen." : ""));
-          }
-          else
-          {
-            GUI.getCurrentView().reload();
-            monitor.setStatusText(erstellt + " Gutschrift(en) erstellt"
-                + (skip > 0 ? ", " + skip + " übersprungen." : "."));
-          }
-          DBTransaction.commit();
+          monitor.setStatusText("SEPA Auftrag an Hibiscus übergeben");
         }
-        catch (OperationCanceledException oe)
+        else
         {
-          DBTransaction.rollback();
-          loescheHibiscusAuftrag(monitor);
-          throw oe;
-        }
-        catch (ApplicationException ae)
-        {
-          DBTransaction.rollback();
-          loescheHibiscusAuftrag(monitor);
-          GUI.getStatusBar().setErrorText(ae.getMessage());
-          throw ae;
-        }
-        catch (Exception e)
-        {
-          DBTransaction.rollback();
-          loescheHibiscusAuftrag(monitor);
-          Logger.error("Fehler beim Gutschrift erstellen", e);
-          GUI.getStatusBar().setErrorText(
-              "Fehler beim Gutschrift erstellen: " + e.getMessage());
-          throw new ApplicationException("Fehler beim Gutschrift erstellen", e);
+          // Dateiausgabe
+          monitor.setStatusText("SEPA Datei erzeugt");
         }
       }
 
-      @Override
-      public void interrupt()
-      {
-        interrupted = true;
-      }
+    }
+  }
 
-      @Override
-      public boolean isInterrupted()
-      {
-        return interrupted;
-      }
-
-    };
-    Application.getController().start(t);
+  private Abrechnungslauf getAbrechnungslauf(AbrechnungSEPAParam param)
+      throws RemoteException, ApplicationException
+  {
+    Abrechnungslauf abrl = (Abrechnungslauf) Einstellungen.getDBService()
+        .createObject(Abrechnungslauf.class, null);
+    abrl.setDatum(new Date());
+    abrl.setModus(Abrechnungsmodi.GUTSCHRIFT);
+    abrl.setFaelligkeit(params.faelligkeit);
+    abrl.setStichtag(params.faelligkeit);
+    abrl.setZahlungsgrund(params.verwendungszweck);
+    abrl.setAbgeschlossen(false);
+    abrl.store();
+    return abrl;
   }
 
   /**
-   * Löscht die in Hibiscus angelegte Sammelüberweisung wieder. Hibiscus hat
-   * sie schon festgeschrieben, sie bliebe sonst ohne Abrechnungslauf stehen.
+   * Löscht die in Hibiscus angelegte Sammelüberweisung wieder. Hibiscus hat sie
+   * schon festgeschrieben, sie bliebe sonst ohne Abrechnungslauf stehen.
    */
   private void loescheHibiscusAuftrag(ProgressMonitor monitor)
   {
@@ -511,6 +519,7 @@ public class Gutschrift extends SEPASupport
     // gesetzt
     ls.setMandatSequence(MandatSequence.RCUR.getTxt());
     ls.set(ila);
+    ls.store();
 
     return ls;
   }
@@ -1026,35 +1035,6 @@ public class Gutschrift extends SEPASupport
     {
       bu.setSteuerId(Long.parseLong(steuer));
     }
-  }
-
-  private File getFile() throws Exception
-  {
-    File file = null;
-    FileDialog fd = new FileDialog(GUI.getShell(), SWT.SAVE);
-    fd.setText("SEPA-Ausgabedatei wählen.");
-    String path = settings.getString("lastdir",
-        System.getProperty("user.home"));
-    if (path != null && path.length() > 0)
-    {
-      fd.setFilterPath(path);
-    }
-    fd.setFileName(
-        VorlageUtil.getName(VorlageTyp.GUTSCHRIFT_DATEINAME) + ".xml");
-    fd.setFilterExtensions(new String[] { "*.xml" });
-
-    String s = fd.open();
-    if (s == null || s.length() == 0)
-    {
-      return null;
-    }
-    if (!s.toLowerCase().endsWith(".xml"))
-    {
-      s = s + ".xml";
-    }
-    file = new File(s);
-    settings.setAttribute("lastdir", file.getParent());
-    return file;
   }
 
   private Buchung getBuchung(BigDecimal betrag, String name, String zweck,

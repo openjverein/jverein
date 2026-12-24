@@ -140,7 +140,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     showMenue = false;
   }
 
-  private Abrechnungslauf getAbrechnungslauf()
+  public Abrechnungslauf getAbrechnungslauf()
   {
     if (abrl != null)
     {
