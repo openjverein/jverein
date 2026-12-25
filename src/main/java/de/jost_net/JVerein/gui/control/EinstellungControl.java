@@ -63,6 +63,7 @@ import de.jost_net.JVerein.rmi.Konto;
 import de.jost_net.JVerein.rmi.MailAnhang;
 import de.jost_net.JVerein.server.ExtendedDBIterator;
 import de.jost_net.JVerein.server.PseudoDBObject;
+import de.jost_net.JVerein.util.Geschaeftsjahr;
 import de.jost_net.JVerein.util.SteuerUtil;
 import de.jost_net.OBanToo.SEPA.Land.SEPALaender;
 import de.jost_net.OBanToo.SEPA.Land.SEPALand;
@@ -438,11 +439,15 @@ public class EinstellungControl extends AbstractControl
 
   private TextInput belegnummerKonto;
 
+  private int jahr;
+
   public EinstellungControl(AbstractView view)
   {
     super(view);
     settings = new Settings(this.getClass());
     settings.setStoreWhenRead(true);
+
+    jahr = Geschaeftsjahr.getAeltestesOffenesGeschaeftsjahrJahr();
   }
 
   public Input getName() throws RemoteException
@@ -1005,7 +1010,7 @@ public class EinstellungControl extends AbstractControl
       return optiert;
     }
     optiert = new CheckboxInput(
-        (Boolean) Einstellungen.getEinstellung(Property.OPTIERT));
+        (Boolean) Einstellungen.getEinstellung(Property.OPTIERT, jahr));
     optiert.addListener(e -> {
       try
       {
@@ -1029,7 +1034,7 @@ public class EinstellungControl extends AbstractControl
       return optiertpflicht;
     }
     optiertpflicht = new CheckboxInput(
-        (Boolean) Einstellungen.getEinstellung(Property.OPTIERTPFLICHT));
+        (Boolean) Einstellungen.getEinstellung(Property.OPTIERTPFLICHT, jahr));
     optiertpflicht.setEnabled((boolean) getOptiert().getValue());
     return optiertpflicht;
   }
@@ -1041,7 +1046,7 @@ public class EinstellungControl extends AbstractControl
       return steuerInBuchung;
     }
     steuerInBuchung = new CheckboxInput(
-        (Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG));
+        (Boolean) Einstellungen.getEinstellung(Property.STEUERINBUCHUNG, jahr));
     steuerInBuchung.setEnabled((boolean) getOptiert().getValue());
     return steuerInBuchung;
   }
@@ -1087,7 +1092,7 @@ public class EinstellungControl extends AbstractControl
       return freiebuchungsklasse;
     }
     freiebuchungsklasse = new CheckboxInput((Boolean) Einstellungen
-        .getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG));
+        .getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG, jahr));
     return freiebuchungsklasse;
   }
 
@@ -1325,9 +1330,8 @@ public class EinstellungControl extends AbstractControl
     {
       return beginngeschaeftsjahr;
     }
-    beginngeschaeftsjahr = new TextInput(
-        (String) Einstellungen.getEinstellung(Property.BEGINNGESCHAEFTSJAHR),
-        6);
+    beginngeschaeftsjahr = new TextInput((String) Einstellungen
+        .getEinstellung(Property.BEGINNGESCHAEFTSJAHR, jahr), 6);
     return beginngeschaeftsjahr;
   }
 
@@ -3042,7 +3046,7 @@ public class EinstellungControl extends AbstractControl
       DBTransaction.starten();
 
       Einstellungen.setEinstellung(Property.BEGINNGESCHAEFTSJAHR,
-          (String) beginngeschaeftsjahr.getValue());
+          (String) beginngeschaeftsjahr.getValue(), jahr);
       Einstellungen.setEinstellung(Property.AUTOBUCHUNGUEBERNAHME,
           (Boolean) autobuchunguebernahme.getValue());
       Einstellungen.setEinstellung(
@@ -3051,13 +3055,13 @@ public class EinstellungControl extends AbstractControl
       Einstellungen.setEinstellung(Property.AFARESTWERT,
           (BigDecimal) afarestwert.getValue());
       Einstellungen.setEinstellung(Property.OPTIERT,
-          (Boolean) getOptiert().getValue());
+          (Boolean) getOptiert().getValue(), jahr);
       Einstellungen.setEinstellung(Property.OPTIERTPFLICHT,
-          (Boolean) getOptiertPflicht().getValue());
+          (Boolean) getOptiertPflicht().getValue(), jahr);
       Einstellungen.setEinstellung(Property.STEUERINBUCHUNG,
-          (Boolean) getSteuerInBuchung().getValue());
+          (Boolean) getSteuerInBuchung().getValue(), jahr);
       Einstellungen.setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG,
-          (Boolean) getFreieBuchungsklasse().getValue());
+          (Boolean) getFreieBuchungsklasse().getValue(), jahr);
       Einstellungen.setEinstellung(Property.SPLITPOSITIONZWECK,
           (Boolean) getSplitPositionZweck().getValue());
       Einstellungen.setEinstellung(Property.GEPRUEFTSYNCHRONISIEREN,
