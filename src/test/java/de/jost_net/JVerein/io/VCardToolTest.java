@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 
 import de.jost_net.JVerein.gui.input.GeschlechtInput;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -153,21 +154,41 @@ class VCardToolTest
     assertNull(vcard.getGender());
   }
 
-  @Test
-  void getVCards_ohneTelefonUndEmail_keineLeerenEintraege()
+  /**
+   * Die Spalten sind in der Datenbank nullable, {@code null} darf daher nicht
+   * zu einer NullPointerException führen.
+   */
+  @ParameterizedTest
+  @NullAndEmptySource
+  void getVCards_ohneTelefonUndEmail_keineLeerenEintraege(String leer)
       throws RemoteException
   {
     Mitglied m = createMitglied("3", "n", GeschlechtInput.MAENNLICH, "Willi",
         "Wichtig");
-    when(m.getTelefondienstlich()).thenReturn("");
-    when(m.getTelefonprivat()).thenReturn("");
-    when(m.getHandy()).thenReturn("");
-    when(m.getEmail()).thenReturn("");
+    when(m.getTelefondienstlich()).thenReturn(leer);
+    when(m.getTelefonprivat()).thenReturn(leer);
+    when(m.getHandy()).thenReturn(leer);
+    when(m.getEmail()).thenReturn(leer);
 
     VCard vcard = VCardTool.getVCards(list(m))[0];
 
     assertEquals(List.of(), vcard.getTelephoneNumbers());
     assertEquals(List.of(), vcard.getEmails());
+  }
+
+  @Test
+  void getVCards_natuerlichePersonOhneGeschlecht_mitStrukturiertemNamen()
+      throws RemoteException
+  {
+    Mitglied m = createMitglied("8", "n", null, "Willi", "Wichtig");
+
+    VCard vcard = VCardTool.getVCards(list(m))[0];
+
+    assertNull(vcard.getGender());
+    assertNotNull(vcard.getStructuredName());
+    assertAll(
+        () -> assertEquals("Wichtig", vcard.getStructuredName().getFamily()),
+        () -> assertEquals("Willi", vcard.getStructuredName().getGiven()));
   }
 
   @Test

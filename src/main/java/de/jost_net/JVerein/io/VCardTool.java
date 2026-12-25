@@ -25,6 +25,7 @@ import java.util.Date;
 import de.jost_net.JVerein.gui.input.GeschlechtInput;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.util.StringTool;
 import ezvcard.VCard;
 import ezvcard.parameter.AddressType;
 import ezvcard.parameter.EmailType;
@@ -62,28 +63,26 @@ public class VCardTool
         vcard.setBirthday(bd);
       }
 
-      if (m.getGeschlecht() != null)
+      String geschlecht = m.getGeschlecht();
+      if (GeschlechtInput.MAENNLICH.equalsIgnoreCase(geschlecht))
       {
-        if (m.getGeschlecht().equalsIgnoreCase(GeschlechtInput.MAENNLICH))
-        {
-          vcard.setGender(Gender.male());
-        }
-        if (m.getGeschlecht().equalsIgnoreCase(GeschlechtInput.WEIBLICH))
-        {
-          vcard.setGender(Gender.female());
-        }
-        if (m.getGeschlecht().equalsIgnoreCase(GeschlechtInput.OHNEANGABE))
-        {
-          vcard.setGender(Gender.other());
-        }
-        if (m.getPersonenart().equalsIgnoreCase("n"))
-        {
-          StructuredName n = new StructuredName();
-          n.setFamily(m.getName());
-          n.setGiven(m.getVorname());
-          // n.addPrefix("Mr");
-          vcard.setStructuredName(n);
-        }
+        vcard.setGender(Gender.male());
+      }
+      else if (GeschlechtInput.WEIBLICH.equalsIgnoreCase(geschlecht))
+      {
+        vcard.setGender(Gender.female());
+      }
+      else if (GeschlechtInput.OHNEANGABE.equalsIgnoreCase(geschlecht))
+      {
+        vcard.setGender(Gender.other());
+      }
+
+      if ("n".equalsIgnoreCase(m.getPersonenart()))
+      {
+        StructuredName n = new StructuredName();
+        n.setFamily(m.getName());
+        n.setGiven(m.getVorname());
+        vcard.setStructuredName(n);
       }
 
       vcard.setFormattedName(Adressaufbereitung.getVornameName(m));
@@ -97,20 +96,20 @@ public class VCardTool
       adr.getTypes().add(AddressType.HOME);
       vcard.addAddress(adr);
 
-      if (m.getTelefondienstlich().length() > 0)
+      if (!StringTool.toNotNullString(m.getTelefondienstlich()).isEmpty())
       {
         vcard.addTelephoneNumber(m.getTelefondienstlich(), TelephoneType.WORK);
       }
-      if (m.getTelefonprivat().length() > 0)
+      if (!StringTool.toNotNullString(m.getTelefonprivat()).isEmpty())
       {
         vcard.addTelephoneNumber(m.getTelefonprivat(), TelephoneType.HOME);
       }
-      if (m.getHandy().length() > 0)
+      if (!StringTool.toNotNullString(m.getHandy()).isEmpty())
       {
         vcard.addTelephoneNumber(m.getHandy(), TelephoneType.CELL);
       }
 
-      if (m.getEmail().length() > 0)
+      if (!StringTool.toNotNullString(m.getEmail()).isEmpty())
       {
         vcard.addEmail(m.getEmail(), EmailType.HOME);
       }
