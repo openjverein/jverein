@@ -33,7 +33,6 @@ import java.util.Map.Entry;
 import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.JVereinPlugin;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
@@ -516,7 +515,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
     File file = null;
     if (getUUID() != null)
     {
-      if (!JVereinPlugin.isArchiveServiceActive())
+      if (!Einstellungen.isArchiveServiceActive())
       {
         throw new ApplicationException(
             "Dokument wurde per jameica.messaging gespeichert. Das Plugin ist aber nicht installiert.");
@@ -656,7 +655,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
         }
         else
         {
-          if (!JVereinPlugin.isArchiveServiceActive())
+          if (!Einstellungen.isArchiveServiceActive())
           {
             throw new ApplicationException(
                 "Dokument kann nicht per jameica.messaging gespeichert werden. Das Plugin ist nicht installiert."
