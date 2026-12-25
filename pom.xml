@@ -277,7 +277,7 @@
     <!-- Testbibliotheken fuer JVerein. -->
     <dependency>
       <groupId>org.bouncycastle</groupId>
-      <artifactId>bcpkix-jdk18on</artifactId>
+      <artifactId>bcprov-jdk18on</artifactId>
       <version>1.72</version>
       <scope>test</scope>
     </dependency>
