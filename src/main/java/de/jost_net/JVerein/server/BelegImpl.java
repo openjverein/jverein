@@ -19,6 +19,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.rmi.RemoteException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -636,6 +637,22 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
           }
 
           setPfad(pfad);
+
+          // Bei einem Rollback muss datei mit gelöscht werden
+          final File finalFile = newFile;
+          DBTransaction.afterRollback(() -> {
+            try
+            {
+              Files.deleteIfExists(finalFile.toPath());
+            }
+            catch (IOException e)
+            {
+              Logger.error(
+                  "Belegdatei konnte nach Rollback nicht gelöscht werden: "
+                      + finalFile,
+                  e);
+            }
+          });
         }
         else
         {
@@ -659,6 +676,24 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
           qm = new QueryMessage(uuid, map);
           Application.getMessagingFactory()
               .getMessagingQueue("jameica.messaging.putmeta").sendMessage(qm);
+
+          // Bei einem Rollback muss datei mit gelöscht werden
+          DBTransaction.afterRollback(() -> {
+            try
+            {
+              QueryMessage mes = new QueryMessage(getUUID(), null);
+              Application.getMessagingFactory()
+                  .getMessagingQueue("jameica.messaging.del")
+                  .sendSyncMessage(mes);
+            }
+            catch (IOException e)
+            {
+              Logger.error(
+                  "Belegdatei konnte nach Rollback nicht gelöscht werden: "
+                      + file,
+                  e);
+            }
+          });
         }
         setHash(createHash(file));
       }
