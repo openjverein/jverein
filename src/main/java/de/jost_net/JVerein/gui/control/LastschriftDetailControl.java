@@ -29,6 +29,7 @@ import de.jost_net.JVerein.gui.input.PersonenartInput;
 import de.jost_net.JVerein.gui.parts.ButtonRtoL;
 import de.jost_net.JVerein.gui.view.PreNotificationMailView;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
@@ -100,6 +101,12 @@ public class LastschriftDetailControl extends VorZurueckControl
     }
     lastschrift = (Lastschrift) getCurrentObject();
     return lastschrift;
+  }
+
+  public boolean isUeberweisung() throws RemoteException
+  {
+    return getLastschrift().getAbrechnungslauf()
+        .getModus() == Abrechnungsmodi.GUTSCHRIFT;
   }
 
   public TextInput getPersonenart() throws RemoteException

@@ -140,7 +140,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     showMenue = false;
   }
 
-  private Abrechnungslauf getAbrechnungslauf()
+  public Abrechnungslauf getAbrechnungslauf()
   {
     if (abrl != null)
     {
@@ -482,18 +482,30 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       return lastschriftList;
     }
+    boolean isUeberweisung = getAbrechnungslauf()
+        .getModus() == Abrechnungsmodi.GUTSCHRIFT;
     DBIterator<Lastschrift> it = Einstellungen.getDBService()
         .createList(Lastschrift.class);
     it.addFilter("abrechnungslauf = ?", getAbrechnungslauf().getID());
 
     lastschriftList = new BetragSummaryTablePart(it,
         new EditAction(LastschriftDetailView.class));
-    lastschriftList.setTableName("Lastschriften");
+    if (isUeberweisung)
+    {
+      lastschriftList.setTableName("Überweisungen");
+    }
+    else
+    {
+      lastschriftList.setTableName("Lastschriften");
+    }
 
     lastschriftList.addColumn("Nr", "id-int");
     lastschriftList.addColumn(getAbgeschlossenColumn(), false);
-    lastschriftList.addColumn("Versanddatum", "versanddatum",
-        new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    if (!isUeberweisung)
+    {
+      lastschriftList.addColumn("Versanddatum", "versanddatum",
+          new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    }
     lastschriftList.addColumn("Abrechnungslauf", "abrechnungslauf");
     lastschriftList.addColumn("Name", "name");
     lastschriftList.addColumn("Vorname", "vorname");
@@ -504,12 +516,15 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     lastschriftList.addColumn("Fälligkeit", "faelligkeit",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     lastschriftList.addColumn("IBAN", "iban", new IBANFormatter());
-    lastschriftList.addColumn("Mandat", "mandatid");
-    lastschriftList.addColumn("Mandatdatum", "mandatdatum",
-        new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    if (!isUeberweisung)
+    {
+      lastschriftList.addColumn("Mandat", "mandatid");
+      lastschriftList.addColumn("Mandatdatum", "mandatdatum",
+          new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    }
     if (showMenue)
     {
-      lastschriftList.setContextMenu(new LastschriftMenu(lastschriftList));
+      lastschriftList.setContextMenu(new LastschriftMenu(null));
     }
     lastschriftList.setMulti(true);
     return lastschriftList;

@@ -24,7 +24,9 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 
+import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.io.IAdresse;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.MitgliedsArt;
 import de.jost_net.JVerein.keys.Staat;
@@ -471,10 +473,32 @@ public class LastschriftImpl extends AbstractJVereinDBObject
   public List<Lastschrift> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
-    @SuppressWarnings("unchecked")
-    DBIterator<Lastschrift> lastschriften = getList();
+    return getList(filter, false);
+  }
+
+  public List<Lastschrift> getUeberweisungList(Map<Filter, Object> filter)
+      throws RemoteException, ApplicationException
+  {
+    return getList(filter, true);
+  }
+
+  public List<Lastschrift> getList(Map<Filter, Object> filter,
+      boolean isUeberweisung) throws RemoteException, ApplicationException
+  {
+    DBIterator<Lastschrift> lastschriften = Einstellungen.getDBService()
+        .createList(Lastschrift.class);
     lastschriften.join("abrechnungslauf");
     lastschriften.addFilter("abrechnungslauf.id = lastschrift.abrechnungslauf");
+    if (isUeberweisung)
+    {
+      lastschriften.addFilter("abrechnungslauf.modus = ?",
+          Abrechnungsmodi.GUTSCHRIFT);
+    }
+    else
+    {
+      lastschriften.addFilter("abrechnungslauf.modus != ?",
+          Abrechnungsmodi.GUTSCHRIFT);
+    }
 
     for (Entry<Filter, Object> entry : filter.entrySet())
     {

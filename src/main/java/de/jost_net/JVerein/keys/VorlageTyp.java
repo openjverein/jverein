@@ -298,6 +298,9 @@ public enum VorlageTyp
   LASTSCHRIFTEN_DATEINAME("lastschriften-dateiname", "Lastschriften Dateiname",
       "Lastschriften-$aktuellesdatum-$aktuellezeit",
       Vorlageart.DATEINAME.getKey()),
+  UEBERWEISUNGEN_DATEINAME("ueberweisungen-dateiname",
+      "Überweisungen Dateiname", "Überweisungen-$aktuellesdatum-$aktuellezeit",
+      Vorlageart.DATEINAME.getKey()),
 
   // Reports Druck und Mail
   MAILS_DATEINAME("mails-dateiname", "Mails Dateiname",
@@ -334,8 +337,7 @@ public enum VorlageTyp
       "Auswertung Jahrgangsstatistik Dateiname",
       "Jahrgangsstatistik-$filter_jjahr-$aktuellesdatum-$aktuellezeit",
       Vorlageart.DATEINAME.getKey()),
-  AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME(
-      "auswertung-geburtstagsliste-dateiname",
+  AUSWERTUNG_GEBURTSTAGSLISTE_DATEINAME("auswertung-geburtstagsliste-dateiname",
       "Auswertung Geburtstagsliste Dateiname",
       "Geburtstagsliste-$filter_jjahr-$aktuellesdatum-$aktuellezeit",
       Vorlageart.DATEINAME.getKey()),
@@ -688,6 +690,10 @@ public enum VorlageTyp
       "Lastschriften", Vorlageart.TITEL.getKey()),
   LASTSCHRIFTEN_SUBTITEL("lastschriften-subtitel", "Lastschriften Subtitel", "",
       Vorlageart.TITEL.getKey()),
+  UEBERWEISUNGEN_TITEL("ueberweisungen-titel", "Überweisungen Titel",
+      "Überweisungen", Vorlageart.TITEL.getKey()),
+  UEBERWEISUNGEN_SUBTITEL("ueberweisungen-subtitel", "Überweisungen Subtitel",
+      "", Vorlageart.TITEL.getKey()),
 
   // Reports Druck und Mail
   MAILS_TITEL("mails-titel", "Mails Titel", "Mails", Vorlageart.TITEL.getKey()),
@@ -739,8 +745,7 @@ public enum VorlageTyp
   AUSWERTUNG_GEBURTSTAGSLISTE_TITEL("auswertung-geburtstagsliste-titel",
       "Auswertung Geburtstagsliste Titel", "Geburtstagsliste $filter_jjahr",
       Vorlageart.TITEL.getKey()),
-  AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL(
-      "auswertung-geburtstagsliste-subtitel",
+  AUSWERTUNG_GEBURTSTAGSLISTE_SUBTITEL("auswertung-geburtstagsliste-subtitel",
       "Auswertung Geburtstagsliste Subtitel", "", Vorlageart.TITEL.getKey()),
   AUSWERTUNG_ARBEITSEINSAETZE_TITEL("auswertung-arbeitseinsaetze-titel",
       "Auswertung Arbeitseinsätze Titel", "Arbeitseinsätze $filter_jahr",
