@@ -1,11 +1,15 @@
 package de.jost_net.JVerein.gui.control;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Shell;
 import org.kapott.hbci.sepa.SepaVersion;
 
 import de.jost_net.JVerein.Einstellungen;
@@ -16,6 +20,7 @@ import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
 import de.jost_net.JVerein.gui.action.BugObjektEditAction;
 import de.jost_net.JVerein.gui.action.InsertVariableDialogAction;
+import de.jost_net.JVerein.gui.dialogs.AbrechnungVorschauDialog;
 import de.jost_net.JVerein.gui.dialogs.GutschriftDialog;
 import de.jost_net.JVerein.gui.dialogs.JVereinYesNoDialog;
 import de.jost_net.JVerein.gui.input.BigDecimalInput;
@@ -27,7 +32,9 @@ import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.AbrechnungSEPAParam;
 import de.jost_net.JVerein.io.Gutschrift;
 import de.jost_net.JVerein.gui.input.BuchungsartInput.buchungsarttyp;
+import de.jost_net.JVerein.keys.Abrechnungsausgabe;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
+import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
@@ -39,6 +46,7 @@ import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.server.Bug;
 import de.jost_net.JVerein.server.IGutschriftProvider;
+import de.jost_net.JVerein.util.VorlageUtil;
 import de.jost_net.OBanToo.SEPA.BIC;
 import de.jost_net.OBanToo.SEPA.IBAN;
 import de.jost_net.OBanToo.SEPA.SEPAException;
@@ -50,8 +58,13 @@ import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.jameica.gui.util.Color;
+import de.willuhn.jameica.system.Application;
+import de.willuhn.jameica.system.BackgroundTask;
+import de.willuhn.jameica.system.OperationCanceledException;
+import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import de.willuhn.util.ProgressMonitor;
 
 public class GutschriftControl extends AbstractAbrechnungControl
 {
@@ -377,7 +390,7 @@ public class GutschriftControl extends AbstractAbrechnungControl
           }
         }
         saveSettings();
-        new Gutschrift(this, getAbrechnungSEPAParam());
+        startAbrechnung();
         dialog.close();
       }
       catch (ApplicationException e)
@@ -391,6 +404,96 @@ public class GutschriftControl extends AbstractAbrechnungControl
       }
     }, null, true, "ok.png");
     return b;
+  }
+
+  protected void startAbrechnung() throws ApplicationException, RemoteException
+  {
+    final AbrechnungSEPAParam param = getAbrechnungSEPAParam();
+
+    final GutschriftControl control = this;
+
+    BackgroundTask t = new BackgroundTask()
+    {
+      private boolean interrupt = false;
+
+      @Override
+      public void run(ProgressMonitor monitor) throws ApplicationException
+      {
+        try
+        {
+          Gutschrift abrechnung = new Gutschrift(control);
+          abrechnung.abrechnen(param, monitor, this, abrl -> {
+            if (!new AbrechnungVorschauDialog(abrl).open())
+            {
+              throw new OperationCanceledException();
+            }
+
+            GUI.getDisplay().syncExec(() -> {
+              // Die Verzeichnisse sind unter der Klasse AbrechnungSEPA
+              // gespeichert
+              Settings dateiSettings = new Settings(Gutschrift.class);
+              dateiSettings.setStoreWhenRead(true);
+
+              if (param.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
+              {
+                Shell shell = GUI.getDisplay().getActiveShell();
+                FileDialog fd = new FileDialog(
+                    shell == null ? GUI.getShell() : shell, SWT.SAVE);
+                fd.setText("SEPA-Ausgabedatei wählen.");
+                String path = dateiSettings.getString("lastdir.sepa",
+                    System.getProperty("user.home"));
+                if (path != null && path.length() > 0)
+                {
+                  fd.setFilterPath(path);
+                }
+                fd.setFileName(
+                    VorlageUtil.getName(VorlageTyp.GUTSCHRIFT_DATEINAME)
+                        + ".xml");
+                fd.setFilterExtensions(new String[] { "*.xml" });
+
+                String file = fd.open();
+                if (file == null || file.length() == 0)
+                {
+                  GUI.getStatusBar().setErrorText("Keine Datei ausgewählt!");
+                  return;
+                }
+                if (!file.toLowerCase().endsWith(".xml"))
+                {
+                  file = file + ".xml";
+                }
+                param.sepafileRCUR = new File(file);
+                // Wir merken uns noch das Verzeichnis fürs nächste mal
+                dateiSettings.setAttribute("lastdir.sepa",
+                    param.sepafileRCUR.getParent());
+              }
+            });
+          });
+
+          monitor.setPercentComplete(100);
+          monitor.setStatus(ProgressMonitor.STATUS_DONE);
+          GUI.getStatusBar()
+              .setSuccessText("Abrechnung durchgeführt" + param.getText());
+        }
+        catch (ApplicationException ae)
+        {
+          GUI.getStatusBar().setErrorText(ae.getMessage());
+          throw ae;
+        }
+      }
+
+      @Override
+      public void interrupt()
+      {
+        interrupt = true;
+      }
+
+      @Override
+      public boolean isInterrupted()
+      {
+        return interrupt;
+      }
+    };
+    Application.getController().start(t);
   }
 
   @Override

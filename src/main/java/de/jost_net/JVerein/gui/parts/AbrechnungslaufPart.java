@@ -12,11 +12,13 @@ import org.eclipse.swt.widgets.TabFolder;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.control.AbrechnungslaufDetailControl;
+import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.willuhn.jameica.gui.Part;
 import de.willuhn.jameica.gui.util.ColumnLayout;
 import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.gui.util.SimpleContainer;
 import de.willuhn.jameica.gui.util.TabGroup;
+import de.willuhn.logging.Logger;
 
 public class AbrechnungslaufPart implements Part
 {
@@ -25,9 +27,22 @@ public class AbrechnungslaufPart implements Part
 
   private AbrechnungslaufDetailControl control;
 
+  private String lastschriftenTitel = "Lastschriften";
+
   public AbrechnungslaufPart(AbrechnungslaufDetailControl control)
   {
     this.control = control;
+    try
+    {
+      if (control.getAbrechnungslauf().getModus() == Abrechnungsmodi.GUTSCHRIFT)
+      {
+        lastschriftenTitel = "Überweisungen";
+      }
+    }
+    catch (RemoteException e)
+    {
+      Logger.error("Fehler", e);
+    }
   }
 
   @Override
@@ -58,7 +73,8 @@ public class AbrechnungslaufPart implements Part
     TabGroup tabSollbuchung = new TabGroup(folder, "Sollbuchungen", true, 1);
     control.getSollbuchungList().paint(tabSollbuchung.getComposite());
 
-    TabGroup tabLastschriften = new TabGroup(folder, "Lastschriften", true, 1);
+    TabGroup tabLastschriften = new TabGroup(folder, lastschriftenTitel, true,
+        1);
     control.getLastschriftList().paint(tabLastschriften.getComposite());
 
     if ((boolean) Einstellungen.getEinstellung(Property.ZUSATZBETRAG))
