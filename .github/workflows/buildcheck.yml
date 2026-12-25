@@ -6,12 +6,9 @@ on:
     paths:
       - 'plugin.xml'
       - 'pom.xml'
-      - 'lib/**'
       - 'src/**'
-      - 'junit/**'
       - '.github/workflows/**/*.yml'
       - '.github/actions/**/*.yml'
-  push:
 jobs:
   build-check:
     runs-on: ubuntu-latest
