@@ -20,6 +20,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.rmi.RemoteException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -38,6 +39,7 @@ import ezvcard.parameter.AddressType;
 import ezvcard.parameter.EmailType;
 import ezvcard.parameter.TelephoneType;
 import ezvcard.property.Address;
+import ezvcard.property.Birthday;
 import ezvcard.property.Email;
 import ezvcard.property.Telephone;
 
@@ -90,6 +92,39 @@ class VCardToolTest
     assertAll("E-Mail",
         () -> assertEquals("lieschen@example.com", email.getValue()),
         () -> assertEquals(List.of(EmailType.HOME), email.getTypes()));
+  }
+
+  /**
+   * Das Geburtsdatum kommt aus der Datenbank als {@code java.sql.Date} und muss
+   * in der vCard als Datum stehen, nicht als Text.
+   */
+  @ParameterizedTest
+  @EnumSource(value = VCardVersion.class, names = { "V3_0", "V4_0" })
+  void getVCards_geburtsdatum_roundTripAlsDatum(VCardVersion version)
+      throws RemoteException
+  {
+    Mitglied m = createMitglied("5", "n", GeschlechtInput.MAENNLICH, "Willi",
+        "Wichtig");
+    when(m.getGeburtsdatum())
+        .thenReturn(java.sql.Date.valueOf(LocalDate.of(1980, 3, 4)));
+
+    String text = Ezvcard.write(VCardTool.getVCards(list(m))).version(version)
+        .go();
+    Birthday bday = Ezvcard.parse(text).first().getBirthday();
+
+    assertAll(() -> assertEquals(LocalDate.of(1980, 3, 4), bday.getDate()),
+        () -> assertNull(bday.getText()));
+  }
+
+  @Test
+  void getVCards_ohneGeburtsdatum_keinBirthday() throws RemoteException
+  {
+    Mitglied m = createMitglied("6", "n", GeschlechtInput.WEIBLICH, "Luise",
+        "Lustig");
+
+    VCard vcard = VCardTool.getVCards(list(m))[0];
+
+    assertNull(vcard.getBirthday());
   }
 
   @ParameterizedTest
