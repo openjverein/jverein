@@ -461,6 +461,27 @@
               <stripVersion>true</stripVersion>
             </configuration>
           </execution>
+          <execution>
+            <!-- Code darf nur gegen direkt deklarierte Abhängigkeiten programmieren, nicht gegen transitive -->
+            <id>analyze-used-undeclared-dependencies</id>
+            <phase>process-test-classes</phase>
+            <goals>
+              <goal>analyze-only</goal>
+            </goals>
+            <configuration>
+              <failOnWarning>true</failOnWarning>
+              <!-- Ungenutzte Abhängigkeiten sind erlaubt, viele werden nur zur Laufzeit gebraucht -->
+              <ignoredUnusedDeclaredDependencies>
+                <ignoredUnusedDeclaredDependency>*</ignoredUnusedDeclaredDependency>
+              </ignoredUnusedDeclaredDependencies>
+              <!-- Bestandteile des Aggregators junit-jupiter -->
+              <ignoredUsedUndeclaredDependencies>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-api</ignoredUsedUndeclaredDependency>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-params</ignoredUsedUndeclaredDependency>
+                <ignoredUsedUndeclaredDependency>org.opentest4j:opentest4j</ignoredUsedUndeclaredDependency>
+              </ignoredUsedUndeclaredDependencies>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
 
