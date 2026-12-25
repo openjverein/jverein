@@ -141,7 +141,12 @@ public class AbrechnungSEPA extends SEPASupport
         callback.confirm(abrl);
       }
 
+      monitor.setStatusText("Erstelle Ausgaben");
       erstelleAusgaben(param, monitor, abrl);
+
+      monitor.setPercentComplete(100);
+      monitor.setStatus(ProgressMonitor.STATUS_DONE);
+      monitor.setStatusText("Abrechnung durchgeführt" + param.getText());
 
       DBTransaction.commit();
     }
@@ -221,21 +226,21 @@ public class AbrechnungSEPA extends SEPASupport
     // Sollbuchungen zusammenfassen
     if (param.sollbuchungenzusammenfassen)
     {
-      sollbuchungen = sollbuchungenZusammenfassen(sollbuchungen);
+      sollbuchungen = sollbuchungenZusammenfassen(sollbuchungen, monitor);
     }
 
     // Rechnungen erstellen
     if (param.rechnung)
     {
-      erstelleRechnungen(sollbuchungen, param);
+      erstelleRechnungen(sollbuchungen, param, monitor);
     }
 
     // Istbuchungen erstellen
-    erstelleIstbuchungen(sollbuchungen, abrl, konto, param);
+    erstelleIstbuchungen(sollbuchungen, abrl, konto, param, monitor);
 
     // Lastschriften erstellen
     BigDecimal summelastschriften = erstelleLastschriften(sollbuchungen, abrl,
-        param.kompakteabbuchung);
+        param.kompakteabbuchung, monitor);
 
     // 8. Eine gemeinsame Gegenbuchung
     if (summelastschriften.signum() != 0)
@@ -248,8 +253,10 @@ public class AbrechnungSEPA extends SEPASupport
   }
 
   private List<Sollbuchung> sollbuchungenZusammenfassen(
-      List<Sollbuchung> sollbuchungen) throws Exception
+      List<Sollbuchung> sollbuchungen, ProgressMonitor monitor) throws Exception
   {
+    monitor.setStatusText("Fasse Sollbuchungen zusammen");
+
     Map<String, List<Sollbuchung>> gruppen = new LinkedHashMap<>();
 
     for (Sollbuchung sb : sollbuchungen)
@@ -261,8 +268,11 @@ public class AbrechnungSEPA extends SEPASupport
     }
     List<Sollbuchung> ergebnis = new ArrayList<>();
 
+    int count = 0;
     for (List<Sollbuchung> gruppe : gruppen.values())
     {
+      monitor.setPercentComplete(100 * count++ / gruppen.size());
+
       Sollbuchung erste = gruppe.get(0);
 
       if (gruppe.size() == 1)
@@ -335,7 +345,8 @@ public class AbrechnungSEPA extends SEPASupport
   }
 
   private BigDecimal erstelleLastschriften(List<Sollbuchung> sollbuchungen,
-      Abrechnungslauf abrl, boolean kompakt) throws Exception
+      Abrechnungslauf abrl, boolean kompakt, ProgressMonitor monitor)
+      throws Exception
   {
     BigDecimal gesamtsumme = BigDecimal.ZERO;
 
@@ -353,9 +364,12 @@ public class AbrechnungSEPA extends SEPASupport
 
       gruppen.computeIfAbsent(key, k -> new ArrayList<>()).add(sb);
     }
-
+    monitor.setStatusText("Erstelle Lastschriften");
+    int count = 0;
     for (List<Sollbuchung> gruppe : gruppen.values())
     {
+      monitor.setPercentComplete(count++ * 100 / gruppen.size());
+
       Sollbuchung erste = gruppe.get(0);
 
       BigDecimal summe = BigDecimal.ZERO;
@@ -929,15 +943,19 @@ public class AbrechnungSEPA extends SEPASupport
   }
 
   private void erstelleRechnungen(List<Sollbuchung> sollbuchungen,
-      AbrechnungSEPAParam param) throws Exception
+      AbrechnungSEPAParam param, ProgressMonitor monitor) throws Exception
   {
     if (param.rechnungsformular == null)
     {
       throw new ApplicationException("Kein Rechnungs-Formular ausgewählt");
     }
 
+    monitor.setStatusText("Erstelle Rechnungen");
+    int count = 0;
     for (Sollbuchung sollb : sollbuchungen)
     {
+      monitor.setPercentComplete(count++ * 100 / sollbuchungen.size());
+
       Rechnung re = (Rechnung) Einstellungen.getDBService()
           .createObject(Rechnung.class, null);
 
@@ -973,8 +991,8 @@ public class AbrechnungSEPA extends SEPASupport
   }
 
   private void erstelleIstbuchungen(List<Sollbuchung> sollbuchungen,
-      Abrechnungslauf abrl, Konto konto, AbrechnungSEPAParam param)
-      throws Exception
+      Abrechnungslauf abrl, Konto konto, AbrechnungSEPAParam param,
+      ProgressMonitor monitor) throws Exception
   {
     if ((Boolean) Einstellungen
         .getEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT))
@@ -982,8 +1000,12 @@ public class AbrechnungSEPA extends SEPASupport
       return;
     }
 
+    monitor.setStatusText("Erstelle Istbuchungen");
+    int count = 0;
     for (Sollbuchung sollb : sollbuchungen)
     {
+      monitor.setPercentComplete(count++ * 100 / sollbuchungen.size());
+
       if (sollb.getZahlungsweg() != Zahlungsweg.BASISLASTSCHRIFT)
       {
         continue;
