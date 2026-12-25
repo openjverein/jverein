@@ -55,13 +55,18 @@ class JVereinMenueTest
         if (child instanceof MenuItem item)
         {
           String shortcut = item.getShortcut();
-          if(shortcut == null) continue;
+          if (shortcut == null)
+          {
+            continue;
+          }
           if (expectedShortcuts.contains(shortcut))
           {
             assertNull(shortcuts.put(shortcut, item),
                 "Shortcut mehrfach vergeben: " + shortcut);
-          } else {
-              fail("Unerwarteter globaler Shortcut: " + shortcut);
+          }
+          else
+          {
+            fail("Unerwarteter globaler Shortcut: " + shortcut);
           }
         }
       }

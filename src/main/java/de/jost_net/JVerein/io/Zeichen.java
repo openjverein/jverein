@@ -5,6 +5,7 @@ import java.util.HashMap;
 public class Zeichen
 {
   public static HashMap<String, String> z = new HashMap<String, String>();
+
   static
   {
     z.put("^", "^"); // "^"

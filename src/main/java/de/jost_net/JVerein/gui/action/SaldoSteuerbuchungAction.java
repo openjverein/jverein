@@ -134,15 +134,11 @@ public class SaldoSteuerbuchungAction implements Action
 
       dialog.open();
     }
-    catch (
-
-    ApplicationException e)
+    catch (ApplicationException e)
     {
       throw e;
     }
-    catch (
-
-    Exception e)
+    catch (Exception e)
     {
       Logger.error("Serverfehler", e);
       throw new ApplicationException("Serverfehler", e);

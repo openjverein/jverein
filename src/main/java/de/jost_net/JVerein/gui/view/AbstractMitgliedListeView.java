@@ -66,7 +66,7 @@ public abstract class AbstractMitgliedListeView extends AbstractView
     Long anzahlbeitragsgruppe = (Long) service.execute(sql, new Object[] {},
         rs);
     if (anzahlbeitragsgruppe == 0)
-    {// TODO braucht man das hier wiklich?
+    { // TODO braucht man das hier wiklich?
       new LabelInput("Noch keine Beitragsgruppe erfaßt. Bitte unter "
           + "Administration|Beitragsgruppen erfassen.").paint(getParent());
     }
