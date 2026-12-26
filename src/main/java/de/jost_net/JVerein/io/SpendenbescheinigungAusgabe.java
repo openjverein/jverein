@@ -164,16 +164,6 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       Spendenbescheinigung spb, File file, Adressblatt adressblatt)
       throws IOException, DocumentException, ApplicationException
   {
-    Date bescheiddatum = (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM);
-    String bescheiddatumFormatiert = Datum.formatDate(bescheiddatum);
-    boolean vorlaeufig = getBooleanEinstellung(Property.VORLAEUFIG);
-    Date veranlagungVon = null;
-    Date veranlagungBis = null;
-    if (!vorlaeufig)
-    {
-      veranlagungVon = (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGVON);
-      veranlagungBis = (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGBIS);
-    }
     if (fos == null)
     {
       fos = new FileOutputStream(file);
@@ -385,7 +375,9 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     p.setFirstLineIndent((float) -17.5);
     p.setIndentationLeft((float) 17.5);
     p.setMultipliedLeading(1.5f);
-    if (vorlaeufig)
+    Date bescheiddatum = (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM);
+    String bescheiddatumFormatiert = Datum.formatDate(bescheiddatum);
+    if (getBooleanEinstellung(Property.VORLAEUFIG))
     {
       // Verein neu gegründet, hat noch keinen Bescheid
       txt = """
@@ -436,9 +428,11 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           + ", vom "
           + bescheiddatumFormatiert
           + " für den letzten Veranlagungszeitraum "
-          + Datum.getJahr(veranlagungVon)
+          + Datum.getJahr(
+              (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
           + " bis "
-          + Datum.getJahr(veranlagungBis)
+          + Datum.getJahr(
+              (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGBIS))
           + " nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach "
           + "§ 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.\n ";
       p.add(new Chunk((char) 53,
