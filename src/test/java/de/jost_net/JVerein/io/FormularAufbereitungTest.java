@@ -178,14 +178,12 @@ public class FormularAufbereitungTest
     Formular formular = mock(Formular.class);
     doReturn(1).when(formular).getZaehler();
     doReturn(bos.toByteArray()).when(formular).getInhalt();
-    doReturn(PseudoIterator.fromArray(new Formularfeld[0])).when(formular)
-        .getFormularfelder(1);
+    doReturn(PseudoIterator.fromArray(new Formularfeld[0])).when(formular).getFormularfelder(1);
 
     for (boolean entwurf : new boolean[] { true, false })
     {
       File file = File.createTempFile("formular-entwurf", ".pdf");
-      FormularAufbereitung aufbereitung = new FormularAufbereitung(file,
-          false, false);
+      FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false, false);
       aufbereitung.writeForm(formular, Collections.emptyMap(), entwurf);
       aufbereitung.closeFormular();
 
@@ -212,8 +210,7 @@ public class FormularAufbereitungTest
     doReturn(5).when(feld).getFontsize();
 
     ByteArrayOutputStream imageBytes = new ByteArrayOutputStream();
-    ImageIO.write(new BufferedImage(100, 80, BufferedImage.TYPE_INT_RGB),
-        "png", imageBytes);
+    ImageIO.write(new BufferedImage(100, 80, BufferedImage.TYPE_INT_RGB), "png", imageBytes);
 
     ByteArrayOutputStream formBytes = new ByteArrayOutputStream();
     Document source = new Document();
@@ -227,20 +224,15 @@ public class FormularAufbereitungTest
     Formular formular = mock(Formular.class);
     doReturn(1).when(formular).getZaehler();
     doReturn(formBytes.toByteArray()).when(formular).getInhalt();
-    doReturn(PseudoIterator.fromArray(new Formularfeld[] { feld }))
-        .when(formular).getFormularfelder(1);
+    doReturn(PseudoIterator.fromArray(new Formularfeld[] { feld })).when(formular).getFormularfelder(1);
 
     File file = File.createTempFile("formular-bildfeld", ".pdf");
-    FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false,
-        false);
-    aufbereitung.writeForm(formular,
-        Collections.singletonMap("signature",
-            com.itextpdf.text.Image.getInstance(imageBytes.toByteArray())));
+    FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false, false);
+    aufbereitung.writeForm(formular, Collections.singletonMap("signature", com.itextpdf.text.Image.getInstance(imageBytes.toByteArray())));
     aufbereitung.closeFormular();
 
     PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
-    assertTrue(PdfTextExtractor.getTextFromPage(reader, 1)
-        .indexOf("Rectangle:") < 0);
+    assertTrue(PdfTextExtractor.getTextFromPage(reader, 1).indexOf("Rectangle:") < 0);
     float[] imageDimensions = { 0, 0 };
     new PdfReaderContentParser(reader).processContent(1, new RenderListener()
     {

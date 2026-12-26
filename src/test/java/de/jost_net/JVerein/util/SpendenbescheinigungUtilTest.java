@@ -27,13 +27,11 @@ class SpendenbescheinigungUtilTest
   void getUnterschriftImageSkaliertAufGemeinsameMaximalgroesse()
       throws Exception
   {
-    BufferedImage source = new BufferedImage(624, 158,
-        BufferedImage.TYPE_INT_RGB);
+    BufferedImage source = new BufferedImage(624, 158, BufferedImage.TYPE_INT_RGB);
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     ImageIO.write(source, "png", bytes);
 
-    try (MockedStatic<Einstellungen> einstellungen = Mockito
-        .mockStatic(Einstellungen.class))
+    try (MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
     {
       einstellungen
           .when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFT))
@@ -50,17 +48,12 @@ class SpendenbescheinigungUtilTest
   @Test
   void getUnterschriftImageMeldetFehlendesBild() throws Exception
   {
-    try (MockedStatic<Einstellungen> einstellungen = Mockito
-        .mockStatic(Einstellungen.class))
+    try (MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
     {
-      einstellungen
-          .when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFT))
-          .thenReturn("");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.UNTERSCHRIFT)).thenReturn("");
 
-      ApplicationException exception = assertThrows(ApplicationException.class,
-          SpendenbescheinigungUtil::getUnterschriftImage);
-      assertEquals(SpendenbescheinigungUtil.UNTERSCHRIFT_FEHLT,
-          exception.getMessage());
+      ApplicationException exception = assertThrows(ApplicationException.class, SpendenbescheinigungUtil::getUnterschriftImage);
+      assertEquals(SpendenbescheinigungUtil.UNTERSCHRIFT_FEHLT, exception.getMessage());
     }
   }
 }

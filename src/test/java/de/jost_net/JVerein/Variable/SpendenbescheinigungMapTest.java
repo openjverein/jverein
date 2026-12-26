@@ -116,8 +116,7 @@ class SpendenbescheinigungMapTest
           map.get(SpendenbescheinigungVar.ZWECK.getName()));
       assertEquals("2022 bis 2024",
           map.get(SpendenbescheinigungVar.VERANLAGUNGSZEITRAUM.getName()));
-      assertEquals("",
-          map.get(SpendenbescheinigungVar.UNTERSCHRIFT.getName()));
+      assertEquals("", map.get(SpendenbescheinigungVar.UNTERSCHRIFT.getName()));
     }
   }
 
@@ -142,8 +141,7 @@ class SpendenbescheinigungMapTest
           map.get(SpendenbescheinigungVar.BETRAGINWORTEN.getName()));
       assertEquals("Testhausen",
           map.get(SpendenbescheinigungVar.FINANZAMT.getName()));
-      assertEquals("2022 bis 2024",
-          map.get(SpendenbescheinigungVar.VERANLAGUNGSZEITRAUM.getName()));
+      assertEquals("2022 bis 2024", map.get(SpendenbescheinigungVar.VERANLAGUNGSZEITRAUM.getName()));
     }
   }
 }

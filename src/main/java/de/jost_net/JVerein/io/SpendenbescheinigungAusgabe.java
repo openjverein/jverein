@@ -92,9 +92,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     for (DBObject o : list)
     {
       Spendenbescheinigung spb = (Spendenbescheinigung) o;
-      if (spb.isEchteGeldspende()
-          && (Boolean) Einstellungen
-              .getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+      if (spb.isEchteGeldspende() && (Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
       {
         SpendenbescheinigungUtil.getUnterschriftImage();
       }
@@ -496,8 +494,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           8);
     }
 
-    Object unterschrift = map
-        .get(SpendenbescheinigungVar.UNTERSCHRIFT.getName());
+    Object unterschrift = map.get(SpendenbescheinigungVar.UNTERSCHRIFT.getName());
 
     if (unterschrift instanceof Image)
     {
@@ -684,14 +681,11 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
   private void addUnterschrift(Spendenbescheinigung spb,
       Map<String, Object> map) throws RemoteException
   {
-    if (spb.isEchteGeldspende()
-        && (Boolean) Einstellungen
-            .getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+    if (spb.isEchteGeldspende() && (Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
     {
       try
       {
-        map.put(SpendenbescheinigungVar.UNTERSCHRIFT.getName(),
-            SpendenbescheinigungUtil.getUnterschriftImage());
+        map.put(SpendenbescheinigungVar.UNTERSCHRIFT.getName(), SpendenbescheinigungUtil.getUnterschriftImage());
       }
       catch (ApplicationException e)
       {
