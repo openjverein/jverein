@@ -37,6 +37,8 @@
     <icu4j.version>52.2</icu4j.version>
     <jaxb.api.version>2.4.0-b180830.0359</jaxb.api.version>
     <bytebuddy.agent.version>1.18.17-jdk5</bytebuddy.agent.version>
+    <!-- Checkstyle 13 und neuer setzt Java 21 voraus, JVerein baut ab Java 17 -->
+    <checkstyle.version>12.3.1</checkstyle.version>
     <release.root>${project.build.directory}/releases</release.root>
     <release.plugin.dir>${release.root}/${project.artifactId}</release.plugin.dir>
     <release.nightly.generated.dir>${project.build.directory}/generated-resources/nightly</release.nightly.generated.dir>
@@ -51,6 +53,7 @@
     <dep.plugin.license.version>2.10.1</dep.plugin.license.version>
     <dep.plugin.maven-antrun.version>3.2.0</dep.plugin.maven-antrun.version>
     <dep.plugin.maven-assembly.version>3.8.0</dep.plugin.maven-assembly.version>
+    <dep.plugin.maven-checkstyle.version>3.6.0</dep.plugin.maven-checkstyle.version>
     <dep.plugin.maven-clean.version>3.5.0</dep.plugin.maven-clean.version>
     <dep.plugin.maven-compiler.version>3.16.0</dep.plugin.maven-compiler.version>
     <dep.plugin.maven-dependency.version>3.11.0</dep.plugin.maven-dependency.version>
@@ -344,6 +347,33 @@
       </plugin>
 
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>${dep.plugin.maven-checkstyle.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>${checkstyle.version}</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+          <violationSeverity>error</violationSeverity>
+        </configuration>
+        <executions>
+          <execution>
+            <id>checkstyle</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>build-helper-maven-plugin</artifactId>
         <version>${dep.plugin.build-helper.version}</version>
@@ -429,6 +459,27 @@
               <includeScope>runtime</includeScope>
               <outputDirectory>${project.build.directory}/assembly-lib</outputDirectory>
               <stripVersion>true</stripVersion>
+            </configuration>
+          </execution>
+          <execution>
+            <!-- Code darf nur gegen direkt deklarierte Abhängigkeiten programmieren, nicht gegen transitive -->
+            <id>analyze-used-undeclared-dependencies</id>
+            <phase>process-test-classes</phase>
+            <goals>
+              <goal>analyze-only</goal>
+            </goals>
+            <configuration>
+              <failOnWarning>true</failOnWarning>
+              <!-- Ungenutzte Abhängigkeiten sind erlaubt, viele werden nur zur Laufzeit gebraucht -->
+              <ignoredUnusedDeclaredDependencies>
+                <ignoredUnusedDeclaredDependency>*</ignoredUnusedDeclaredDependency>
+              </ignoredUnusedDeclaredDependencies>
+              <!-- Bestandteile des Aggregators junit-jupiter -->
+              <ignoredUsedUndeclaredDependencies>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-api</ignoredUsedUndeclaredDependency>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-params</ignoredUsedUndeclaredDependency>
+                <ignoredUsedUndeclaredDependency>org.opentest4j:opentest4j</ignoredUsedUndeclaredDependency>
+              </ignoredUsedUndeclaredDependencies>
             </configuration>
           </execution>
         </executions>

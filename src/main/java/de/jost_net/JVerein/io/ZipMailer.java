@@ -125,7 +125,7 @@ public class ZipMailer
           int zae = 0;
           int size = zip.size();
           for (@SuppressWarnings("rawtypes")
-          Enumeration e = zip.entries(); e.hasMoreElements();)
+              Enumeration e = zip.entries(); e.hasMoreElements();)
           {
             if (isInterrupted())
             {
