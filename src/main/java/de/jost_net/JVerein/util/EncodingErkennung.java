@@ -23,8 +23,9 @@ public class EncodingErkennung
   }
 
   /**
-   * Liefert UTF-8, wenn der Inhalt gültiges UTF-8 ist, sonst windows-1252. So
-   * speichert Excel unter Windows CSV-Dateien.
+   * Liefert UTF-16, wenn die Datei mit dessen Markierung (BOM) beginnt, UTF-8,
+   * wenn der Inhalt gültiges UTF-8 ist (mit oder ohne BOM), sonst windows-1252.
+   * So speichert Excel unter Windows CSV-Dateien.
    */
   public static String erkenne(File file) throws IOException
   {
