@@ -3,14 +3,14 @@
  * This program is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of the
  * License, or (at your option) any later version.
- * <p>
+ *
  * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
  * even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
  * the GNU General Public License for more details.
- * <p>
+ *
  * You should have received a copy of the GNU General Public License along with this program. If not,
  * see <http://www.gnu.org/licenses/>.
- * <p>
+ *
  * heiner@jverein.de
  * www.jverein.de
  **********************************************************************/
@@ -103,6 +103,10 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       {
         throw new ApplicationException("Betrag der Spendenbescheinigung fehlt.");
       }
+      if (spb.getSpendenart() == Spendenart.GELDSPENDE && (buchungen == null || buchungen.isEmpty()))
+      {
+        throw new ApplicationException("Der Spendenbescheinigung ist keine Buchung zugeordnet.");
+      }
       gc.setTime(spb.getBescheinigungsdatum());
       Formular spendeformular = spb.getFormular();
       if (spendeformular == null && (gc.get(GregorianCalendar.YEAR) <= 2013))
@@ -113,10 +117,6 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       if (spendeformular == null)
       {
         standard = true;
-        if (spb.getSpendenart() == Spendenart.GELDSPENDE && (buchungen == null || buchungen.isEmpty()))
-        {
-          throw new ApplicationException("Der Spendenbescheinigung ist keine Buchung zugeordnet.");
-        }
       }
       else
       {
@@ -139,27 +139,13 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
         }
       }
     }
-    super.aufbereiten(list, art, betreff, text, pdfa, encrypt, versanddatum);
-  }
-
-  @Override
-  protected void pruefeVorAusgabe(ArrayList<? extends DBObject> list)
-      throws RemoteException, ApplicationException
-  {
-    for (DBObject object : list)
-    {
-      if (((Spendenbescheinigung) object).getFormular() == null)
-      {
-        getSpendenbescheinigungDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
-        pruefeVeranlagungszeitraum();
-        pruefeStandardformularEinstellungen();
-        return;
-      }
-    }
     if (!list.isEmpty())
     {
+      pruefeDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
       pruefeVeranlagungszeitraum();
+      pruefeSpendenbescheinigungEinstellungen();
     }
+    super.aufbereiten(list, art, betreff, text, pdfa, encrypt, versanddatum);
   }
 
   /**
@@ -179,17 +165,17 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       Spendenbescheinigung spb, File file, Adressblatt adressblatt)
       throws IOException, DocumentException, ApplicationException
   {
-    Date bescheiddatum = getSpendenbescheinigungDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
+    Date bescheiddatum = pruefeDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
     String bescheiddatumFormatiert = Datum.formatDate(bescheiddatum);
     boolean vorlaeufig = getBooleanEinstellung(Property.VORLAEUFIG);
     Date veranlagungVon = null;
     Date veranlagungBis = null;
     if (!vorlaeufig)
     {
-      veranlagungVon = getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
-      veranlagungBis = getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
+      veranlagungVon = pruefeDatum(Property.VERANLAGUNGVON, "Veranlagung von");
+      veranlagungBis = pruefeDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
     }
-    pruefeStandardformularEinstellungen();
+    pruefeSpendenbescheinigungEinstellungen();
     if (fos == null)
     {
       fos = new FileOutputStream(file);
@@ -712,7 +698,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     return Boolean.TRUE.equals(Einstellungen.getEinstellung(property));
   }
 
-  private Date getSpendenbescheinigungDatum(Property property, String bezeichnung)
+  private Date pruefeDatum(Property property, String bezeichnung)
       throws RemoteException, ApplicationException
   {
     Date datum = (Date) Einstellungen.getEinstellung(property);
@@ -728,8 +714,8 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
   {
     if (!getBooleanEinstellung(Property.VORLAEUFIG))
     {
-      getSpendenbescheinigungDatum(Property.VERANLAGUNGVON, "Veranlagung von");
-      getSpendenbescheinigungDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
+      pruefeDatum(Property.VERANLAGUNGVON, "Veranlagung von");
+      pruefeDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
     }
   }
 
@@ -744,7 +730,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     }
   }
 
-  private void pruefeStandardformularEinstellungen() throws RemoteException, ApplicationException
+  private void pruefeSpendenbescheinigungEinstellungen() throws RemoteException, ApplicationException
   {
     pruefeEinstellung(Property.FINANZAMT, "Finanzamt", "Spendenbescheinigungen");
     pruefeEinstellung(Property.STEUERNUMMER, "Steuernummer", "Spendenbescheinigungen");

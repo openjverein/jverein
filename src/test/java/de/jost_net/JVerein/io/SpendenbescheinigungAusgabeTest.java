@@ -17,7 +17,6 @@ import java.nio.file.Path;
 import java.sql.Date;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -283,29 +282,37 @@ class SpendenbescheinigungAusgabeTest
   }
 
   @Test
-  void individuellesFormularBenoetigtKeinBescheiddatum() throws Exception
+  void individuellesFormularBenoetigtBuchungFuerGeldspende() throws Exception
   {
     try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
         MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
     {
-      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null,
-          Adressblatt.OHNE_ADRESSBLATT)
-      {
-        @Override
-        protected Map<String, Object> getMap(DBObject object)
-        {
-          return Map.of();
-        }
-      };
-      ausgabe.createPDF(mock(Formular.class), mock(FormularAufbereitung.class),
-          directory.toFile(), mock(Spendenbescheinigung.class));
-      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM),
-          never());
+      SpendenbescheinigungAusgabe ausgabe = new SpendenbescheinigungAusgabe(null, Adressblatt.OHNE_ADRESSBLATT);
+      Spendenbescheinigung spb = mock(Spendenbescheinigung.class);
+      when(spb.getBescheinigungsdatum()).thenReturn(Date.valueOf("2025-01-01"));
+      when(spb.getSpendedatum()).thenReturn(Date.valueOf("2024-01-01"));
+      when(spb.getBetrag()).thenReturn(BigDecimal.ONE);
+      when(spb.getFormular()).thenReturn(mock(Formular.class));
+      when(spb.getSpendenart()).thenReturn(Spendenart.GELDSPENDE);
+      ApplicationException e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(new ArrayList<>(List.of(spb)), Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Der Spendenbescheinigung ist keine Buchung zugeordnet.", e.getMessage());
+      when(spb.getBuchungen()).thenReturn(List.of(mock(Buchung.class)));
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(new ArrayList<>(List.of(spb)), Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Einstellung \"Bescheiddatum\" fehlt! Bitte unter Administration->Einstellungen"
+          + "->Spendenbescheinigungen eintragen.", e.getMessage());
+      when(spb.getSpendenart()).thenReturn(Spendenart.SACHSPENDE);
+      when(spb.getBuchungen()).thenReturn(List.of());
+      e = assertThrows(ApplicationException.class,
+          () -> ausgabe.aufbereiten(new ArrayList<>(List.of(spb)), Ausgabeart.PDF, null, null, false, false, false));
+      assertEquals("Einstellung \"Bescheiddatum\" fehlt! Bitte unter Administration->Einstellungen"
+          + "->Spendenbescheinigungen eintragen.", e.getMessage());
     }
   }
 
   @Test
-  void abgebrocheneAusgabePrueftBescheiddatumNicht() throws Exception
+  void einstellungenWerdenVorVersandabfrageGeprueft() throws Exception
   {
     try (MockedConstruction<Settings> settings = Mockito.mockConstruction(Settings.class);
         MockedStatic<Einstellungen> einstellungen = Mockito.mockStatic(Einstellungen.class))
@@ -333,11 +340,23 @@ class SpendenbescheinigungAusgabeTest
 
       for (Spendenbescheinigung spb : List.of(standard, individuell))
       {
+        ApplicationException e = assertThrows(ApplicationException.class,
+            () -> ausgabe.aufbereiten(new ArrayList<>(List.of(spb)), Ausgabeart.PDF, null, null, false, false, false));
+        assertEquals("Einstellung \"Bescheiddatum\" fehlt! Bitte unter Administration->Einstellungen"
+            + "->Spendenbescheinigungen eintragen.", e.getMessage());
+      }
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
+      setzeAussteller(einstellungen);
+      for (Spendenbescheinigung spb : List.of(standard, individuell))
+      {
         assertDoesNotThrow(() -> ausgabe.aufbereiten(new ArrayList<>(List.of(spb)),
             Ausgabeart.PDF, null, null, false, false, false));
       }
-      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM),
-          never());
     }
   }
 
@@ -373,6 +392,7 @@ class SpendenbescheinigungAusgabeTest
       when(individuell.getFormular()).thenReturn(mock(Formular.class));
       ArrayList<Spendenbescheinigung> liste = new ArrayList<>(List.of(individuell, standard));
 
+      for (List<Spendenbescheinigung> auswahl : List.of(List.of(individuell), List.of(standard), liste))
       for (Ausgabeart art : List.of(Ausgabeart.PDF_EINZELN, Ausgabeart.MAIL))
       {
         einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM)).thenReturn(null);
@@ -390,7 +410,7 @@ class SpendenbescheinigungAusgabeTest
             Property.NAME, Property.STRASSE, Property.PLZ, Property.ORT))
         {
           ApplicationException e = assertThrows(ApplicationException.class,
-              () -> ausgabe.aufbereiten(liste, art, null, null, false, false, true));
+              () -> ausgabe.aufbereiten(new ArrayList<>(auswahl), art, null, null, false, false, true));
           String bezeichnung = switch (property)
           {
             case BESCHEIDDATUM -> "Bescheiddatum";
@@ -421,15 +441,9 @@ class SpendenbescheinigungAusgabeTest
           einstellungen.when(() -> Einstellungen.getEinstellung(property)).thenReturn(wert);
         }
         ApplicationException e = assertThrows(ApplicationException.class,
-            () -> ausgabe.aufbereiten(liste, art, null, null, false, false, true));
+            () -> ausgabe.aufbereiten(new ArrayList<>(auswahl), art, null, null, false, false, true));
         assertEquals("Dateiauswahl erreicht", e.getMessage());
       }
-
-      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM)).thenReturn(null);
-      ApplicationException e = assertThrows(ApplicationException.class,
-          () -> ausgabe.aufbereiten(new ArrayList<>(List.of(individuell)),
-              Ausgabeart.PDF, null, null, false, false, false));
-      assertEquals("Dateiauswahl erreicht", e.getMessage());
     }
   }
 
@@ -489,6 +503,12 @@ class SpendenbescheinigungAusgabeTest
       when(spb.getFormular()).thenReturn(mock(Formular.class));
       ArrayList<Spendenbescheinigung> liste = new ArrayList<>(List.of(spb));
 
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
+      setzeAussteller(einstellungen);
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(false);
       ApplicationException e = assertThrows(ApplicationException.class,
           () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
@@ -511,7 +531,6 @@ class SpendenbescheinigungAusgabeTest
       e = assertThrows(ApplicationException.class,
           () -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
       assertEquals("Dateiauswahl erreicht", e.getMessage());
-      einstellungen.verify(() -> Einstellungen.getEinstellung(Property.NAME), never());
     }
   }
 
@@ -567,6 +586,13 @@ class SpendenbescheinigungAusgabeTest
       assertEquals("Bei einer Buchung der Spendenbescheinigung fehlt die Buchungsart.", e.getMessage());
       when(buchung.getBuchungsart()).thenReturn(mock(Buchungsart.class));
       when(buchung2.getBuchungsart()).thenReturn(mock(Buchungsart.class));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          .thenReturn(Date.valueOf("2024-01-01"));
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.VORLAEUFIG)).thenReturn(true);
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn("Finanzamt");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn("123");
+      einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn("Sport");
+      setzeAussteller(einstellungen);
       assertDoesNotThrow(() -> ausgabe.aufbereiten(liste, Ausgabeart.PDF, null, null, false, false, false));
       when(buchung.getBuchungsart()).thenReturn(null);
       einstellungen.when(() -> Einstellungen.getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART))
