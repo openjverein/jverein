@@ -568,7 +568,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
             oder veranlasst, dass Zuwendungen nicht zu den in der Zuwendungsbestätigung \
             angegebenen steuerbegünstigten Zwecken verwendet werden, haftet für die entgangene \
             Steuer (§ 10b Absatz 4 EStG, § 9 Absatz 3 KStG, § 9 Nummer 5 GewStG).
-            
+
             Diese Bestätigung wird nicht als Nachweis für die steuerliche Berücksichtigung der \
             Zuwendung anerkannt, wenn das Datum des Freistellungsbescheides länger als 5 Jahre \
             bzw. das Datum der Feststellung der Einhaltung der satzungsmäßigen Voraussetzungen \
