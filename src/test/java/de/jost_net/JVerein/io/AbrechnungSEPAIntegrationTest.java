@@ -1,7 +1,9 @@
 package de.jost_net.JVerein.io;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.opentest4j.AssertionFailedError;
 
 import com.itextpdf.text.Document;
 import com.itextpdf.text.Paragraph;
@@ -42,6 +45,7 @@ import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.keys.Zahlungsrhythmus;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
+import de.jost_net.JVerein.rmi.Beleg;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
@@ -56,11 +60,14 @@ import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.jost_net.JVerein.rmi.SekundaereBeitragsgruppe;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
+import de.jost_net.JVerein.rmi.ZusatzbetragAbrechnungslauf;
 import de.jost_net.JVerein.server.AbstractH2Test;
 import de.willuhn.datasource.rmi.DBIterator;
+import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.jameica.plugin.Plugin;
 import de.willuhn.jameica.plugin.PluginResources;
 import de.willuhn.jameica.system.Application;
+import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
 
 class AbrechnungSEPAIntegrationTest extends AbstractH2Test
@@ -135,7 +142,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
 
     AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
         alsDatum(STICHTAG), null, null, false, true);
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     Sollbuchung sollbuchung = einzigeSollbuchung();
@@ -255,12 +262,12 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
     AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
         alsDatum(STICHTAG), null, null, false, false);
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(1, anzahl(Sollbuchung.class));
     assertEquals(2, anzahl(Buchung.class));
-    assertEquals(1, anzahl(de.jost_net.JVerein.rmi.Lastschrift.class));
+    assertEquals(1, anzahl(Lastschrift.class));
     Sollbuchung sollbuchung = einzigeSollbuchung();
     assertEquals(new BigDecimal("35.00"), sollbuchung.getBetrag());
     assertEquals(mitglied.getID(), sollbuchung.getMitglied().getID());
@@ -305,7 +312,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
 
     new AbrechnungSEPA().abrechnen(parameter(Abrechnungsmodi.ALLE,
         alsDatum(STICHTAG), null, null, false, false),
-        mock(ProgressMonitor.class), null);
+        mock(ProgressMonitor.class), null, null);
 
     Sollbuchung sollbuchung = einzigeSollbuchung();
     SollbuchungPosition position = positionen(sollbuchung).get(0);
@@ -328,7 +335,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     AbrechnungSEPAParam ersterLauf = parameter(Abrechnungsmodi.KEINBEITRAG,
         alsDatum(STICHTAG), null, null, true, false);
     new AbrechnungSEPA().abrechnen(ersterLauf, mock(ProgressMonitor.class),
-        null);
+        null, null);
     assertEquals(new BigDecimal("7.50"), einzigeSollbuchung().getBetrag());
     assertEquals(ersteFaelligkeit.plusMonths(1),
         lokalesDatum(ladeZusatzbetrag(zusatzbetrag).getFaelligkeit()));
@@ -337,11 +344,10 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     AbrechnungSEPAParam zweiterLauf = parameter(Abrechnungsmodi.KEINBEITRAG,
         alsDatum(zweiterStichtag), null, null, true, false);
     new AbrechnungSEPA().abrechnen(zweiterLauf, mock(ProgressMonitor.class),
-        null);
+        null, null);
 
     assertEquals(2, anzahl(Sollbuchung.class));
-    assertEquals(2,
-        anzahl(de.jost_net.JVerein.rmi.ZusatzbetragAbrechnungslauf.class));
+    assertEquals(2, anzahl(ZusatzbetragAbrechnungslauf.class));
     assertEquals(ersteFaelligkeit.plusMonths(2),
         lokalesDatum(ladeZusatzbetrag(zusatzbetrag).getFaelligkeit()));
   }
@@ -360,7 +366,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     parameter.rechnungstext = "Jahresbeitrag";
     parameter.rechnungsdokumentSpeichern = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(1, anzahl(Rechnung.class));
@@ -387,12 +393,12 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.KEINBEITRAG,
         alsDatum(STICHTAG), null, null, true, false);
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
     assertEquals(0, anzahl(Sollbuchung.class));
 
     Einstellungen.setEinstellung(Property.ZUSATZBETRAGAUSGETRETENE, true);
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
     assertEquals(1, anzahl(Sollbuchung.class));
     assertEquals(new BigDecimal("12.00"), einzigeSollbuchung().getBetrag());
@@ -402,7 +408,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
       + "Lastschriften zusammenfassen={1}")
   @CsvSource(delimiter = ',', textBlock = """
       false, false, 5, 5, 'Beitrag|Beitrag|Zusatzgruppe|Zusatzbetrag|Zusatzbetrag',              '2/TEST, MITGLIED A BEITRAG|2/TEST, MITGLIED A ZUSATZBETRAG|2/TEST, MITGLIED A ZUSATZGRUPPE|3/TEST, MITGLIED B BEITRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
-      true,  false, 4, 3, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '2/TEST, MITGLIED A BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
+      true,  false, 4, 4, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '2/TEST, MITGLIED A BEITRAG 50.00, ZUSATZGRUPPE 20.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B BEITRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
       false, true,  5, 3, 'Beitrag|Beitrag|Zusatzgruppe|Zusatzbetrag|Zusatzbetrag',              '1/TEST, ZAHLER BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
       true,  true,  4, 3, 'Beitrag|Beitrag 50.00, Zusatzgruppe 20.00|Zusatzbetrag|Zusatzbetrag', '1/TEST, ZAHLER BEITRAG TEST, MITGLIED A 50.00, ZUSATZGRUPPE TEST, MITGLIED A 20.00, BEITRAG TEST, MITGLIED B 30.00|2/TEST, MITGLIED A ZUSATZBETRAG|3/TEST, MITGLIED B ZUSATZBETRAG'
       """)
@@ -442,7 +448,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
 
     parameter.kompakteabbuchung = lastschriftZusammenfassen;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(erwarteteSollbuchungen, anzahl(Sollbuchung.class));
@@ -517,7 +523,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         alsDatum(STICHTAG), null, null, true, true);
     parameter.kompakteabbuchung = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(1, anzahl(Sollbuchung.class));
@@ -562,7 +568,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         alsDatum(STICHTAG), null, null, false, false);
     parameter.kompakteabbuchung = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(2, anzahl(Sollbuchung.class));
@@ -600,7 +606,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         alsDatum(STICHTAG), null, null, true, true);
     parameter.kompakteabbuchung = true;
 
-    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+    new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class), null,
         null);
 
     assertEquals(2, anzahl(Sollbuchung.class));
@@ -622,6 +628,163 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
         assertEquals(mitglied.getID(), String.valueOf(sb.getZahlerId()));
         assertEquals(new BigDecimal("20.00"), sb.getBetrag());
       }
+    }
+  }
+
+  @Test
+  void rolltAbgebrocheneAbrechnungVollstaendigZurueck() throws Exception
+  {
+    Mitglied mitglied = erstelleMitglied("Rollback", 50, null, null,
+        Zahlungsrhythmus.JAEHRLICH, Zahlungsweg.BASISLASTSCHRIFT);
+
+    // Wiederkehrenden Zusatzbetrag anlegen, dessen Fälligkeit
+    // während der Abrechnung verändert wird.
+    LocalDate ersteFaelligkeit = STICHTAG.minusMonths(1);
+
+    Zusatzbetrag zusatzbetrag = erstelleZusatzbetrag(mitglied, "15.00",
+        ersteFaelligkeit, IntervallZusatzzahlung.MONATLICH, null);
+
+    Formular formular = erstelleRechnungsformular();
+
+    AbrechnungSEPAParam parameter = parameter(Abrechnungsmodi.ALLE,
+        alsDatum(STICHTAG), null, null, true, false);
+
+    parameter.rechnung = true;
+    parameter.rechnungsformular = formular;
+    parameter.rechnungsdatum = alsDatum(STICHTAG);
+    parameter.rechnungstext = "Rollback-Test";
+    parameter.rechnungsdokumentSpeichern = true;
+
+    List<Path> dateienVorher = dateienImBelegspeicher();
+
+    // Abrechnung bis zur vollständigen Erstellung der
+    // Datenbankobjekte durchführen und anschließend abbrechen.
+    Throwable thrown = null;
+
+    try
+    {
+      new AbrechnungSEPA().abrechnen(parameter, mock(ProgressMonitor.class),
+          null, abrechnungslauf -> {
+            try
+            {
+              // Kontrollieren, dass vor dem Abbruch tatsächlich
+              // alle relevanten Objekte angelegt wurden.
+              assertEquals(1, anzahl(Abrechnungslauf.class));
+              assertEquals(2, anzahl(Sollbuchung.class));
+              assertEquals(2, anzahl(Rechnung.class));
+
+              assertEquals(3, anzahl(Buchung.class));
+
+              assertEquals(2, anzahl(Lastschrift.class));
+
+              assertTrue(anzahl(SollbuchungPosition.class) > 0);
+
+              // Die erste Buchung muss das Rechnungsdokument
+              // als Beleg enthalten.
+              DBIterator<Buchung> buchungen = Einstellungen.getDBService()
+                  .createList(Buchung.class);
+
+              boolean belegVorhanden = false;
+
+              while (buchungen.hasNext())
+              {
+                Buchung buchung = buchungen.next();
+
+                if (!buchung.getBelegList().hasNext())
+                {
+                  belegVorhanden = true;
+                }
+              }
+
+              assertTrue(belegVorhanden,
+                  "Vor dem Abbruch muss ein Belegdokument existieren");
+
+              assertEquals(2,
+                  dateienImBelegspeicher().size() - dateienVorher.size());
+
+              // Gezielter Abbruch nach vollständiger Erstellung.
+              throw new ApplicationException("Test: Abbruch der Abrechnung");
+            }
+            catch (Exception e)
+            {
+              throw new ApplicationException("Fehler bei der Abrechnung");
+            }
+          });
+    }
+
+    catch (Throwable e)
+    {
+      thrown = e;
+    }
+
+    if (thrown instanceof AssertionFailedError)
+    {
+      throw (AssertionFailedError) thrown;
+    }
+
+    assertNotNull(thrown, "Es wurde keine Exception geworfen");
+    assertInstanceOf(ApplicationException.class, thrown);
+
+    // Sämtliche durch den Abrechnungslauf erzeugten Datenbankobjekte müssen
+    // zurückgerollt worden sein.
+
+    assertEquals(0, anzahl(Abrechnungslauf.class),
+        "Abrechnungslauf wurde nicht zurückgerollt");
+
+    assertEquals(0, anzahl(Sollbuchung.class),
+        "Sollbuchungen wurden nicht zurückgerollt");
+
+    assertEquals(0, anzahl(SollbuchungPosition.class),
+        "Sollbuchungspositionen wurden nicht zurückgerollt");
+
+    assertEquals(0, anzahl(Lastschrift.class),
+        "Lastschriften wurden nicht zurückgerollt");
+
+    assertEquals(0, anzahl(Buchung.class),
+        "Istbuchungen bzw. Gegenbuchungen wurden nicht zurückgerollt");
+
+    assertEquals(0, anzahl(Rechnung.class),
+        "Rechnungen wurden nicht zurückgerollt");
+
+    assertEquals(0, anzahl(Beleg.class),
+        "Belegdokumente wurden nicht zurückgerollt");
+
+    assertEquals(0, anzahl(ZusatzbetragAbrechnungslauf.class),
+        "Zuordnungen der Zusatzbeträge zum Abrechnungslauf wurden nicht zurückgerollt");
+
+    // Auch die Fälligkeit des wiederkehrenden Zusatzbetrags
+    // muss auf den ursprünglichen Wert zurückgesetzt worden sein.
+    Zusatzbetrag geladenerZusatzbetrag = ladeZusatzbetrag(zusatzbetrag);
+
+    assertEquals(ersteFaelligkeit,
+        lokalesDatum(geladenerZusatzbetrag.getFaelligkeit()),
+        "Fälligkeit des Zusatzbetrags wurde nicht zurückgesetzt");
+
+    assertEquals(dateienVorher, dateienImBelegspeicher(),
+        "Nach dem Rollback sind verwaiste Buchungsbelege vorhanden");
+
+    // TODO Einstellungen müssen explizit neu geladen werden, sollte noch anders
+    // gelöst werden
+    Einstellungen.loadEinstellungen();
+
+    assertEquals(1,
+        Einstellungen.getEinstellung(Property.BELEG_ZAEHLER_BUCHUNG));
+
+    assertEquals(1, Einstellungen.getEinstellung(Property.RECHNUNG_ZAHLER));
+  }
+
+  private List<Path> dateienImBelegspeicher() throws Exception
+  {
+    Path root = Path.of(Einstellungen.getBelegBuchungVerzeichnis());
+
+    if (!Files.exists(root))
+    {
+      return List.of();
+    }
+
+    try (var dateien = Files.walk(root))
+    {
+      return dateien.filter(Files::isRegularFile).sorted().toList();
     }
   }
 
@@ -791,8 +954,7 @@ class AbrechnungSEPAIntegrationTest extends AbstractH2Test
     return result;
   }
 
-  private int anzahl(Class<? extends de.willuhn.datasource.rmi.DBObject> type)
-      throws Exception
+  private int anzahl(Class<? extends DBObject> type) throws Exception
   {
     return Einstellungen.getDBService().createList(type).size();
   }

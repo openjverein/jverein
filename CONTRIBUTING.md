@@ -19,7 +19,7 @@ GitBook-Organisation OpenJVerein. In der Member-Ansicht von https://github.com/o
 
 Für die OpenJVerein-Entwicklung werden benötigt:
 
-- Eclipse oder IntelliJ IDEA
+- Eclipse, IntelliJ IDEA oder VS Code
 - Java 17+ (JDK)
 - Maven
 
@@ -116,8 +116,8 @@ Für die Verwendung von IntelliJ:
    File -> New -> Import Module from existing sources.
    Sie müssen als Eclipse Module importiert werden.
 5. Unter `File -> Project Structure` muss eine SDK mit mindestens Java 17 ausgewählt werden. Das Language Level für den
-   JVerein-Build bleibt Java 11 kompatibel.
-6. Entferne in beiden Modulen unter Source allor Ordner außer den `src`-Ordner. Die anderen Ordner bauen nicht.
+   JVerein-Build ist Java 17.
+6. Entferne in beiden Modulen unter Source alle Ordner außer den `src`-Ordner. Die anderen Ordner bauen nicht.
 
 ### Run-Konfiguration
 
@@ -144,6 +144,91 @@ und `../../jverein` auf das JVerein-Projekt.
 
 4. Starte Jameica erneut. Danach werden Hibiscus und JVerein als Plugins geladen.
 5. Wenn du Code geändert hast und über die IDE testest, führe vor dem nächsten Start einen Rebuild aus.
+
+## VS Code
+
+Für Entwicklung und Tests mit VS Code.
+
+### Einrichtung
+
+1. Installiere die Erweiterung „Extension Pack for Java“.
+2. Führe einmalig im JVerein-Ordner den Bootstrap aus:
+
+   ```bash
+   mvn -Dbootstrap.host.artifacts=true -Pbootstrap-host-artifacts generate-sources
+   ```
+
+   Er lädt Jameica und Hibiscus nach `../openjverein-bootstrap/` und installiert deren Bibliotheken ins lokale
+   Maven-Repository. Für Build und Tests müssen Jameica und Hibiscus nicht als Projekte geöffnet werden.
+3. Öffne den JVerein-Ordner über „Datei → Ordner öffnen“. VS Code richtet das Projekt anhand der
+   `pom.xml` automatisch ein, ein Import ist nicht nötig.
+4. Konfiguriere den Java-Formatter wie im folgenden Abschnitt beschrieben.
+
+### Java-Formatter
+
+Für eine einheitliche Codeformatierung wird der im Projekt vorhandene Eclipse-Formatter
+`eclipse/jvereinformatter.xml` verwendet.
+
+Öffne über `Strg + Shift + P` die Workspace-Einstellungen
+(`Preferences: Open Workspace Settings (JSON)`) und ergänze:
+
+```json
+{
+  "java.format.settings.url": "eclipse/jvereinformatter.xml",
+  "[java]": {
+    "editor.defaultFormatter": "redhat.java"
+  }
+}
+```
+
+Falls die Formatter-Datei mehrere Profile enthält, muss zusätzlich
+`java.format.settings.profile` mit dem entsprechenden Profilnamen angegeben werden.
+
+Anschließend können Java-Dateien mit `Shift + Alt + F` formatiert werden.
+
+Die Einstellungen können lokal in `.vscode/settings.json` gespeichert werden
+und müssen nicht committet werden.
+
+### Tests
+
+Tests über die Testing-Ansicht von VS Code oder mit `mvn clean test` ausführen.
+
+### Hinweise
+
+- VS Code und Maven legen ihre übersetzten Klassen beide in `target/classes` ab. Schlagen Tests unerwartet mit
+  `ClassNotFoundException` fehl, alles neu übersetzen mit `mvn clean test`. Meldet `clean`, dass Dateien nicht
+  gelöscht werden können, ist VS Code noch beim Übersetzen: kurz warten und erneut ausführen.
+
+- VS Code verwendet für die Java-Unterstützung den Eclipse JDT Language Server.
+  Beim Öffnen des Projekts können dadurch lokale Änderungen an den
+  Eclipse-Konfigurationsdateien `.project` und
+  `.settings/org.eclipse.jdt.core.prefs` entstehen.
+
+  Diese Änderungen sollten nicht committet werden, sofern sie lediglich
+  durch die lokale Entwicklungsumgebung verursacht wurden.
+
+  Um solche Änderungen lokal aus dem Git-Status auszublenden, können
+  folgende Befehle verwendet werden:
+
+  ```bash
+  git update-index --skip-worktree .project
+  git update-index --skip-worktree .settings/org.eclipse.jdt.core.prefs
+  ```
+
+  Die Einstellung gilt nur für das lokale Repository und verändert
+  keine Dateien im GitHub-Repository.
+
+  Da dadurch auch spätere Änderungen an diesen Dateien verborgen werden
+  können, sollten die Einstellungen insbesondere vor einem Merge oder
+  bei Problemen mit der Projektkonfiguration wieder aufgehoben werden:
+
+  ```bash
+  git update-index --no-skip-worktree .project
+  git update-index --no-skip-worktree .settings/org.eclipse.jdt.core.prefs
+  ```
+
+  Anschließend können die lokalen Änderungen geprüft und bei Bedarf
+  zurückgesetzt werden.
 
 # Code Struktur
 

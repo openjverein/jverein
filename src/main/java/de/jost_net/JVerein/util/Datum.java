@@ -18,7 +18,11 @@ package de.jost_net.JVerein.util;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -26,6 +30,8 @@ import de.jost_net.JVerein.keys.Altermodel;
 
 public class Datum
 {
+  private static final DateTimeFormatter STRICT = DateTimeFormatter
+      .ofPattern("d.M.uuuu").withResolverStyle(ResolverStyle.STRICT);
 
   /**
    * Berechnung der Differenz in Monaten zwischen 2 Daten. Die Tagesangaben
@@ -134,8 +140,10 @@ public class Datum
   /**
    * Addiert (oder subtrahiert bei negativem Wert) Jahre zu einem Datum.
    *
-   * @param datum das Ausgangsdatum.
-   * @param jahre die Anzahl der zu addierenden Jahre.
+   * @param datum
+   *          das Ausgangsdatum.
+   * @param jahre
+   *          die Anzahl der zu addierenden Jahre.
    * @return das um jahre verschobene Datum.
    */
   public static Date addJahre(Date datum, int jahre)
@@ -146,12 +154,74 @@ public class Datum
 
   public static Date toDate(String value) throws ParseException
   {
+    if (value == null || value.isBlank())
+    {
+      return null;
+    }
     SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
     return sdf.parse(value);
   }
 
   /**
-   * Gibt einen Leerstring aus, falls der Text null ist.
+   * Ergänzt ein zweistelliges Jahr, aus 01.02.85 wird 01.02.1985. Gewählt wird
+   * das späteste passende Jahr.
+   *
+   * @param value
+   *          Datum als Text
+   * @param jahreVoraus
+   *          so viele Jahre darf das Datum höchstens in der Zukunft liegen
+   * @return das Datum mit vierstelligem Jahr. Unverändert, wenn das Jahr schon
+   *         vierstellig ist oder der Text kein gültiges Datum ist.
+   */
+  public static String ergaenzeJahr(String value, int jahreVoraus)
+  {
+    if (!value.matches("\\d{1,2}\\.\\d{1,2}\\.\\d{2}"))
+    {
+      return value;
+    }
+    LocalDate heute = LocalDate.now();
+    int trenner = value.lastIndexOf('.') + 1;
+    int jahr = heute.getYear() / 100 * 100 + 100
+        + Integer.parseInt(value.substring(trenner));
+    for (int i = 0; i < 3; i++, jahr -= 100)
+    {
+      String ergaenzt = value.substring(0, trenner) + jahr;
+      try
+      {
+        if (!LocalDate.parse(ergaenzt, STRICT)
+            .isAfter(heute.plusYears(jahreVoraus)))
+        {
+          return ergaenzt;
+        }
+      }
+      catch (DateTimeParseException e)
+      {
+        // Diesen Tag gibt es in dem Jahr nicht
+      }
+    }
+    return value;
+  }
+
+  /**
+   * Wie toDate, lehnt aber Tage ab, die es nicht gibt (31.02.), und verlangt
+   * ein vierstelliges Jahr.
+   */
+  public static Date toDateStrict(String value) throws ParseException
+  {
+    try
+    {
+      return Date.from(LocalDate.parse(value, STRICT)
+          .atStartOfDay(ZoneId.systemDefault()).toInstant());
+    }
+    catch (DateTimeParseException e)
+    {
+      throw new ParseException("Ungültiges Datum: " + value,
+          e.getErrorIndex());
+    }
+  }
+
+  /**
+   * Gibt einen Leerstring aus, falls Date null ist.
    * 
    * @return der Text oder Leerstring - niemals null.
    */

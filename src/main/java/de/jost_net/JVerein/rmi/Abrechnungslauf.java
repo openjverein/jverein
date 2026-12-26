@@ -18,6 +18,7 @@ package de.jost_net.JVerein.rmi;
 
 import java.rmi.RemoteException;
 import java.util.Date;
+import java.util.List;
 
 public interface Abrechnungslauf extends JVereinDBObject
 {
@@ -77,8 +78,8 @@ public interface Abrechnungslauf extends JVereinDBObject
 
   /**
    * @return die ID des Auftrags, der für den Abrechnungslauf in Hibiscus
-   *         angelegt wurde (bei Gutschriften eine Sammelüberweisung, sonst
-   *         eine Sammellastschrift), oder null, wenn keiner angelegt wurde
+   *         angelegt wurde (bei Gutschriften eine Sammelüberweisung, sonst eine
+   *         Sammellastschrift), oder null, wenn keiner angelegt wurde
    */
   public Long getHibiscusAuftragId() throws RemoteException;
 
@@ -86,4 +87,6 @@ public interface Abrechnungslauf extends JVereinDBObject
       throws RemoteException;
 
   boolean isJahrAbgeschlossen() throws RemoteException;
+
+  public List<Lastschrift> getLastschriften() throws RemoteException;
 }

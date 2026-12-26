@@ -19,6 +19,7 @@ package de.jost_net.JVerein.gui.control;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import org.eclipse.swt.widgets.Event;
@@ -32,6 +33,7 @@ import de.jost_net.JVerein.gui.input.JVereinDateInput;
 import de.jost_net.JVerein.io.AbrechnungSEPA;
 import de.jost_net.JVerein.io.AbrechnungSEPAParam;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
+import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.Monat;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -168,6 +170,18 @@ public class AbrechnungSEPAControl extends AbstractAbrechnungControl
     return abrechnungsmonat != null;
   }
 
+  static boolean isAbrechnungsmonatStichtagMismatch(Date stichtag,
+      int abrechnungsmonat)
+  {
+    if (stichtag == null)
+    {
+      return false;
+    }
+    Calendar kalender = Calendar.getInstance();
+    kalender.setTime(stichtag);
+    return kalender.get(Calendar.MONTH) + 1 != abrechnungsmonat;
+  }
+
   public JVereinDateInput getVondatum()
   {
     if (vondatum != null)
@@ -270,6 +284,25 @@ public class AbrechnungSEPAControl extends AbstractAbrechnungControl
     {
       boolean isLastschrift = false;
       AbrechnungSEPAParam param = new AbrechnungSEPAParam(this, null);
+
+      if ((Integer) Einstellungen
+          .getEinstellung(Property.BEITRAGSMODEL) == Beitragsmodel.FLEXIBEL
+              .getKey()
+          && isAbrechnungsmonatStichtagMismatch(param.stichtag,
+              param.abrechnungsmonat))
+      {
+        Calendar stichtagKalender = Calendar.getInstance();
+        stichtagKalender.setTime(param.stichtag);
+        String stichtagMonat = Monat
+            .getByKey(stichtagKalender.get(Calendar.MONTH) + 1).getText();
+        String abrechnungsmonat = Monat.getByKey(param.abrechnungsmonat)
+            .getText();
+        bugs.add(new Bug(null,
+            "Der Stichtag liegt im " + stichtagMonat
+                + ", der Abrechnungsmonat ist " + abrechnungsmonat
+                + ". Bitte prüfen Sie beide Werte.",
+            Bug.HINT));
+      }
 
       // Prüfen ob das Verrechnungskonto gesetzt ist. Das wird auch beim
       // Abrechnungslauf am Anfang geholt.
