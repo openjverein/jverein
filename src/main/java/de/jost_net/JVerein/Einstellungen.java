@@ -187,7 +187,7 @@ public class Einstellungen
   {
     // Allgemein
     NAME("name", String.class,
-        "Vereinsname fehlt! Unter Administration | Einstellungen erfassen."),
+        "Vereinsname fehlt! Unter Administration->Einstellungen erfassen."),
     STRASSE("strasse", String.class, ""),
     PLZ("plz", String.class, ""),
     ORT("ort", String.class, ""),
