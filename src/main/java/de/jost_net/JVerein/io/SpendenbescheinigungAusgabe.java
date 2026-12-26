@@ -159,23 +159,21 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
    * @param adressblatt Art des zusätzlichen Adressblatts
    * @throws IOException bei Datei- oder Datenzugriffsfehlern
    * @throws DocumentException bei Fehlern beim Erstellen des PDF-Dokuments
-   * @throws ApplicationException wenn benötigte Einstellungen fehlen
    */
   private void generiereSpendenbescheinigungStandardAb2014(
       Spendenbescheinigung spb, File file, Adressblatt adressblatt)
       throws IOException, DocumentException, ApplicationException
   {
-    Date bescheiddatum = pruefeDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
+    Date bescheiddatum = (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM);
     String bescheiddatumFormatiert = Datum.formatDate(bescheiddatum);
     boolean vorlaeufig = getBooleanEinstellung(Property.VORLAEUFIG);
     Date veranlagungVon = null;
     Date veranlagungBis = null;
     if (!vorlaeufig)
     {
-      veranlagungVon = pruefeDatum(Property.VERANLAGUNGVON, "Veranlagung von");
-      veranlagungBis = pruefeDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
+      veranlagungVon = (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGVON);
+      veranlagungBis = (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGBIS);
     }
-    pruefeSpendenbescheinigungEinstellungen();
     if (fos == null)
     {
       fos = new FileOutputStream(file);
@@ -698,7 +696,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     return Boolean.TRUE.equals(Einstellungen.getEinstellung(property));
   }
 
-  private Date pruefeDatum(Property property, String bezeichnung)
+  private void pruefeDatum(Property property, String bezeichnung)
       throws RemoteException, ApplicationException
   {
     Date datum = (Date) Einstellungen.getEinstellung(property);
@@ -707,7 +705,6 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       throw new ApplicationException("Einstellung \"" + bezeichnung
           + "\" fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
     }
-    return datum;
   }
 
   private void pruefeVeranlagungszeitraum() throws RemoteException, ApplicationException
@@ -763,11 +760,10 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
   }
 
   @Override
-  protected String getDateiname(DBObject object) throws RemoteException, ApplicationException
+  protected String getDateiname(DBObject object) throws RemoteException
   {
     if (object != null)
     {
-      pruefeVeranlagungszeitraum();
       return VorlageUtil
           .getName(VorlageTyp.SPENDENBESCHEINIGUNG_MITGLIED_DATEINAME, object);
     }

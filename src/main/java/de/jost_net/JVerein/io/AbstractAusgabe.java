@@ -83,6 +83,7 @@ public abstract class AbstractAusgabe
     {
       return;
     }
+
     DBObject dateinameContext = null;
     if (list.size() == 1)
     {
@@ -302,7 +303,8 @@ public abstract class AbstractAusgabe
    * @return Der Dateiname
    * @throws RemoteException
    */
-  protected abstract String getDateiname(DBObject object) throws RemoteException, ApplicationException;
+  protected abstract String getDateiname(DBObject object)
+      throws RemoteException;
 
   /**
    * Liefert das Formular für das Object
