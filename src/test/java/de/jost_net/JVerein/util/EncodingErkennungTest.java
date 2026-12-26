@@ -29,6 +29,18 @@ class EncodingErkennungTest
   }
 
   @Test
+  void utf8MitBomWirdErkannt() throws Exception
+  {
+    Path datei = Files.write(dir.resolve("test.csv"),
+        "\uFEFFname;vorname\nMüller;Jörg".getBytes(StandardCharsets.UTF_8));
+    byte[] inhalt = Files.readAllBytes(datei);
+    assertEquals((byte) 0xEF, inhalt[0]);
+    assertEquals((byte) 0xBB, inhalt[1]);
+    assertEquals((byte) 0xBF, inhalt[2]);
+    assertEquals("UTF-8", EncodingErkennung.erkenne(datei.toFile()));
+  }
+
+  @Test
   void utf16WirdErkannt() throws Exception
   {
     assertEquals("UTF-16", erkenne(StandardCharsets.UTF_16));
