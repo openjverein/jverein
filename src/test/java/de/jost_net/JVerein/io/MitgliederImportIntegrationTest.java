@@ -569,7 +569,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;beitragsgruppe
         Mustermann;Vollzahler"""),
-        "Vorname fehlt. Pflichtspalte „vorname“ fehlt in der Datei.");
+        "Vorname fehlt. Pflichtspalte fehlt in der Datei: vorname");
   }
 
   @Test
@@ -579,8 +579,8 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     importFehler(csv("""
         name;vorname;beitragsgruppe
         Mustermann;Anna;Vollzahler"""),
-        "Mitglied muss ein Eintrittsdatum haben! Pflichtspalte „eintritt“ "
-            + "fehlt in der Datei.");
+        "Mitglied muss ein Eintrittsdatum haben! Pflichtspalte fehlt in "
+            + "der Datei: eintritt");
   }
 
   @Test
