@@ -16,6 +16,8 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -39,6 +41,7 @@ import com.itextpdf.text.pdf.parser.TextRenderInfo;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.keys.Ausrichtung;
 import de.jost_net.JVerein.keys.Fonts;
 import de.jost_net.JVerein.keys.Zahlungsweg;
@@ -264,6 +267,89 @@ public class FormularAufbereitungTest
     assertEquals(50, imageDimensions[0], 0.01);
     assertEquals(40, imageDimensions[1], 0.01);
     file.deleteOnExit();
+  }
+
+  @Test
+  @DisplayName("QR-Code wird mit Schriftgröße skaliert und ausgerichtet")
+  void qrCodeWirdMitSchriftgroesseSkaliert() throws Exception
+  {
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.ZAEHLERLAENGE)).thenReturn(5);
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.QRCODESIZEINMM)).thenReturn(20);
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.QRCODETEXTVELOCITY)).thenReturn("Beitrag");
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.IBAN)).thenReturn("DE02120300000000202051");
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.BIC)).thenReturn("BYLADEM1001");
+
+    ByteArrayOutputStream formBytes = new ByteArrayOutputStream();
+    Document source = new Document();
+    PdfWriter.getInstance(source, formBytes);
+    source.open();
+    source.add(new Paragraph(" "));
+    source.close();
+
+    Formularfeld feld = mock(Formularfeld.class);
+    doReturn("$" + RechnungVar.QRCODE_SUMME.getName()).when(feld).getName();
+    doReturn(Fonts.FreeSans.getName()).when(feld).getFont();
+    doReturn(100d).when(feld).getX();
+    doReturn(200d).when(feld).getY();
+    Formular formular = mock(Formular.class);
+    doReturn(1).when(formular).getZaehler();
+    doReturn(formBytes.toByteArray()).when(formular).getInhalt();
+    Mockito.doAnswer(invocation -> PseudoIterator.fromArray(new Formularfeld[] { feld }))
+        .when(formular).getFormularfelder(1);
+
+    int[] schriftgroessen = { 5, 10, 20 };
+    Ausrichtung[] ausrichtungen = { Ausrichtung.LINKS, Ausrichtung.MITTE, Ausrichtung.RECHTS };
+    for (int n = 0; n < schriftgroessen.length; n++)
+    {
+      doReturn(schriftgroessen[n]).when(feld).getFontsize();
+      doReturn(ausrichtungen[n]).when(feld).getAusrichtung();
+      Map<String, Object> map = new HashMap<>();
+      map.put(RechnungVar.QRCODE_SUMME_OFFEN.getName(), new BigDecimal("10.00"));
+      map.put(RechnungVar.ZAHLUNGSWEG.getName(), Zahlungsweg.ÜBERWEISUNG);
+
+      File file = File.createTempFile("formular-qrcode", ".pdf");
+      try
+      {
+        FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false, false);
+        aufbereitung.writeForm(formular, map);
+        aufbereitung.closeFormular();
+
+        PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
+        float[] matrixValues = new float[4];
+        new PdfReaderContentParser(reader).processContent(1, new RenderListener()
+        {
+          @Override
+          public void beginTextBlock() { }
+
+          @Override
+          public void renderText(TextRenderInfo renderInfo) { }
+
+          @Override
+          public void endTextBlock() { }
+
+          @Override
+          public void renderImage(ImageRenderInfo renderInfo)
+          {
+            Matrix matrix = renderInfo.getImageCTM();
+            matrixValues[0] = matrix.get(Matrix.I11);
+            matrixValues[1] = matrix.get(Matrix.I22);
+            matrixValues[2] = matrix.get(Matrix.I31);
+            matrixValues[3] = matrix.get(Matrix.I32);
+          }
+        });
+        reader.close();
+
+        float size = 20 / 0.3514598f * schriftgroessen[n] / 10;
+        assertEquals(size, matrixValues[0], 0.01);
+        assertEquals(size, matrixValues[1], 0.01);
+        assertEquals(100 / 0.3514598f - size * n / 2, matrixValues[2], 0.01);
+        assertEquals(200 / 0.3514598f - size, matrixValues[3], 0.01);
+      }
+      finally
+      {
+        Files.deleteIfExists(file.toPath());
+      }
+    }
   }
 
   @Test

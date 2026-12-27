@@ -528,7 +528,7 @@ public class FormularAufbereitung
               com.itextpdf.text.Image i = com.itextpdf.text.Image
                   .getInstance(getPaymentQRCode(map), Color.BLACK);
               float sz = mm2point((Integer) Einstellungen
-                  .getEinstellung(Property.QRCODESIZEINMM));
+                  .getEinstellung(Property.QRCODESIZEINMM)) * feld.getFontsize().floatValue() / 10f;
               float offset = 0;
               switch (feld.getAusrichtung())
               {
