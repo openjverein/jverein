@@ -89,12 +89,15 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     GregorianCalendar gc = new GregorianCalendar();
     boolean standard = false;
     boolean individuell = false;
+    boolean unterschriftGeprueft = false;
     for (DBObject o : list)
     {
       Spendenbescheinigung spb = (Spendenbescheinigung) o;
-      if (spb.isEchteGeldspende() && (Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+      if (!unterschriftGeprueft && spb.isEchteGeldspende()
+          && (Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
       {
         SpendenbescheinigungUtil.getUnterschriftImage();
+        unterschriftGeprueft = true;
       }
       gc.setTime(spb.getBescheinigungsdatum());
       Formular spendeformular = spb.getFormular();

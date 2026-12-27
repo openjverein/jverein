@@ -71,12 +71,10 @@ public class FormularAnzeigeAction implements Action
     {
       Object unterschrift = null;
       FormularArt formularArt = formular.getArt();
-      boolean echteGeldspende = formularArt != FormularArt.SACHSPENDENBESCHEINIGUNG;
       if (formularArt == FormularArt.SPENDENBESCHEINIGUNG
-          || formularArt == FormularArt.SAMMELSPENDENBESCHEINIGUNG
-          || formularArt == FormularArt.SACHSPENDENBESCHEINIGUNG)
+          || formularArt == FormularArt.SAMMELSPENDENBESCHEINIGUNG)
       {
-        if (echteGeldspende && (Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+        if ((Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
         {
           unterschrift = SpendenbescheinigungUtil.getUnterschriftImage();
         }
