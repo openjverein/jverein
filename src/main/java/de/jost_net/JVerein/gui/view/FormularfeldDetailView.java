@@ -26,7 +26,6 @@ import de.jost_net.JVerein.gui.control.Savable;
 import de.jost_net.JVerein.gui.parts.ButtonAreaRtoL;
 import de.jost_net.JVerein.gui.parts.ButtonRtoL;
 import de.jost_net.JVerein.gui.parts.HelpButton;
-import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.jost_net.JVerein.gui.control.FormularfeldControl;
 import de.jost_net.JVerein.rmi.Formularfeld;
 import de.willuhn.datasource.rmi.DBObject;
@@ -52,7 +51,8 @@ public class FormularfeldDetailView extends AbstractDetailView
     group.addLabelPair("Von links", control.getX());
     group.addLabelPair("Von unten", control.getY());
     group.addLabelPair("Schriftart", control.getFont());
-    group.addLabelPair("Schriftgröße", control.getFontsize());
+    group.addLabelPair("Schriftgröße / Bildskalierung", control.getFontsize());
+    control.getFontsize().getControl().setToolTipText("Bei Bildern: 10 = 100 %");
     group.addLabelPair("Ausrichtung", control.getAusrichtung());
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();
@@ -60,7 +60,7 @@ public class FormularfeldDetailView extends AbstractDetailView
     buttons.addButton("Variablen anzeigen",
         new InsertVariableDialogAction(control.getMap()), control, false,
         "bookmark.png");
-    buttons.addButton(new SaveButton(o -> {
+    buttons.addButton(new ButtonRtoL("Speichern und zurück", o -> {
       try
       {
         control.handleStore();
@@ -71,7 +71,7 @@ public class FormularfeldDetailView extends AbstractDetailView
       {
         GUI.getStatusBar().setErrorText(e.getMessage());
       }
-    }));
+    }, null, true, "document-save.png", "CTRL+S"));
 
     buttons.addButton(new ButtonRtoL("Speichern und neu", context -> {
       try

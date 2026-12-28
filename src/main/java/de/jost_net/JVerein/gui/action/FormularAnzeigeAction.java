@@ -20,14 +20,19 @@ import java.io.File;
 import java.rmi.RemoteException;
 import java.util.Map;
 
+import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.BuchungMap;
 import de.jost_net.JVerein.Variable.LastschriftMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
 import de.jost_net.JVerein.Variable.SpendenbescheinigungMap;
+import de.jost_net.JVerein.Variable.SpendenbescheinigungVar;
 import de.jost_net.JVerein.io.FormularAufbereitung;
+import de.jost_net.JVerein.keys.FormularArt;
 import de.jost_net.JVerein.rmi.Formular;
+import de.jost_net.JVerein.util.SpendenbescheinigungUtil;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -64,16 +69,28 @@ public class FormularAnzeigeAction implements Action
     }
     try
     {
+      Object unterschrift = null;
+      FormularArt formularArt = formular.getArt();
+      if (formularArt == FormularArt.SPENDENBESCHEINIGUNG
+          || formularArt == FormularArt.SAMMELSPENDENBESCHEINIGUNG)
+      {
+        if ((Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
+        {
+          unterschrift = SpendenbescheinigungUtil.getUnterschriftImage();
+        }
+      }
+
       final File file = File.createTempFile("formular", ".pdf");
 
       Map<String, Object> map = new AllgemeineMap().getMap(null);
-      switch (formular.getArt())
+      switch (formularArt)
       {
         case SPENDENBESCHEINIGUNG:
         case SAMMELSPENDENBESCHEINIGUNG:
         case SACHSPENDENBESCHEINIGUNG:
           map = SpendenbescheinigungMap.getDummyMap(map);
           map = MitgliedMap.getDummyMap(map);
+          map.put(SpendenbescheinigungVar.UNTERSCHRIFT.getName(), unterschrift == null ? "" : unterschrift);
           break;
         case FREIESFORMULAR:
           map = MitgliedMap.getDummyMap(map);
@@ -95,7 +112,7 @@ public class FormularAnzeigeAction implements Action
           break;
       }
       FormularAufbereitung fab = new FormularAufbereitung(file, false, false);
-      fab.writeForm(formular, map);
+      fab.writeForm(formular, map, true);
       fab.closeFormular();
       fab.showFormular();
     }

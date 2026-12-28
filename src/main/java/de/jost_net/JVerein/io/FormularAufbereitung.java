@@ -62,6 +62,7 @@ import com.itextpdf.text.Font;
 import com.itextpdf.text.FontFactory;
 import com.itextpdf.text.FontProvider;
 import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.Phrase;
 import com.itextpdf.text.pdf.BaseFont;
 import com.itextpdf.text.pdf.ColumnText;
 import com.itextpdf.text.pdf.ICC_Profile;
@@ -69,6 +70,7 @@ import com.itextpdf.text.pdf.PdfAConformanceException;
 import com.itextpdf.text.pdf.PdfAConformanceLevel;
 import com.itextpdf.text.pdf.PdfAWriter;
 import com.itextpdf.text.pdf.PdfContentByte;
+import com.itextpdf.text.pdf.PdfGState;
 import com.itextpdf.text.pdf.PdfImportedPage;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfTemplate;
@@ -200,6 +202,12 @@ public class FormularAufbereitung
   public void writeForm(Formular formular, Map<String, Object> map)
       throws IOException, DocumentException, ApplicationException
   {
+    writeForm(formular, map, false);
+  }
+
+  public void writeForm(Formular formular, Map<String, Object> map, boolean entwurf)
+      throws IOException, DocumentException, ApplicationException
+  {
 
     if (doc == null)
     {
@@ -248,10 +256,31 @@ public class FormularAufbereitung
 
         goFormularfeld(contentByte, f, map, page);
       }
+
+      if (entwurf)
+      {
+        addEntwurfHinweis(contentByte);
+      }
     }
 
     // Set counter to form (not yet saved to the DB)
     formular.setZaehler(zaehler);
+  }
+
+  private void addEntwurfHinweis(PdfContentByte contentByte)
+      throws IOException, DocumentException
+  {
+    BaseFont font = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
+    PdfGState state = new PdfGState();
+    state.setFillOpacity(0.35f);
+
+    contentByte.saveState();
+    contentByte.setGState(state);
+    ColumnText.showTextAligned(contentByte, Element.ALIGN_CENTER,
+        new Phrase("ENTWURF", new Font(font, 48, Font.NORMAL, BaseColor.GRAY)),
+        contentByte.getPdfDocument().getPageSize().getWidth() / 2,
+        contentByte.getPdfDocument().getPageSize().getHeight() / 2, 45);
+    contentByte.restoreState();
   }
 
   private Image getPaymentQRCode(Map<String, Object> fieldsMap)
@@ -397,6 +426,12 @@ public class FormularAufbereitung
       val = VelocityTool.eval(map, inhalt, false, isHtml);
     }
 
+    if (val instanceof com.itextpdf.text.Image)
+    {
+      addImage(contentByte, (com.itextpdf.text.Image) val, feld, x, y);
+      return;
+    }
+
     String stringVal = getString(val).replace("\\n", "\n").replaceAll("\r\n",
         "\n");
 
@@ -493,7 +528,7 @@ public class FormularAufbereitung
               com.itextpdf.text.Image i = com.itextpdf.text.Image
                   .getInstance(getPaymentQRCode(map), Color.BLACK);
               float sz = mm2point((Integer) Einstellungen
-                  .getEinstellung(Property.QRCODESIZEINMM));
+                  .getEinstellung(Property.QRCODESIZEINMM)) * feld.getFontsize().floatValue() / 10f;
               float offset = 0;
               switch (feld.getAusrichtung())
               {
@@ -514,22 +549,7 @@ public class FormularAufbereitung
             o = map.get(s.replace("$", ""));
             if (o instanceof com.itextpdf.text.Image)
             {
-              com.itextpdf.text.Image i = (com.itextpdf.text.Image) o;
-              float sh = i.getScaledHeight();
-              float sw = i.getScaledWidth();
-              float offset = 0;
-              switch (feld.getAusrichtung())
-              {
-                case RECHTS:
-                  offset = sw;
-                  break;
-                case MITTE:
-                  offset = sw / 2;
-                default:
-                  break;
-              }
-              contentByte.addImage(i, sw, 0, 0, sh, x - offset, y);
-              y -= sh + 3;
+              addImage(contentByte, (com.itextpdf.text.Image) o, feld, x, y);
               continue;
             }
             else if (o instanceof String)
@@ -661,6 +681,29 @@ public class FormularAufbereitung
       return new JVDateFormatTTMMJJJJ().format((Date) val);
     }
     return val.toString();
+  }
+
+  private void addImage(PdfContentByte contentByte,
+      com.itextpdf.text.Image image, Formularfeld feld, float x, float y)
+      throws DocumentException, IOException
+  {
+    float height = image.getScaledHeight();
+    float width = image.getScaledWidth();
+    float scale = feld.getFontsize().floatValue() / 10f;
+    height *= scale;
+    width *= scale;
+    float offset = 0;
+    switch (feld.getAusrichtung())
+    {
+      case RECHTS:
+        offset = width;
+        break;
+      case MITTE:
+        offset = width / 2;
+      default:
+        break;
+    }
+    contentByte.addImage(image, width, 0, 0, height, x - offset, y);
   }
 
   public void printNeueSeite()

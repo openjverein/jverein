@@ -397,7 +397,12 @@ public class Reporter implements AutoCloseable
       h = height;
     }
     i.scaleToFit(w, h);
-    rpt.add(i);
+    add(i);
+  }
+
+  public void add(Image image) throws DocumentException
+  {
+    rpt.add(image);
   }
 
   /**

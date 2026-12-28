@@ -1,18 +1,25 @@
 package de.jost_net.JVerein.io;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,10 +30,18 @@ import org.mockito.Mockito;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.DocumentException;
 import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.PdfWriter;
+import com.itextpdf.text.pdf.parser.ImageRenderInfo;
+import com.itextpdf.text.pdf.parser.Matrix;
+import com.itextpdf.text.pdf.parser.PdfReaderContentParser;
+import com.itextpdf.text.pdf.parser.PdfTextExtractor;
+import com.itextpdf.text.pdf.parser.RenderListener;
+import com.itextpdf.text.pdf.parser.TextRenderInfo;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.Variable.RechnungVar;
 import de.jost_net.JVerein.keys.Ausrichtung;
 import de.jost_net.JVerein.keys.Fonts;
 import de.jost_net.JVerein.keys.Zahlungsweg;
@@ -148,6 +163,193 @@ public class FormularAufbereitungTest
     aufbereitung.addZUGFeRD(rechnung, false);
 
     file.deleteOnExit();
+  }
+
+  @Test
+  @DisplayName("Entwurf-Hinweis nur in der Formularvorschau anzeigen")
+  void entwurfHinweisNurInVorschau()
+      throws ApplicationException, IOException, DocumentException
+  {
+    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+    Document doc = new Document();
+    PdfWriter writer = PdfWriter.getInstance(doc, bos);
+    doc.open();
+    doc.add(new Paragraph("Formulartest"));
+    doc.close();
+    writer.close();
+
+    Formular formular = mock(Formular.class);
+    doReturn(1).when(formular).getZaehler();
+    doReturn(bos.toByteArray()).when(formular).getInhalt();
+    doReturn(PseudoIterator.fromArray(new Formularfeld[0])).when(formular).getFormularfelder(1);
+
+    for (boolean entwurf : new boolean[] { true, false })
+    {
+      File file = File.createTempFile("formular-entwurf", ".pdf");
+      FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false, false);
+      aufbereitung.writeForm(formular, Collections.emptyMap(), entwurf);
+      aufbereitung.closeFormular();
+
+      PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
+      String text = PdfTextExtractor.getTextFromPage(reader, 1);
+      reader.close();
+
+      assertEquals(entwurf, text.contains("ENTWURF"));
+      file.deleteOnExit();
+    }
+  }
+
+  @Test
+  @DisplayName("Bildfelder werden als Bild gerendert und mit Schriftgröße skaliert")
+  void bildfeldWirdAlsBildMitSchriftgroesseSkaliert()
+      throws Exception
+  {
+    Formularfeld feld = mock(Formularfeld.class);
+    doReturn("signature").when(feld).getName();
+    doReturn(Fonts.FreeSans.getName()).when(feld).getFont();
+    doReturn(20d).when(feld).getX();
+    doReturn(200d).when(feld).getY();
+    doReturn(Ausrichtung.LINKS).when(feld).getAusrichtung();
+    doReturn(5).when(feld).getFontsize();
+
+    ByteArrayOutputStream imageBytes = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(100, 80, BufferedImage.TYPE_INT_RGB), "png", imageBytes);
+
+    ByteArrayOutputStream formBytes = new ByteArrayOutputStream();
+    Document source = new Document();
+    PdfWriter sourceWriter = PdfWriter.getInstance(source, formBytes);
+    source.open();
+    source.newPage();
+    source.add(new Paragraph(" "));
+    source.close();
+    sourceWriter.close();
+
+    Formular formular = mock(Formular.class);
+    doReturn(1).when(formular).getZaehler();
+    doReturn(formBytes.toByteArray()).when(formular).getInhalt();
+    doReturn(PseudoIterator.fromArray(new Formularfeld[] { feld })).when(formular).getFormularfelder(1);
+
+    File file = File.createTempFile("formular-bildfeld", ".pdf");
+    FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false, false);
+    aufbereitung.writeForm(formular, Collections.singletonMap("signature", com.itextpdf.text.Image.getInstance(imageBytes.toByteArray())));
+    aufbereitung.closeFormular();
+
+    PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
+    assertTrue(PdfTextExtractor.getTextFromPage(reader, 1).indexOf("Rectangle:") < 0);
+    float[] imageDimensions = { 0, 0 };
+    new PdfReaderContentParser(reader).processContent(1, new RenderListener()
+    {
+      @Override
+      public void beginTextBlock()
+      {
+      }
+
+      @Override
+      public void renderText(TextRenderInfo renderInfo)
+      {
+      }
+
+      @Override
+      public void endTextBlock()
+      {
+      }
+
+      @Override
+      public void renderImage(ImageRenderInfo renderInfo)
+      {
+        Matrix matrix = renderInfo.getImageCTM();
+        imageDimensions[0] = matrix.get(Matrix.I11);
+        imageDimensions[1] = matrix.get(Matrix.I22);
+      }
+    });
+    reader.close();
+
+    assertEquals(50, imageDimensions[0], 0.01);
+    assertEquals(40, imageDimensions[1], 0.01);
+    file.deleteOnExit();
+  }
+
+  @Test
+  @DisplayName("QR-Code wird mit Schriftgröße skaliert und ausgerichtet")
+  void qrCodeWirdMitSchriftgroesseSkaliert() throws Exception
+  {
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.ZAEHLERLAENGE)).thenReturn(5);
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.QRCODESIZEINMM)).thenReturn(20);
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.QRCODETEXTVELOCITY)).thenReturn("Beitrag");
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.IBAN)).thenReturn("DE02120300000000202051");
+    einstellungen.when(() -> Einstellungen.getEinstellung(Property.BIC)).thenReturn("BYLADEM1001");
+
+    ByteArrayOutputStream formBytes = new ByteArrayOutputStream();
+    Document source = new Document();
+    PdfWriter.getInstance(source, formBytes);
+    source.open();
+    source.add(new Paragraph(" "));
+    source.close();
+
+    Formularfeld feld = mock(Formularfeld.class);
+    doReturn("$" + RechnungVar.QRCODE_SUMME.getName()).when(feld).getName();
+    doReturn(Fonts.FreeSans.getName()).when(feld).getFont();
+    doReturn(100d).when(feld).getX();
+    doReturn(200d).when(feld).getY();
+    Formular formular = mock(Formular.class);
+    doReturn(1).when(formular).getZaehler();
+    doReturn(formBytes.toByteArray()).when(formular).getInhalt();
+    Mockito.doAnswer(invocation -> PseudoIterator.fromArray(new Formularfeld[] { feld }))
+        .when(formular).getFormularfelder(1);
+
+    int[] schriftgroessen = { 5, 10, 20 };
+    Ausrichtung[] ausrichtungen = { Ausrichtung.LINKS, Ausrichtung.MITTE, Ausrichtung.RECHTS };
+    for (int n = 0; n < schriftgroessen.length; n++)
+    {
+      doReturn(schriftgroessen[n]).when(feld).getFontsize();
+      doReturn(ausrichtungen[n]).when(feld).getAusrichtung();
+      Map<String, Object> map = new HashMap<>();
+      map.put(RechnungVar.QRCODE_SUMME_OFFEN.getName(), new BigDecimal("10.00"));
+      map.put(RechnungVar.ZAHLUNGSWEG.getName(), Zahlungsweg.ÜBERWEISUNG);
+
+      File file = File.createTempFile("formular-qrcode", ".pdf");
+      try
+      {
+        FormularAufbereitung aufbereitung = new FormularAufbereitung(file, false, false);
+        aufbereitung.writeForm(formular, map);
+        aufbereitung.closeFormular();
+
+        PdfReader reader = new PdfReader(Files.readAllBytes(file.toPath()));
+        float[] matrixValues = new float[4];
+        new PdfReaderContentParser(reader).processContent(1, new RenderListener()
+        {
+          @Override
+          public void beginTextBlock() { }
+
+          @Override
+          public void renderText(TextRenderInfo renderInfo) { }
+
+          @Override
+          public void endTextBlock() { }
+
+          @Override
+          public void renderImage(ImageRenderInfo renderInfo)
+          {
+            Matrix matrix = renderInfo.getImageCTM();
+            matrixValues[0] = matrix.get(Matrix.I11);
+            matrixValues[1] = matrix.get(Matrix.I22);
+            matrixValues[2] = matrix.get(Matrix.I31);
+            matrixValues[3] = matrix.get(Matrix.I32);
+          }
+        });
+        reader.close();
+
+        float size = 20 / 0.3514598f * schriftgroessen[n] / 10;
+        assertEquals(size, matrixValues[0], 0.01);
+        assertEquals(size, matrixValues[1], 0.01);
+        assertEquals(100 / 0.3514598f - size * n / 2, matrixValues[2], 0.01);
+        assertEquals(200 / 0.3514598f - size, matrixValues[3], 0.01);
+      }
+      finally
+      {
+        Files.deleteIfExists(file.toPath());
+      }
+    }
   }
 
   @Test

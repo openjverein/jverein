@@ -57,7 +57,7 @@ class SpendenbescheinigungMapTest
     when(spb.getBezeichnungSachzuwendung()).thenReturn("");
     when(spb.getUnterlagenWertermittlung()).thenReturn(Boolean.FALSE);
     when(spb.getHerkunftSpende()).thenReturn(HerkunftSpende.PRIVATVERMOEGEN);
-    when(spb.isEchteGeldspende()).thenReturn(Boolean.FALSE);
+    when(spb.isEchteGeldspende()).thenReturn(Boolean.TRUE);
 
     try (MockedStatic<Einstellungen> einstellungen = Mockito
         .mockStatic(Einstellungen.class))
@@ -91,7 +91,7 @@ class SpendenbescheinigungMapTest
       einstellungen
           .when(
               () -> Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN))
-          .thenReturn(Boolean.FALSE);
+          .thenReturn(Boolean.TRUE);
       einstellungen
           .when(() -> Einstellungen
               .getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART))
@@ -116,6 +116,7 @@ class SpendenbescheinigungMapTest
           map.get(SpendenbescheinigungVar.ZWECK.getName()));
       assertEquals("2022 bis 2024",
           map.get(SpendenbescheinigungVar.VERANLAGUNGSZEITRAUM.getName()));
+      assertEquals("", map.get(SpendenbescheinigungVar.UNTERSCHRIFT.getName()));
     }
   }
 
@@ -140,6 +141,7 @@ class SpendenbescheinigungMapTest
           map.get(SpendenbescheinigungVar.BETRAGINWORTEN.getName()));
       assertEquals("Testhausen",
           map.get(SpendenbescheinigungVar.FINANZAMT.getName()));
+      assertEquals("2022 bis 2024", map.get(SpendenbescheinigungVar.VERANLAGUNGSZEITRAUM.getName()));
     }
   }
 }
