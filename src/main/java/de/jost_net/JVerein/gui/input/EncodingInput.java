@@ -30,10 +30,12 @@ import de.willuhn.jameica.gui.input.SelectInput;
  */
 public class EncodingInput extends SelectInput
 {
+  /** Das Encoding wird aus dem Inhalt der Datei bestimmt. */
+  public static final String AUTOMATISCH = "Automatisch erkennen";
 
   public EncodingInput(String encoding)
   {
-    super(init(), encoding);
+    super(init(), encoding == null ? AUTOMATISCH : encoding);
   }
 
   /**
@@ -43,6 +45,7 @@ public class EncodingInput extends SelectInput
   private static ArrayList<String> init()
   {
     ArrayList<String> ret = new ArrayList<>();
+    ret.add(AUTOMATISCH);
     Map<String, Charset> map = Charset.availableCharsets();
     Iterator<String> it = map.keySet().iterator();
     while (it.hasNext())

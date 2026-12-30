@@ -5,7 +5,6 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 
-import org.apache.commons.lang.StringUtils;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
@@ -171,7 +170,7 @@ public class BigDecimalInput extends TextInput
     if (s == null || s.length() == 0)
       return null;
 
-    s = StringUtils.deleteWhitespace(s);
+    s = s.replaceAll("\\p{javaWhitespace}", "");
 
     try
     {

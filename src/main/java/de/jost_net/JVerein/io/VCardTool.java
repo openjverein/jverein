@@ -1,28 +1,31 @@
 /**********************************************************************
  * Copyright (c) by Heiner Jostkleigrewe
- * This program is free software: you can redistribute it and/or modify it under the terms of the 
- * GNU General Public License as published by the Free Software Foundation, either version 3 of the 
+ * This program is free software: you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation, either version 3 of the
  * License, or (at your option) any later version.
  *
- *  This program is distributed in the hope that it will be useful,  but WITHOUT ANY WARRANTY; without 
- *  even the implied warranty of  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See 
+ *  This program is distributed in the hope that it will be useful,  but WITHOUT ANY WARRANTY; without
+ *  even the implied warranty of  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See
  *  the GNU General Public License for more details.
  *
- * You should have received a copy of the GNU General Public License along with this program.  If not, 
+ * You should have received a copy of the GNU General Public License along with this program.  If not,
  * see <http://www.gnu.org/licenses/>.
- * 
+ *
  * heiner@jverein.de
  * www.jverein.de
  **********************************************************************/
 package de.jost_net.JVerein.io;
 
 import java.rmi.RemoteException;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 
 import de.jost_net.JVerein.gui.input.GeschlechtInput;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.util.StringTool;
 import ezvcard.VCard;
 import ezvcard.parameter.AddressType;
 import ezvcard.parameter.EmailType;
@@ -52,32 +55,34 @@ public class VCardTool
       Date geburtsdatum = m.getGeburtsdatum();
       if (geburtsdatum != null)
       {
-        Birthday bd = new Birthday(geburtsdatum.toString());
+        // Aus der DB kommt zur Laufzeit ein java.sql.Date (Unterklasse von
+        // java.util.Date), dessen toInstant() immer eine
+        // UnsupportedOperationException wirft. getTime() geht bei beiden.
+        Birthday bd = new Birthday(Instant.ofEpochMilli(geburtsdatum.getTime())
+            .atZone(ZoneId.systemDefault()).toLocalDate());
         vcard.setBirthday(bd);
       }
 
-      if (m.getGeschlecht() != null)
+      String geschlecht = m.getGeschlecht();
+      if (GeschlechtInput.MAENNLICH.equalsIgnoreCase(geschlecht))
       {
-        if (m.getGeschlecht().equalsIgnoreCase(GeschlechtInput.MAENNLICH))
-        {
-          vcard.setGender(Gender.male());
-        }
-        if (m.getGeschlecht().equalsIgnoreCase(GeschlechtInput.WEIBLICH))
-        {
-          vcard.setGender(Gender.female());
-        }
-        if (m.getGeschlecht().equalsIgnoreCase(GeschlechtInput.OHNEANGABE))
-        {
-          vcard.setGender(Gender.other());
-        }
-        if (m.getPersonenart().equalsIgnoreCase("n"))
-        {
-          StructuredName n = new StructuredName();
-          n.setFamily(m.getName());
-          n.setGiven(m.getVorname());
-          // n.addPrefix("Mr");
-          vcard.setStructuredName(n);
-        }
+        vcard.setGender(Gender.male());
+      }
+      else if (GeschlechtInput.WEIBLICH.equalsIgnoreCase(geschlecht))
+      {
+        vcard.setGender(Gender.female());
+      }
+      else if (GeschlechtInput.OHNEANGABE.equalsIgnoreCase(geschlecht))
+      {
+        vcard.setGender(Gender.other());
+      }
+
+      if ("n".equalsIgnoreCase(m.getPersonenart()))
+      {
+        StructuredName n = new StructuredName();
+        n.setFamily(m.getName());
+        n.setGiven(m.getVorname());
+        vcard.setStructuredName(n);
       }
 
       vcard.setFormattedName(Adressaufbereitung.getVornameName(m));
@@ -91,20 +96,20 @@ public class VCardTool
       adr.getTypes().add(AddressType.HOME);
       vcard.addAddress(adr);
 
-      if (m.getTelefondienstlich().length() > 0)
+      if (!StringTool.toNotNullString(m.getTelefondienstlich()).isEmpty())
       {
         vcard.addTelephoneNumber(m.getTelefondienstlich(), TelephoneType.WORK);
       }
-      if (m.getTelefonprivat().length() > 0)
+      if (!StringTool.toNotNullString(m.getTelefonprivat()).isEmpty())
       {
         vcard.addTelephoneNumber(m.getTelefonprivat(), TelephoneType.HOME);
       }
-      if (m.getHandy().length() > 0)
+      if (!StringTool.toNotNullString(m.getHandy()).isEmpty())
       {
         vcard.addTelephoneNumber(m.getHandy(), TelephoneType.CELL);
       }
 
-      if (m.getEmail().length() > 0)
+      if (!StringTool.toNotNullString(m.getEmail()).isEmpty())
       {
         vcard.addEmail(m.getEmail(), EmailType.HOME);
       }
