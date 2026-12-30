@@ -18,8 +18,6 @@ package de.jost_net.JVerein.gui.menu;
 
 import java.rmi.RemoteException;
 
-import org.eclipse.swt.SWT;
-
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.BelegZuordnenAction;
@@ -40,6 +38,8 @@ import de.jost_net.JVerein.gui.action.MitgliedZusatzbetraegeZuordnungAction;
 import de.jost_net.JVerein.gui.action.NichtMitgliedDetailAction;
 import de.jost_net.JVerein.gui.action.SpendenbescheinigungNeuAction;
 import de.jost_net.JVerein.gui.action.StartViewAction;
+import de.jost_net.JVerein.gui.action.ZuMitgliedUmwandelnAction;
+import de.jost_net.JVerein.gui.action.ZuNichtMitgliedUmwandelnAction;
 import de.jost_net.JVerein.gui.control.MitgliedControl;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.DokumentationUtil;
@@ -50,22 +50,12 @@ import de.jost_net.JVerein.gui.view.NichtMitgliedDetailView;
 import de.jost_net.JVerein.gui.view.PersonalbogenMailView;
 import de.jost_net.JVerein.keys.FormularArt;
 import de.jost_net.JVerein.rmi.Formular;
-import de.jost_net.JVerein.rmi.Mitglied;
-import de.jost_net.JVerein.rmi.MitgliedNextBGruppe;
-import de.jost_net.JVerein.rmi.Mitgliedstyp;
-import de.jost_net.JVerein.rmi.SekundaereBeitragsgruppe;
 import de.willuhn.datasource.rmi.DBIterator;
-import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.jameica.gui.Action;
-import de.willuhn.jameica.gui.GUI;
-import de.willuhn.jameica.gui.dialogs.SimpleDialog;
 import de.willuhn.jameica.gui.parts.CheckedContextMenuItem;
 import de.willuhn.jameica.gui.parts.CheckedSingleContextMenuItem;
 import de.willuhn.jameica.gui.parts.ContextMenu;
 import de.willuhn.jameica.gui.parts.ContextMenuItem;
-import de.willuhn.jameica.gui.util.SWTUtil;
-import de.willuhn.logging.Logger;
-import de.willuhn.util.ApplicationException;
 
 /**
  * Kontext-Menu zu den Mitgliedern
@@ -112,106 +102,13 @@ public class MitgliedMenu extends ContextMenu
     }
     if (detailaction instanceof NichtMitgliedDetailAction)
     {
-      addItem(
-          new CheckedSingleContextMenuItem("Zu Mitglied umwandeln", new Action()
-          {
-
-            @Override
-            public void handleAction(Object context) throws ApplicationException
-            {
-              Mitglied m = (Mitglied) context;
-              try
-              {
-                SimpleDialog sd = new SimpleDialog(
-                    SimpleDialog.POSITION_CENTER);
-                sd.setText(
-                    "Bitte die für Mitglieder erforderlichen Daten nacherfassen.");
-                sd.setSideImage(SWTUtil.getImage("dialog-warning-large.png"));
-                sd.setSize(400, SWT.DEFAULT);
-                sd.setTitle("Daten nacherfassen");
-                try
-                {
-                  sd.open();
-                }
-                catch (Exception e)
-                {
-                  Logger.error("Fehler", e);
-                }
-                m.setMitgliedstyp(Long.valueOf(Mitgliedstyp.MITGLIED));
-                m.setEingabedatum();
-                GUI.startView(MitgliedDetailView.class.getName(), m);
-              }
-              catch (RemoteException e)
-              {
-                throw new ApplicationException(e);
-              }
-            }
-          }, "view-refresh.png"));
+      addItem(new CheckedSingleContextMenuItem("Zu Mitglied umwandeln",
+          new ZuMitgliedUmwandelnAction(), "view-refresh.png"));
     }
     else
     {
       addItem(new CheckedSingleContextMenuItem("Zu Nicht-Mitglied umwandeln",
-          new Action()
-          {
-
-            @Override
-            public void handleAction(Object context) throws ApplicationException
-            {
-              Mitglied m = (Mitglied) context;
-              try
-              {
-                SimpleDialog sd = new SimpleDialog(
-                    SimpleDialog.POSITION_CENTER);
-                sd.setText("Bitte den Mitgliedstyp nacherfassen.");
-                sd.setSideImage(SWTUtil.getImage("dialog-warning-large.png"));
-                sd.setSize(400, SWT.DEFAULT);
-                sd.setTitle("Daten nacherfassen");
-                try
-                {
-                  sd.open();
-                }
-                catch (Exception e)
-                {
-                  Logger.error("Fehler", e);
-                }
-                m.setMitgliedstyp(Long
-                    .valueOf(Einstellungen.getSettingInt("defaultmitgliedstyp",
-                        Integer.valueOf(Mitgliedstyp.SPENDER))));
-                m.setEingabedatum();
-                m.setBeitragsgruppe(null);
-                m.setExterneMitgliedsnummer(null);
-                m.setIndividuellerBeitrag(null);
-                m.setEintritt("");
-                m.setAustritt("");
-                m.setKuendigung("");
-                m.setSterbetag("");
-                m.setVollZahlerID(null);
-                DBService service = Einstellungen.getDBService();
-                // Sekundäre Beitragsgruppen löschen
-                DBIterator<SekundaereBeitragsgruppe> sit = service
-                    .createList(SekundaereBeitragsgruppe.class);
-                sit.addFilter("mitglied = ? ", m.getID());
-                while (sit.hasNext())
-                {
-                  sit.next().delete();
-                }
-                // Zukünftige Beitragsgruppen löschen
-                DBIterator<MitgliedNextBGruppe> mit = service
-                    .createList(MitgliedNextBGruppe.class);
-                mit.addFilter(MitgliedNextBGruppe.COL_MITGLIED + " = ? ",
-                    m.getID());
-                while (mit.hasNext())
-                {
-                  mit.next().delete();
-                }
-                GUI.startView(NichtMitgliedDetailView.class.getName(), m);
-              }
-              catch (RemoteException e)
-              {
-                throw new ApplicationException(e);
-              }
-            }
-          }, "view-refresh.png"));
+          new ZuNichtMitgliedUmwandelnAction(), "view-refresh.png"));
     }
     addItem(new DeleteMenueItem(new MitgliedDeleteAction()));
 
