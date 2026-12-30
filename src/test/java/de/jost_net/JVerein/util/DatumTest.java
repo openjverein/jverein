@@ -14,6 +14,7 @@ package de.jost_net.JVerein.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.text.ParseException;
@@ -118,5 +119,45 @@ class DatumTest
     Date faelligkeit = Datum.toDate("03.01.2027");
     assertEquals(faelligkeit,
         Datum.addInterval(faelligkeit, 0, Datum.toDate("29.11.2026")));
+  }
+
+  @Test
+  void toDateStrictLehntUngueltigeDatumsangabenAb() throws Exception
+  {
+    assertEquals(Datum.toDate("01.02.1985"), Datum.toDateStrict("1.2.1985"));
+    assertEquals(Datum.toDate("29.02.2024"), Datum.toDateStrict("29.02.2024"));
+    for (String falsch : new String[] { "31.02.1980", "29.02.2023", "01.02.85",
+        "1985-02-01", "" })
+    {
+      assertThrows(ParseException.class,
+          () -> Datum.toDateStrict(falsch), falsch);
+    }
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      // Datum, Jahre voraus, erwartet
+      "01.02.85, 0, 01.02.1985",
+      "1.2.85, 20, 1.2.1985",
+      "29.02.24, 0, 29.02.2024",
+      // Gleiches Datum, das Jahrhundert hängt von "Jahre voraus" ab
+      "01.02.40, 0, 01.02.1940",
+      "01.02.40, 1, 01.02.1940",
+      "01.02.40, 20, 01.02.2040",
+      // Auch mit 20 Jahren voraus zu weit in der Zukunft
+      "01.02.70, 20, 01.02.1970",
+      // Jahrhundertwechsel
+      "01.02.00, 0, 01.02.2000",
+      "31.12.99, 0, 31.12.1999",
+      // Jahr schon vierstellig oder kein gültiges Datum: unverändert
+      "01.02.1985, 0, 01.02.1985",
+      "31.02.85, 0, 31.02.85",
+      "29.02.85, 0, 29.02.85",
+      "85, 0, 85",
+      "bald, 0, bald",
+      "'', 0, ''" })
+  void ergaenzeJahr(String datum, int jahreVoraus, String erwartet)
+  {
+    assertEquals(erwartet, Datum.ergaenzeJahr(datum, jahreVoraus));
   }
 }
