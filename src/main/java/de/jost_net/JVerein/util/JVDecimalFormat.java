@@ -17,6 +17,8 @@
 package de.jost_net.JVerein.util;
 
 import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 
 /**
  * Decimal Format, bei dem auch ein String übergeben werden kann. Dieser wird
@@ -29,7 +31,7 @@ public class JVDecimalFormat extends DecimalFormat
 
   public JVDecimalFormat(String pattern)
   {
-    super(pattern);
+    super(pattern, DecimalFormatSymbols.getInstance(Locale.GERMANY));
   }
 
   public String format(String str)
