@@ -49,8 +49,7 @@ import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
-import de.jost_net.JVerein.util.JVDateFormatJJJJ;
-import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
+import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.DBObject;
 import de.willuhn.util.ApplicationException;
@@ -65,9 +64,9 @@ import de.willuhn.util.Base64;
 public class SpendenbescheinigungAusgabe extends AbstractAusgabe
 {
 
-  private Adressblatt adressblatt = Adressblatt.OHNE_ADRESSBLATT;
+  private final Adressblatt adressblatt;
 
-  private String text = null;
+  private final String text;
 
   private FileOutputStream fos;
 
@@ -91,6 +90,23 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     for (DBObject o : list)
     {
       Spendenbescheinigung spb = (Spendenbescheinigung) o;
+      if (spb.getBescheinigungsdatum() == null)
+      {
+        throw new ApplicationException("Datum der Spendenbescheinigung fehlt.");
+      }
+      if (spb.getSpendedatum() == null)
+      {
+        throw new ApplicationException("Spendendatum der Spendenbescheinigung fehlt.");
+      }
+      List<Buchung> buchungen = spb.getBuchungen();
+      if (spb.getBetrag() == null)
+      {
+        throw new ApplicationException("Betrag der Spendenbescheinigung fehlt.");
+      }
+      if (spb.getSpendenart() == Spendenart.GELDSPENDE && (buchungen == null || buchungen.isEmpty()))
+      {
+        throw new ApplicationException("Der Spendenbescheinigung ist keine Buchung zugeordnet.");
+      }
       gc.setTime(spb.getBescheinigungsdatum());
       Formular spendeformular = spb.getFormular();
       if (spendeformular == null && (gc.get(GregorianCalendar.YEAR) <= 2013))
@@ -111,6 +127,23 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
         throw new ApplicationException(
             "PDF mit Standard und individuellen Spendenbescheinigungen wird nicht unterstützt!");
       }
+      if (buchungen != null && buchungen.size() > 1
+          && getBooleanEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART))
+      {
+        for (Buchung buchung : buchungen)
+        {
+          if (buchung.getBuchungsart() == null)
+          {
+            throw new ApplicationException("Bei einer Buchung der Spendenbescheinigung fehlt die Buchungsart.");
+          }
+        }
+      }
+    }
+    if (!list.isEmpty())
+    {
+      pruefeDatum(Property.BESCHEIDDATUM, "Bescheiddatum");
+      pruefeVeranlagungszeitraum();
+      pruefeSpendenbescheinigungEinstellungen();
     }
     super.aufbereiten(list, art, betreff, text, pdfa, encrypt, versanddatum);
   }
@@ -121,11 +154,11 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
    * 
    * @param spb
    *          Die Spendenbescheinigung aus der Datenbank
-   * @param fileName
-   *          Der Dateiname, wohin das Dokument geschrieben werden soll
-   * @throws IOException
-   * @throws DocumentException
-   * @throws ApplicationException
+   * @param file
+   *          Datei, in die das Dokument geschrieben werden soll
+   * @param adressblatt Art des zusätzlichen Adressblatts
+   * @throws IOException bei Datei- oder Datenzugriffsfehlern
+   * @throws DocumentException bei Fehlern beim Erstellen des PDF-Dokuments
    */
   private void generiereSpendenbescheinigungStandardAb2014(
       Spendenbescheinigung spb, File file, Adressblatt adressblatt)
@@ -178,11 +211,11 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     rpt.createHeader();
     rpt.addColumn(
         "Name und Anschrift des Zuwendenden\n\n"
-            + (String) map.get(SpendenbescheinigungVar.EMPFAENGER.getName()),
+            + map.get(SpendenbescheinigungVar.EMPFAENGER.getName()),
         Element.ALIGN_LEFT, (BaseColor) null);
     rpt.closeTable();
 
-    // Betrag und Tag der Zuwendeung, kein Header
+    // Betrag und Tag der Zuwendung, kein Header
     rpt.addHeaderColumn("", Element.ALIGN_CENTER, 100, BaseColor.LIGHT_GRAY);
     rpt.addHeaderColumn("", Element.ALIGN_CENTER, 150, BaseColor.LIGHT_GRAY);
     if (!isSammelbestaetigung)
@@ -209,19 +242,19 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           Element.ALIGN_CENTER, (BaseColor) null);
     }
     rpt.addColumn("-in Buchstaben-\n"
-        + (String) map.get(SpendenbescheinigungVar.BETRAGINWORTEN.getName()),
+        + map.get(SpendenbescheinigungVar.BETRAGINWORTEN.getName()),
         Element.ALIGN_CENTER, (BaseColor) null);
     if (!isSammelbestaetigung)
     {
       rpt.addColumn(
           "Tag der Zuwendung\n"
-              + (String) map.get(SpendenbescheinigungVar.SPENDEDATUM.getName()),
+              + map.get(SpendenbescheinigungVar.SPENDEDATUM.getName()),
           Element.ALIGN_LEFT, (BaseColor) null);
     }
     else
     {
       rpt.addColumn("Zeitraum der Sammelbestätigung\n"
-          + (String) map.get(SpendenbescheinigungVar.SPENDENZEITRAUM.getName()),
+          + map.get(SpendenbescheinigungVar.SPENDENZEITRAUM.getName()),
           Element.ALIGN_LEFT, (BaseColor) null);
     }
     rpt.closeTable();
@@ -312,7 +345,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
 
     if (!isSammelbestaetigung && spb.getSpendenart() != Spendenart.SACHSPENDE)
     {
-      if (spb.getBuchungen().get(0).getVerzicht().booleanValue())
+      if (spb.getBuchungen().get(0).getVerzicht())
       {
         verzichtJa = (char) 53; // X
         verzichtNein = (char) 113; // box leer
@@ -335,24 +368,29 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     {
       rpt.add(new Paragraph(" ", Reporter.getFreeSans(8)));
     }
-    if ((Boolean) Einstellungen.getEinstellung(Property.VORLAEUFIG))
+    String txt;
+    Paragraph p = new Paragraph();
+    p.setFont(Reporter.getFreeSans(8));
+    p.setAlignment(Element.ALIGN_JUSTIFIED);
+    p.setFirstLineIndent((float) -17.5);
+    p.setIndentationLeft((float) 17.5);
+    p.setMultipliedLeading(1.5f);
+    Date bescheiddatum = (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM);
+    String bescheiddatumFormatiert = Datum.formatDate(bescheiddatum);
+    if (getBooleanEinstellung(Property.VORLAEUFIG))
     {
       // Verein neu gegründet, hat noch keinen Bescheid
-      String txt = "     Wir sind wegen "
-          + "Förderung (Angabe des begünstigten Zweck / der begünstigten Zwecke) ...............\n"
-          + "nach dem Freistellungsbescheid bzw. nach der Anlage zum Körperschaftssteuerbescheid "
-          + "des Finanzamtes ..........\n" + ", StNr. .........."
-          + ", vom ..........."
-          + " für den letzten Veranlagungszeitraum ........"
-          + " nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach "
-          + "§ 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.\n ";
-      Paragraph p = new Paragraph();
-      p = new Paragraph();
-      p.setFont(Reporter.getFreeSans(8));
-      p.setAlignment(Element.ALIGN_JUSTIFIED);
-      p.setFirstLineIndent((float) -17.5);
-      p.setIndentationLeft((float) 17.5);
-      p.setMultipliedLeading(1.5f);
+      txt = """
+               Wir sind wegen \
+          Förderung (Angabe des begünstigten Zweck / der begünstigten Zwecke) ...............
+          nach dem Freistellungsbescheid bzw. nach der Anlage zum Körperschaftssteuerbescheid \
+          des Finanzamtes ..........
+          , StNr. ..........\
+          , vom ...........\
+           für den letzten Veranlagungszeitraum ........\
+           nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach \
+          § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.
+          \s""";
       p.add(new Chunk((char) 113,
           FontFactory.getFont(FontFactory.ZAPFDINGBATS, 8))); // box leer
       p.add(txt);
@@ -360,14 +398,13 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
 
       txt = "     Die Einhaltung der satzungsgemäßen Voraussetzungen nach den §§ 51, 59, 60 und 61 "
           + "AO wurde vom Finanzamt "
-          + (String) Einstellungen.getEinstellung(Property.FINANZAMT)
+          + Einstellungen.getEinstellung(Property.FINANZAMT)
           + ", StNr. "
-          + (String) Einstellungen.getEinstellung(Property.STEUERNUMMER)
+          + Einstellungen.getEinstellung(Property.STEUERNUMMER)
           + ", mit Bescheid vom "
-          + new JVDateFormatTTMMJJJJ().format(
-              (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          + bescheiddatumFormatiert
           + " nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung "
-          + (String) Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)
+          + Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)
           + ".";
       p = new Paragraph();
       p.setFont(Reporter.getFreeSans(8));
@@ -377,37 +414,27 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       p.setMultipliedLeading(1.5f);
       p.add(new Chunk((char) 53,
           FontFactory.getFont(FontFactory.ZAPFDINGBATS, 8))); // X
-      p.add(txt);
-      rpt.add(p);
     }
     else
     {
       // Verein existiert und hat einen Bescheid bekommen
-      String txt = "     Wir sind wegen "
-          + (String) Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)
+      txt = "     Wir sind wegen "
+          + Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)
           + " nach dem Freistellungsbescheid bzw. nach der Anlage zum Körperschaftssteuerbescheid "
           + "des Finanzamtes "
-          + (String) Einstellungen.getEinstellung(Property.FINANZAMT)
+          + Einstellungen.getEinstellung(Property.FINANZAMT)
           + ", StNr. "
-          + (String) Einstellungen.getEinstellung(Property.STEUERNUMMER)
+          + Einstellungen.getEinstellung(Property.STEUERNUMMER)
           + ", vom "
-          + new JVDateFormatTTMMJJJJ().format(
-              (Date) Einstellungen.getEinstellung(Property.BESCHEIDDATUM))
+          + bescheiddatumFormatiert
           + " für den letzten Veranlagungszeitraum "
-          + new JVDateFormatJJJJ().format(
+          + Datum.getJahr(
               (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGVON))
           + " bis "
-          + new JVDateFormatJJJJ().format(
+          + Datum.getJahr(
               (Date) Einstellungen.getEinstellung(Property.VERANLAGUNGBIS))
           + " nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach "
           + "§ 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.\n ";
-      Paragraph p = new Paragraph();
-      p = new Paragraph();
-      p.setFont(Reporter.getFreeSans(8));
-      p.setAlignment(Element.ALIGN_JUSTIFIED);
-      p.setFirstLineIndent((float) -17.5);
-      p.setIndentationLeft((float) 17.5);
-      p.setMultipliedLeading(1.5f);
       p.add(new Chunk((char) 53,
           FontFactory.getFont(FontFactory.ZAPFDINGBATS, 8))); // X
       p.add(txt);
@@ -425,19 +452,19 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       p.setMultipliedLeading(1.5f);
       p.add(new Chunk((char) 113,
           FontFactory.getFont(FontFactory.ZAPFDINGBATS, 8))); // box leer
-      p.add(txt);
-      rpt.add(p);
 
     }
+    p.add(txt);
+    rpt.add(p);
 
     // Rahmen über Unterschrift
     PdfPCell cell = new PdfPCell();
-    Paragraph p = new Paragraph();
+    p = new Paragraph();
     p.setFont(Reporter.getFreeSans(8));
     p.setAlignment(Element.ALIGN_LEFT);
     p.setMultipliedLeading(1.5f);
     p.add(new Chunk("Es wird bestätigt, dass die Zuwendung nur zur "
-        + (String) Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)
+        + Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)
         + " verwendet wird.\n  "));
     cell.addElement(p);
 
@@ -459,7 +486,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       p.setIndentationLeft((float) 17.5);
       p.setMultipliedLeading(1.5f);
       char mitgliedBetraege = (char) 113; // box leer
-      if (!(Boolean) Einstellungen.getEinstellung(Property.MITGLIEDSBETRAEGE))
+      if (!getBooleanEinstellung(Property.MITGLIEDSBETRAEGE))
       {
         mitgliedBetraege = (char) 53; // X
       }
@@ -491,7 +518,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     boolean unterschriftDrucken = false;
     String unterschrift = (String) Einstellungen
         .getEinstellung(Property.UNTERSCHRIFT);
-    if ((Boolean) Einstellungen.getEinstellung(Property.UNTERSCHRIFTDRUCKEN)
+    if (getBooleanEinstellung(Property.UNTERSCHRIFTDRUCKEN)
         && unterschrift != null && !unterschrift.isBlank()
         && spb.isEchteGeldspende())
     {
@@ -508,8 +535,8 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       rpt.add("\n\n\n\n", 8);
     }
     rpt.add(
-        "\n" + (String) Einstellungen.getEinstellung(Property.ORT) + ", "
-            + new JVDateFormatTTMMJJJJ().format(spb.getBescheinigungsdatum()),
+        "\n" + Einstellungen.getEinstellung(Property.ORT) + ", "
+            + Datum.formatDate(spb.getBescheinigungsdatum()),
         9);
 
     rpt.addLight(
@@ -523,23 +550,24 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       rpt.addLight(
           "\nDie maschinelle Erstellung der Zuwendungsbestätigung wurde dem "
               + "zuständigen Finanzamt "
-              + (String) Einstellungen.getEinstellung(Property.FINANZAMT)
+              + Einstellungen.getEinstellung(Property.FINANZAMT)
               + " angezeigt.",
           8);
     }
 
     rpt.add("\nHinweis:", 8);
     rpt.addLight(
-        "Wer vorsätzlich oder grob fahrlässig eine unrichtige Zuwendungsbestätigung erstellt "
-            + "oder veranlasst, dass Zuwendungen nicht zu den in der Zuwendungsbestätigung "
-            + "angegebenen steuerbegünstigten Zwecken verwendet werden, haftet für die entgangene "
-            + "Steuer (§ 10b Absatz 4 EStG, § 9 Absatz 3 KStG, § 9 Nummer 5 GewStG).\n"
-            + "\n"
-            + "Diese Bestätigung wird nicht als Nachweis für die steuerliche Berücksichtigung der "
-            + "Zuwendung anerkannt, wenn das Datum des Freistellungsbescheides länger als 5 Jahre "
-            + "bzw. das Datum der Feststellung der Einhaltung der satzungsmäßigen Voraussetzungen "
-            + "nach § 60a Abs. 1 AO länger als 3 Jahre seit Ausstellung des Bescheides zurückliegt "
-            + "(§ 63 Abs. 5 AO).",
+        """
+            Wer vorsätzlich oder grob fahrlässig eine unrichtige Zuwendungsbestätigung erstellt \
+            oder veranlasst, dass Zuwendungen nicht zu den in der Zuwendungsbestätigung \
+            angegebenen steuerbegünstigten Zwecken verwendet werden, haftet für die entgangene \
+            Steuer (§ 10b Absatz 4 EStG, § 9 Absatz 3 KStG, § 9 Nummer 5 GewStG).
+
+            Diese Bestätigung wird nicht als Nachweis für die steuerliche Berücksichtigung der \
+            Zuwendung anerkannt, wenn das Datum des Freistellungsbescheides länger als 5 Jahre \
+            bzw. das Datum der Feststellung der Einhaltung der satzungsmäßigen Voraussetzungen \
+            nach § 60a Abs. 1 AO länger als 3 Jahre seit Ausstellung des Bescheides zurückliegt \
+            (§ 63 Abs. 5 AO).""",
         7);
 
     /* Es sind mehrere Spenden für diese Spendenbescheinigung vorhanden */
@@ -551,10 +579,10 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
       rpt.add(getAussteller(), 10);
       rpt.add(new Paragraph(" ", Reporter.getFreeSans(12)));
       rpt.add("\n", 12);
-      rpt.add("Anlage zur Sammelbestätigung vom " + (String) map
+      rpt.add("Anlage zur Sammelbestätigung vom " + map
           .get(SpendenbescheinigungVar.BESCHEINIGUNGDATUM.getName()), 8);
       rpt.add("für den Zeitraum vom "
-          + (String) map.get(SpendenbescheinigungVar.SPENDENZEITRAUM.getName()),
+          + map.get(SpendenbescheinigungVar.SPENDENZEITRAUM.getName()),
           8);
 
       rpt.add(new Paragraph(" ", Reporter.getFreeSans(12)));
@@ -570,14 +598,13 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           BaseColor.LIGHT_GRAY);
       rpt.createHeader();
 
-      boolean printBuchungsart = (Boolean) Einstellungen
-          .getEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART);
+      boolean printBuchungsart = getBooleanEinstellung(Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART);
 
       /* Buchungszeilen */
       for (Buchung buchung : buchungen)
       {
         rpt.addColumn(buchung.getDatum(), Element.ALIGN_RIGHT);
-        String verwendung = "";
+        String verwendung;
         if (printBuchungsart)
         {
           verwendung = buchung.getBuchungsart().getBezeichnung();
@@ -587,8 +614,8 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
           verwendung = buchung.getZweck();
         }
         rpt.addColumn(verwendung, Element.ALIGN_LEFT);
-        String verzicht = "";
-        if (buchung.getVerzicht().booleanValue())
+        String verzicht;
+        if (buchung.getVerzicht())
         {
           verzicht = "ja";
         }
@@ -611,7 +638,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
 
     if (adressblatt != Adressblatt.OHNE_ADRESSBLATT)
     {
-      // Neue Seite für Anschrift in Fenster in querem Brief
+      // Neue Seite für Anschrift in Fenster in querformatigem Brief
       // oder für Anschreiben
       rpt.newPage();
     }
@@ -619,7 +646,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
     if (adressblatt == Adressblatt.MIT_ADRESSE
         || adressblatt == Adressblatt.MIT_ADRESSE_ANSCHREIBEN)
     {
-      // Anschrift für Fenster in querem Brief
+      // Anschrift für Fenster in querformatigem Brief
       rpt.add("\n\n\n\n\n\n", 11);
       rpt.addUnderline(getAussteller(), 8);
       rpt.addLight(
@@ -652,10 +679,57 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
 
   private String getAussteller() throws RemoteException
   {
-    return (String) Einstellungen.getEinstellung(Property.NAME) + ", "
-        + (String) Einstellungen.getEinstellung(Property.STRASSE) + ", "
-        + (String) Einstellungen.getEinstellung(Property.PLZ) + " "
-        + (String) Einstellungen.getEinstellung(Property.ORT);
+    return Einstellungen.getEinstellung(Property.NAME) + ", "
+        + Einstellungen.getEinstellung(Property.STRASSE) + ", "
+        + Einstellungen.getEinstellung(Property.PLZ) + " "
+        + Einstellungen.getEinstellung(Property.ORT);
+  }
+
+  private boolean getBooleanEinstellung(Property property) throws RemoteException
+  {
+    return Boolean.TRUE.equals(Einstellungen.getEinstellung(property));
+  }
+
+  private void pruefeDatum(Property property, String bezeichnung)
+      throws RemoteException, ApplicationException
+  {
+    Date datum = (Date) Einstellungen.getEinstellung(property);
+    if (datum == null)
+    {
+      throw new ApplicationException("Einstellung \"" + bezeichnung
+          + "\" fehlt! Bitte unter Administration->Einstellungen->Spendenbescheinigungen eintragen.");
+    }
+  }
+
+  private void pruefeVeranlagungszeitraum() throws RemoteException, ApplicationException
+  {
+    if (!getBooleanEinstellung(Property.VORLAEUFIG))
+    {
+      pruefeDatum(Property.VERANLAGUNGVON, "Veranlagung von");
+      pruefeDatum(Property.VERANLAGUNGBIS, "Veranlagung bis");
+    }
+  }
+
+  private void pruefeEinstellung(Property property, String bezeichnung, String bereich)
+      throws RemoteException, ApplicationException
+  {
+    String wert = (String) Einstellungen.getEinstellung(property);
+    if (wert == null || wert.isBlank() || (property == Property.NAME && property.getDefault().equals(wert)))
+    {
+      throw new ApplicationException("Einstellung \"" + bezeichnung
+          + "\" fehlt! Bitte unter Administration->Einstellungen->" + bereich + " eintragen.");
+    }
+  }
+
+  private void pruefeSpendenbescheinigungEinstellungen() throws RemoteException, ApplicationException
+  {
+    pruefeEinstellung(Property.FINANZAMT, "Finanzamt", "Spendenbescheinigungen");
+    pruefeEinstellung(Property.STEUERNUMMER, "Steuernummer", "Spendenbescheinigungen");
+    pruefeEinstellung(Property.BEGUENSTIGTERZWECK, "Begünstigter Zweck", "Spendenbescheinigungen");
+    pruefeEinstellung(Property.NAME, "Name", "Allgemein");
+    pruefeEinstellung(Property.STRASSE, "Straße", "Allgemein");
+    pruefeEinstellung(Property.PLZ, "PLZ", "Allgemein");
+    pruefeEinstellung(Property.ORT, "Ort", "Allgemein");
   }
 
   @Override
@@ -715,7 +789,7 @@ public class SpendenbescheinigungAusgabe extends AbstractAusgabe
 
       if (adressblatt != Adressblatt.OHNE_ADRESSBLATT)
       {
-        // Neue Seite für Anschrift in Fenster in querem Brief
+        // Neue Seite für Anschrift in Fenster in querformatigem Brief
         // oder für Anschreiben
         aufbereitung.printNeueSeite();
       }

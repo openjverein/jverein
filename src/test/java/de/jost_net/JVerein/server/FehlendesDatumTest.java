@@ -27,18 +27,21 @@ import java.util.Date;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.io.TestDBSupportH2Impl;
 import de.jost_net.JVerein.keys.Abrechnungsausgabe;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
+import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Projekt;
+import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.server.DDLTool.Updates.Update0525;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -49,6 +52,24 @@ import de.willuhn.util.ProgressMonitor;
  */
 class FehlendesDatumTest extends AbstractH2Test
 {
+  @Test
+  void spendenbescheinigungVerwendetStandardwerteFuerAdresseUndHerkunft() throws Exception
+  {
+    Spendenbescheinigung spb = Einstellungen.getDBService().createObject(Spendenbescheinigung.class, null);
+    spb.setZeile1(null);
+    assertEquals("", spb.getZeile1());
+    assertEquals(HerkunftSpende.KEINEANGABEN, spb.getHerkunftSpende());
+  }
+
+  @Test
+  void spendenbescheinigungMeldetFehlendenBetrag() throws Exception
+  {
+    SpendenbescheinigungImpl spb = mock(SpendenbescheinigungImpl.class, Mockito.CALLS_REAL_METHODS);
+    Mockito.doReturn(null).when(spb).getBetrag();
+    ApplicationException betrag = assertThrows(ApplicationException.class, spb::insertCheck);
+    assertEquals("Betrag fehlt.", betrag.getMessage());
+  }
+
   private static Date datum(String iso)
   {
     return Date.from(
