@@ -46,7 +46,6 @@ import de.jost_net.JVerein.rmi.Zusatzfelder;
 import de.jost_net.JVerein.server.EigenschaftenNode;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.EmailValidator;
-import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.OBanToo.SEPA.IBAN;
 import de.jost_net.OBanToo.SEPA.SEPAException;
@@ -106,7 +105,7 @@ public class MitgliederImport implements Importer
             }
             catch (NumberFormatException ex)
             {
-              throw new ApplicationException("Zeile " + results.getRow()
+              throw new ApplicationException("Zeile " + (results.getRow() + 1)
                   + ": Mitglied ID " + id + " ist keine gültige Integer Zahl.");
             }
           }
@@ -195,7 +194,8 @@ public class MitgliederImport implements Importer
       int verarbeitet = 0;
       while (durchlauf.next())
       {
-        anz = results.getRow();
+        // Die Kopfzeile zählt im ResultSet nicht mit, in der CSV-Datei schon
+        anz = results.getRow() + 1;
         verarbeitet++;
         monitor.setPercentComplete(verarbeitet * 100 / zeilen);
 
@@ -317,21 +317,14 @@ public class MitgliederImport implements Importer
             String eintritt = results.getString("eintritt");
             if (eintritt != null && eintritt.length() != 0)
             {
-              try
-              {
-                m.setEintritt(Datum.toDate(eintritt));
-              }
-              catch (ParseException e)
-              {
-                throw new ApplicationException("Zeile " + anz
-                    + ": Ungültiges Datumsformat für eintritt: " + eintritt);
-              }
+              m.setEintritt(parseDatum(eintritt, "eintritt", anz, monitor));
             }
             else if ((Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
             {
               throw new ApplicationException(
-                  "Zeile " + anz + ": Mitglied muss ein Eintrittsdatum haben!");
+                  "Zeile " + anz + ": Mitglied muss ein Eintrittsdatum haben!"
+                      + Pflichtfeld.EINTRITT.getHinweis());
             }
 
           }
@@ -340,8 +333,8 @@ public class MitgliederImport implements Importer
             if (id == null && (Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
             {
-              throw new ApplicationException(
-                  "Mitglied muss ein Eintrittsdatum haben!");
+              throw spalteFehlt("Mitglied muss ein Eintrittsdatum haben!",
+                  Pflichtfeld.EINTRITT);
             }
           }
         }
@@ -351,19 +344,12 @@ public class MitgliederImport implements Importer
           String austritt = results.getString("austritt");
           if (austritt != null && austritt.length() != 0)
           {
-            try
-            {
-              if (m.getEintritt() != null
-                  && Datum.toDate(austritt).before(m.getEintritt()))
-                throw new ApplicationException("Zeile " + anz
-                    + ": Austritt kann nicht vor Eintritt liegen");
-              m.setAustritt(austritt);
-            }
-            catch (ParseException e)
-            {
+            Date austrittsdatum = parseDatum(austritt, "austritt", anz, monitor);
+            if (m.getEintritt() != null
+                && austrittsdatum.before(m.getEintritt()))
               throw new ApplicationException("Zeile " + anz
-                  + ": Ungültiges Datumsformat für austritt: " + austritt);
-            }
+                  + ": Austritt kann nicht vor Eintritt liegen");
+            m.setAustritt(austrittsdatum);
           }
         }
         catch (SQLException e)
@@ -413,7 +399,8 @@ public class MitgliederImport implements Importer
         {
           if (id == null)
           {
-            throw new ApplicationException("Beitragsgruppe fehlt");
+            throw spalteFehlt("Beitragsgruppe fehlt.",
+                Pflichtfeld.BEITRAGSGRUPPE);
           }
         }
 
@@ -475,9 +462,12 @@ public class MitgliederImport implements Importer
           String zahlungsweg = results.getString("zahlungsweg");
           if (zahlungsweg != null && zahlungsweg.length() != 0)
           {
-            if (Zahlungsweg.get(Integer.parseInt(zahlungsweg)) == null)
+            if (Zahlungsweg
+                .get(ganzzahl(zahlungsweg, "zahlungsweg", anz)) == null)
+            {
               throw new ApplicationException(
                   "Zeile " + anz + ": Zahlungsweg ungültig: " + zahlungsweg);
+            }
             m.setZahlungsweg(Integer.parseInt(zahlungsweg));
           }
           else
@@ -558,10 +548,12 @@ public class MitgliederImport implements Importer
             String zahlungstermin = results.getString("zahlungstermin");
             if (zahlungstermin != null && zahlungstermin.length() != 0)
             {
-              if (Zahlungstermin
-                  .getByKey(Integer.parseInt(zahlungstermin)) == null)
+              if (Zahlungstermin.getByKey(
+                  ganzzahl(zahlungstermin, "zahlungstermin", anz)) == null)
+              {
                 throw new ApplicationException("Zeile " + anz
                     + ": Ungültiger Zahlungstermin: " + zahlungstermin);
+              }
               m.setZahlungstermin(Integer.parseInt(zahlungstermin));
             }
             else
@@ -584,12 +576,12 @@ public class MitgliederImport implements Importer
           String mandatdatum = results.getString("mandatdatum");
           if (mandatdatum != null && mandatdatum.length() != 0)
           {
-            m.setMandatDatum(Datum.toDate(mandatdatum));
+            m.setMandatDatum(parseDatum(mandatdatum, "mandatdatum", anz, monitor));
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            throw new ApplicationException(
-                "Zeile " + anz + ": Mandatdatum fehlt");
+            throw new ApplicationException("Zeile " + anz
+                + ": Mandatdatum fehlt" + Pflichtfeld.MANDATDATUM.getHinweis());
           }
         }
         catch (SQLException e)
@@ -597,7 +589,7 @@ public class MitgliederImport implements Importer
           // Nur bei Zahlungsweg Lastschrift pflicht
           if (id == null && m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            throw new ApplicationException("Mandatdatum fehlt");
+            throw spalteFehlt("Mandatdatum fehlt.", Pflichtfeld.MANDATDATUM);
           }
         }
 
@@ -606,7 +598,7 @@ public class MitgliederImport implements Importer
           String mandatversion = results.getString("mandatversion");
           if (mandatversion != null && mandatversion.length() != 0)
           {
-            m.setMandatVersion(Integer.parseInt(mandatversion));
+            m.setMandatVersion(ganzzahl(mandatversion, "mandatversion", anz));
           }
           else
           {
@@ -636,8 +628,8 @@ public class MitgliederImport implements Importer
             }
             else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
-              throw new ApplicationException(
-                  "Zeile " + anz + ": MandatId fehlt");
+              throw new ApplicationException("Zeile " + anz + ": MandatId fehlt"
+                  + Pflichtfeld.MANDATID.getHinweis());
             }
           }
           catch (SQLException e)
@@ -646,7 +638,7 @@ public class MitgliederImport implements Importer
             if (id == null
                 && m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
-              throw new ApplicationException("MandatId fehlt");
+              throw spalteFehlt("MandatId fehlt.", Pflichtfeld.MANDATID);
             }
           }
         }
@@ -664,15 +656,21 @@ public class MitgliederImport implements Importer
             catch (SEPAException e)
             {
               if (e.getFehler() == SEPAException.Fehler.UNGUELTIGES_LAND)
+              {
                 throw new ApplicationException("Zeile " + anz
                     + ": IBAN Ungültiges Land: " + e.getMessage());
+              }
               else
-                throw new ApplicationException(e.getMessage());
+              {
+                throw new ApplicationException(
+                    "Zeile " + anz + ": " + e.getMessage());
+              }
             }
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            throw new ApplicationException("Zeile " + anz + ": IBAN fehlt");
+            throw new ApplicationException("Zeile " + anz + ": IBAN fehlt"
+                + Pflichtfeld.IBAN.getHinweis());
           }
         }
         catch (SQLException e)
@@ -682,7 +680,7 @@ public class MitgliederImport implements Importer
             m.setIban("");
             if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
-              throw new ApplicationException("IBAN fehlt");
+              throw spalteFehlt("IBAN fehlt.", Pflichtfeld.IBAN);
             }
           }
         }
@@ -760,12 +758,16 @@ public class MitgliederImport implements Importer
               m.setExterneMitgliedsnummer(externemitgliedsnummer);
             }
             else
+            {
               throw new ApplicationException(
-                  "Zeile " + anz + ": Externe Mitgliedsnummer fehlt");
+                  "Zeile " + anz + ": Externe Mitgliedsnummer fehlt"
+                      + Pflichtfeld.EXTERNEMITGLIEDSNUMMER.getHinweis());
+            }
           }
           catch (SQLException e)
           {
-            throw new ApplicationException("Externe Mitgliedsnummer fehlt");
+            throw spalteFehlt("Externe Mitgliedsnummer fehlt.",
+                Pflichtfeld.EXTERNEMITGLIEDSNUMMER);
           }
         }
         else
@@ -781,10 +783,14 @@ public class MitgliederImport implements Importer
           String geburtsdatum = results.getString("geburtsdatum");
           if (geburtsdatum != null && geburtsdatum.length() != 0)
           {
-            if (Datum.toDate(geburtsdatum).after(new Date()))
+            Date geburt = parseDatum(geburtsdatum, "geburtsdatum", anz,
+                monitor);
+            if (geburt.after(new Date()))
+            {
               throw new ApplicationException(
                   "Zeile " + anz + ": Geburtsdatum liegt in der Zukunft");
-            m.setGeburtsdatum(Datum.toDate(geburtsdatum));
+            }
+            m.setGeburtsdatum(geburt);
           }
           else if (((Boolean) Einstellungen
               .getEinstellung(Property.GEBURTSDATUMPFLICHT)
@@ -794,8 +800,11 @@ public class MitgliederImport implements Importer
                   .getEinstellung(Property.NICHTMITGLIEDGEBURTSDATUMPFLICHT)
                   && m.getPersonenart().equalsIgnoreCase("n") && !m
                       .getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)))
+          {
             throw new ApplicationException(
-                "Zeile " + anz + ": Geburtsdatum fehlt");
+                "Zeile " + anz + ": Geburtsdatum fehlt"
+                    + Pflichtfeld.GEBURTSDATUM.getHinweis());
+          }
         }
         catch (SQLException e)
         {
@@ -808,7 +817,9 @@ public class MitgliederImport implements Importer
                   .getEinstellung(Property.NICHTMITGLIEDGEBURTSDATUMPFLICHT)
                   && m.getPersonenart().equalsIgnoreCase("n") && !m
                       .getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)))
-            throw new ApplicationException("Geburtsdatum fehlt");
+          {
+            throw spalteFehlt("Geburtsdatum fehlt.", Pflichtfeld.GEBURTSDATUM);
+          }
         }
 
         try
@@ -856,7 +867,12 @@ public class MitgliederImport implements Importer
           String kuendigung = results.getString("kuendigung");
           if (kuendigung != null && kuendigung.length() != 0)
           {
-            m.setKuendigung(kuendigung);
+            Date datum = datumOderWarnung(kuendigung, "kuendigung", anz,
+                monitor);
+            if (datum != null)
+            {
+              m.setKuendigung(datum);
+            }
           }
         }
         catch (SQLException e)
@@ -869,7 +885,11 @@ public class MitgliederImport implements Importer
           String sterbetag = results.getString("sterbetag");
           if (sterbetag != null && sterbetag.length() != 0)
           {
-            m.setSterbetag(sterbetag);
+            Date datum = datumOderWarnung(sterbetag, "sterbetag", anz, monitor);
+            if (datum != null)
+            {
+              m.setSterbetag(datum);
+            }
           }
         }
         catch (SQLException e)
@@ -885,13 +905,16 @@ public class MitgliederImport implements Importer
             m.setName(name);
           }
           else
-            throw new ApplicationException("Zeile " + anz + ": Name fehlt");
+          {
+            throw new ApplicationException("Zeile " + anz + ": Name fehlt"
+                + Pflichtfeld.NAME.getHinweis());
+          }
         }
         catch (SQLException e)
         {
           if (id == null)
           {
-            throw new ApplicationException("Name fehlt");
+            throw spalteFehlt("Name fehlt.", Pflichtfeld.NAME);
           }
         }
 
@@ -1077,14 +1100,15 @@ public class MitgliederImport implements Importer
           }
           else if (m.getPersonenart().equalsIgnoreCase("n"))
           {
-            throw new ApplicationException("Zeile " + anz + ": Vorname fehlt");
+            throw new ApplicationException("Zeile " + anz + ": Vorname fehlt"
+                + Pflichtfeld.VORNAME.getHinweis());
           }
         }
         catch (SQLException e)
         {
           if (id == null && m.getPersonenart().equalsIgnoreCase("n"))
           {
-            throw new ApplicationException("Vorname fehlt");
+            throw spalteFehlt("Vorname fehlt.", Pflichtfeld.VORNAME);
           }
         }
 
@@ -1146,16 +1170,8 @@ public class MitgliederImport implements Importer
             switch (f.getDatentyp())
             {
               case Datentyp.DATUM:
-                try
-                {
-                  zusatzfeld
-                      .setFeldDatum(new JVDateFormatTTMMJJJJ().parse(inhalt));
-                }
-                catch (ParseException e)
-                {
-                  throw new ApplicationException(
-                      "Zeile " + anz + ": ungültiges Datumsformat " + inhalt);
-                }
+                zusatzfeld.setFeldDatum(
+                    parseDatum(inhalt, "zusatzfeld_" + f.getName(), anz, monitor));
                 break;
               case Datentyp.GANZZAHL:
                 try
@@ -1164,8 +1180,9 @@ public class MitgliederImport implements Importer
                 }
                 catch (NumberFormatException e)
                 {
-                  throw new ApplicationException(
-                      "Zeile " + anz + ": ungültiges Datenformat " + inhalt);
+                  throw new ApplicationException("Zeile " + anz
+                      + ": ungültiges Datenformat für zusatzfeld_" + f.getName()
+                      + ": " + inhalt);
                 }
                 break;
               case Datentyp.JANEIN:
@@ -1182,8 +1199,9 @@ public class MitgliederImport implements Importer
                 }
                 else
                 {
-                  throw new ApplicationException(
-                      "Zeile " + anz + ": ungültiges Datenformat " + inhalt);
+                  throw new ApplicationException("Zeile " + anz
+                      + ": ungültiges Datenformat für zusatzfeld_" + f.getName()
+                      + ": " + inhalt);
                 }
                 break;
               case Datentyp.WAEHRUNG:
@@ -1194,8 +1212,9 @@ public class MitgliederImport implements Importer
                 }
                 catch (NumberFormatException e)
                 {
-                  throw new ApplicationException(
-                      "Zeile " + anz + ": ungültiges Datenformat " + inhalt);
+                  throw new ApplicationException("Zeile " + anz
+                      + ": ungültiges Datenformat für zusatzfeld_" + f.getName()
+                      + ": " + inhalt);
                 }
                 break;
               case Datentyp.ZEICHENFOLGE:
@@ -1306,7 +1325,7 @@ public class MitgliederImport implements Importer
       for (int zeile : durchlauf.getAbweichendeZeilen())
       {
         anz = zeile;
-        results.absolute(zeile);
+        results.absolute(zeile - 1);
         String abweichenderZahler = results.getString("abweichende_zahlerid");
         try
         {
@@ -1362,8 +1381,66 @@ public class MitgliederImport implements Importer
     catch (Exception e)
     {
       DBTransaction.rollback();
-      monitor.log("Import abgebrochen: " + e.getMessage());
       Logger.error("Fehler", e);
+      // Nicht nur protokollieren, sonst meldet der Dialog einen Erfolg
+      throw new ApplicationException("Import abgebrochen: " + e.getMessage(),
+          e);
+    }
+  }
+
+  private enum Pflichtfeld
+  {
+    NAME("name", "Pflichtfeld"),
+    VORNAME("vorname", "Pflichtfeld bei natürlichen Personen"),
+    BEITRAGSGRUPPE("beitragsgruppe", "Pflichtfeld bei Mitgliedern"),
+    EINTRITT("eintritt", "Pflichtfeld laut Einstellungen"),
+    GEBURTSDATUM("geburtsdatum", "Pflichtfeld laut Einstellungen"),
+    EXTERNEMITGLIEDSNUMMER("externemitgliedsnummer",
+        "Pflichtfeld laut Einstellungen"),
+    IBAN("iban", "Pflichtfeld bei Basislastschrift"),
+    MANDATID("mandatid", "Pflichtfeld bei Basislastschrift"),
+    MANDATDATUM("mandatdatum", "Pflichtfeld bei Basislastschrift");
+
+    private final String spalte;
+
+    private final String hinweis;
+
+    Pflichtfeld(String spalte, String hinweis)
+    {
+      this.spalte = spalte;
+      this.hinweis = hinweis;
+    }
+
+    String getSpalte()
+    {
+      return spalte;
+    }
+
+    /** Hinweis in Klammern zum Anhängen an eine Fehlermeldung. */
+    String getHinweis()
+    {
+      return " (" + hinweis + ")";
+    }
+  }
+
+  private static ApplicationException spalteFehlt(String meldung,
+      Pflichtfeld feld)
+  {
+    return new ApplicationException(
+        meldung + " Pflichtspalte fehlt in der Datei: " + feld.getSpalte());
+  }
+
+  private static int ganzzahl(String wert, String spalte, int zeile)
+      throws ApplicationException
+  {
+    try
+    {
+      return Integer.parseInt(wert);
+    }
+    catch (NumberFormatException e)
+    {
+      throw new ApplicationException(
+          "Zeile " + zeile + ": " + spalte + " ist keine ganze Zahl: " + wert);
     }
   }
 
@@ -1376,7 +1453,7 @@ public class MitgliederImport implements Importer
    * werden zuerst alle Zeilen ohne voll_zahlerid verarbeitet, danach die Zeilen
    * mit voll_zahlerid. Die voll_zahlerid wird dabei einmal vorab geprüft, so
    * dass Fehler vor dem ersten Speichern gemeldet werden. Die Zeilennummern in
-   * den Meldungen sind immer die Position in der Datei. Die abweichenden Zahler
+   * den Meldungen sind immer die Zeilen der Datei. Die abweichenden Zahler
    * werden erst nach allen Mitgliedern gesetzt, siehe getAbweichendeZeilen().
    */
   static class ZeilenDurchlauf
@@ -1425,7 +1502,7 @@ public class MitgliederImport implements Importer
       {
         return false;
       }
-      return results.absolute(reihenfolge.get(position++));
+      return results.absolute(reihenfolge.get(position++) - 1);
     }
 
     int size()
@@ -1483,6 +1560,22 @@ public class MitgliederImport implements Importer
       return wert == null || wert.isBlank() ? null : wert;
     }
 
+    /**
+     * Stehen in der aktuellen Zeile nur Trennzeichen? Excel schreibt solche
+     * Zeilen, wenn unter den Daten einmal etwas stand.
+     */
+    private boolean istLeer() throws SQLException
+    {
+      for (String spalte : spalten)
+      {
+        if (zelle(spalte) != null)
+        {
+          return false;
+        }
+      }
+      return true;
+    }
+
     private void planen()
         throws SQLException, ApplicationException, RemoteException
     {
@@ -1491,8 +1584,12 @@ public class MitgliederImport implements Importer
       results.beforeFirst();
       while (results.next())
       {
-        int zeile = results.getRow();
+        int zeile = results.getRow() + 1;
         String zahlerId = zelle("voll_zahlerid");
+        if (istLeer())
+        {
+          continue;
+        }
         if (zahlerId == null)
         {
           ohneVollzahler.add(zeile);
@@ -1573,7 +1670,7 @@ public class MitgliederImport implements Importer
      */
     String getVollzahlerId() throws SQLException, ApplicationException
     {
-      int zeile = results.getRow();
+      int zeile = results.getRow() + 1;
       String zahlerId = zelle("voll_zahlerid");
       if (zahlerId == null)
       {
@@ -1601,6 +1698,66 @@ public class MitgliederImport implements Importer
             + zahlerId + " ist keine gültige Integer Zahl.");
       }
       return zahlerId;
+    }
+  }
+
+  /**
+   * Ergänzt ein zweistelliges Jahr passend zur Spalte, zum Beispiel liegt ein
+   * Geburtsdatum nie in der Zukunft.
+   */
+  private static String ergaenzeJahr(String wert, String spalte)
+  {
+    switch (spalte)
+    {
+      case "geburtsdatum":
+      case "mandatdatum":
+      case "sterbetag":
+        return Datum.ergaenzeJahr(wert, 0);
+      case "eintritt":
+        return Datum.ergaenzeJahr(wert, 1);
+      default:
+        return Datum.ergaenzeJahr(wert, 20);
+    }
+  }
+
+  /**
+   * Liest ein Datum, das kein Pflichtfeld ist. Ist es ungültig, steht eine
+   * Warnung im Protokoll und das Ergebnis ist null.
+   */
+  private static Date datumOderWarnung(String wert, String spalte, int zeile,
+      ProgressMonitor monitor)
+  {
+    try
+    {
+      return parseDatum(wert, spalte, zeile, monitor);
+    }
+    catch (ApplicationException e)
+    {
+      monitor.log("Warnung: Zeile " + zeile + ": " + spalte + " \"" + wert
+          + "\" ist kein gültiges Datum und wird nicht übernommen");
+      return null;
+    }
+  }
+
+  /** Liest ein Datum. Ein ergänztes Jahr steht als Hinweis im Protokoll. */
+  private static Date parseDatum(String wert, String spalte, int zeile,
+      ProgressMonitor monitor) throws ApplicationException
+  {
+    try
+    {
+      String ergaenzt = ergaenzeJahr(wert, spalte);
+      Date datum = Datum.toDateStrict(ergaenzt);
+      if (!ergaenzt.equals(wert))
+      {
+        monitor.log("Hinweis: Zeile " + zeile + ": " + spalte + " " + wert
+            + " wird als " + ergaenzt + " übernommen");
+      }
+      return datum;
+    }
+    catch (ParseException e)
+    {
+      throw new ApplicationException("Zeile " + zeile
+          + ": Ungültiges Datumsformat für " + spalte + ": " + wert);
     }
   }
 

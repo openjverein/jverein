@@ -23,30 +23,17 @@
  **********************************************************************/
 package de.jost_net.JVerein.gui.view;
 
-import org.eclipse.swt.SWT;
-import org.eclipse.swt.events.SelectionEvent;
-import org.eclipse.swt.events.SelectionListener;
-import org.eclipse.swt.layout.GridData;
-import org.eclipse.swt.widgets.TabFolder;
-
-import de.jost_net.JVerein.Einstellungen;
-import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.control.AbrechnungslaufDetailControl;
 import de.jost_net.JVerein.gui.control.Savable;
 import de.jost_net.JVerein.gui.dialogs.AbstractPartExportDialog.ExportArt;
+import de.jost_net.JVerein.gui.parts.AbrechnungslaufPart;
 import de.jost_net.JVerein.gui.parts.ButtonAreaRtoL;
 import de.jost_net.JVerein.gui.parts.HelpButton;
 import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.willuhn.jameica.gui.GUI;
-import de.willuhn.jameica.gui.util.ColumnLayout;
-import de.willuhn.jameica.gui.util.LabelGroup;
-import de.willuhn.jameica.gui.util.SimpleContainer;
-import de.willuhn.jameica.gui.util.TabGroup;
 
 public class AbrechnungslaufDetailView extends AbstractDetailView
 {
-  // Statische Variable, die den zuletzt ausgewählten Tab speichert.
-  private static int tabindex = -1;
 
   private AbrechnungslaufDetailControl control;
 
@@ -57,65 +44,7 @@ public class AbrechnungslaufDetailView extends AbstractDetailView
 
     control = new AbrechnungslaufDetailControl(this);
 
-    LabelGroup group = new LabelGroup(getParent(), "Detaildaten");
-
-    ColumnLayout cl = new ColumnLayout(group.getComposite(), 2);
-    SimpleContainer left = new SimpleContainer(cl.getComposite());
-    SimpleContainer rigth = new SimpleContainer(cl.getComposite());
-    left.addInput(control.getDatum());
-    left.addInput(control.getAbgeschlossen());
-    left.addInput(control.getAbrechnungsmodus());
-    left.addInput(control.getFaelligkeit());
-    left.addInput(control.getAbrechnungStichtag());
-    rigth.addInput(control.getEintrittsdatum());
-    rigth.addInput(control.getAustrittsdatum());
-    rigth.addInput(control.getZahlungsgrund());
-    rigth.addInput(control.getZusatzAbrechnungen());
-    rigth.addInput(control.getBemerkung());
-
-    TabFolder folder = new TabFolder(getParent(), SWT.BORDER);
-    folder.setLayoutData(new GridData(GridData.FILL_BOTH));
-
-    TabGroup tabBuchung = new TabGroup(folder, "Buchungen", true, 1);
-    control.getBuchungList().paint(tabBuchung.getComposite());
-
-    TabGroup tabSollbuchung = new TabGroup(folder, "Sollbuchungen", true, 1);
-    control.getSollbuchungList().paint(tabSollbuchung.getComposite());
-
-    TabGroup tabLastschriften = new TabGroup(folder, "Lastschriften", true, 1);
-    control.getLastschriftList().paint(tabLastschriften.getComposite());
-
-    if ((boolean) Einstellungen.getEinstellung(Property.ZUSATZBETRAG))
-    {
-      TabGroup tabZusatzbetraege = new TabGroup(folder, "Zusatzbeträge", true,
-          1);
-      control.getZusatzbetraegeList().paint(tabZusatzbetraege.getComposite());
-    }
-
-    TabGroup tabAlleBuchung = new TabGroup(folder, "Zugeordnete Buchungen",
-        true, 1);
-    control.getAlleBuchungList().paint(tabAlleBuchung.getComposite());
-
-    // Aktiver zuletzt ausgewählter Tab.
-    if (tabindex != -1)
-    {
-      folder.setSelection(tabindex);
-      control.setFolderSelection(tabindex);
-    }
-    folder.addSelectionListener(new SelectionListener()
-    {
-      @Override
-      public void widgetSelected(SelectionEvent evt)
-      {
-        tabindex = folder.getSelectionIndex();
-        control.setFolderSelection(tabindex);
-      }
-
-      @Override
-      public void widgetDefaultSelected(SelectionEvent e)
-      {
-      }
-    });
+    new AbrechnungslaufPart(control).paint(getParent());
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();
     buttons.addButton(new HelpButton(DokumentationUtil.ABRECHNUNGSLAUF));

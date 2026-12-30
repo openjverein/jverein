@@ -37,6 +37,8 @@
     <icu4j.version>52.2</icu4j.version>
     <jaxb.api.version>2.4.0-b180830.0359</jaxb.api.version>
     <bytebuddy.agent.version>1.18.17-jdk5</bytebuddy.agent.version>
+    <!-- Checkstyle 13 und neuer setzt Java 21 voraus, JVerein baut ab Java 17 -->
+    <checkstyle.version>12.3.1</checkstyle.version>
     <release.root>${project.build.directory}/releases</release.root>
     <release.plugin.dir>${release.root}/${project.artifactId}</release.plugin.dir>
     <release.nightly.generated.dir>${project.build.directory}/generated-resources/nightly</release.nightly.generated.dir>
@@ -51,6 +53,7 @@
     <dep.plugin.license.version>2.10.1</dep.plugin.license.version>
     <dep.plugin.maven-antrun.version>3.2.0</dep.plugin.maven-antrun.version>
     <dep.plugin.maven-assembly.version>3.8.0</dep.plugin.maven-assembly.version>
+    <dep.plugin.maven-checkstyle.version>3.6.0</dep.plugin.maven-checkstyle.version>
     <dep.plugin.maven-clean.version>3.5.0</dep.plugin.maven-clean.version>
     <dep.plugin.maven-compiler.version>3.16.0</dep.plugin.maven-compiler.version>
     <dep.plugin.maven-dependency.version>3.11.0</dep.plugin.maven-dependency.version>
@@ -93,22 +96,7 @@
     <dependency>
       <groupId>com.googlecode.ez-vcard</groupId>
       <artifactId>ez-vcard</artifactId>
-      <version>0.12.2</version>
-    </dependency>
-    <!-- jsoup/freemarker/jackson-core werden von JVerein selbst nicht
-         importiert, sondern von ez-vcard intern fuers HTML-/JSON-vCard-
-         Lesen/Schreiben genutzt. Explizit deklariert, um neuere Versionen
-         zu erzwingen als die, die ez-vcard 0.12.2 selbst transitiv
-         mitbringt (jsoup 1.22.1, freemarker 2.3.34, jackson-core 2.21.0). -->
-    <dependency>
-      <groupId>org.jsoup</groupId>
-      <artifactId>jsoup</artifactId>
-      <version>1.24.1</version>
-    </dependency>
-    <dependency>
-      <groupId>org.freemarker</groupId>
-      <artifactId>freemarker</artifactId>
-      <version>2.3.35</version>
+      <version>0.12.3</version>
     </dependency>
     <dependency>
       <groupId>com.itextpdf</groupId>
@@ -120,11 +108,6 @@
       <artifactId>xmlworker</artifactId>
       <version>5.5.13.7</version>
       <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.fasterxml.jackson.core</groupId>
-      <artifactId>jackson-core</artifactId>
-      <version>2.23.1</version>
     </dependency>
     <dependency>
       <groupId>com.google.zxing</groupId>
@@ -276,6 +259,12 @@
 
     <!-- Testbibliotheken fuer JVerein. -->
     <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcprov-jdk18on</artifactId>
+      <version>1.87</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <version>6.1.3</version>
@@ -328,6 +317,16 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>${dep.plugin.maven-compiler.version}</version>
       </plugin>
+      
+      <plugin>
+	    <groupId>net.revelc.code.formatter</groupId>
+	    <artifactId>formatter-maven-plugin</artifactId>
+	    <version>2.29.0</version>
+	    <configuration>
+	        <configFile>${project.basedir}/eclipse/jvereinformatter.xml</configFile>
+	        <encoding>${project.build.sourceEncoding}</encoding>
+	    </configuration>
+	  </plugin>
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -354,6 +353,33 @@
       </plugin>
 
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>${dep.plugin.maven-checkstyle.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>${checkstyle.version}</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+          <violationSeverity>error</violationSeverity>
+        </configuration>
+        <executions>
+          <execution>
+            <id>checkstyle</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>build-helper-maven-plugin</artifactId>
         <version>${dep.plugin.build-helper.version}</version>
@@ -373,7 +399,7 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <version>${dep.plugin.maven-surefire.version}</version>
         <configuration>
-          <argLine>-javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${bytebuddy.agent.version}/byte-buddy-agent-${bytebuddy.agent.version}.jar</argLine>
+          <argLine>-javaagent:"${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${bytebuddy.agent.version}/byte-buddy-agent-${bytebuddy.agent.version}.jar"</argLine>
           <useModulePath>false</useModulePath>
         </configuration>
       </plugin>
@@ -439,6 +465,27 @@
               <includeScope>runtime</includeScope>
               <outputDirectory>${project.build.directory}/assembly-lib</outputDirectory>
               <stripVersion>true</stripVersion>
+            </configuration>
+          </execution>
+          <execution>
+            <!-- Code darf nur gegen direkt deklarierte Abhängigkeiten programmieren, nicht gegen transitive -->
+            <id>analyze-used-undeclared-dependencies</id>
+            <phase>process-test-classes</phase>
+            <goals>
+              <goal>analyze-only</goal>
+            </goals>
+            <configuration>
+              <failOnWarning>true</failOnWarning>
+              <!-- Ungenutzte Abhängigkeiten sind erlaubt, viele werden nur zur Laufzeit gebraucht -->
+              <ignoredUnusedDeclaredDependencies>
+                <ignoredUnusedDeclaredDependency>*</ignoredUnusedDeclaredDependency>
+              </ignoredUnusedDeclaredDependencies>
+              <!-- Bestandteile des Aggregators junit-jupiter -->
+              <ignoredUsedUndeclaredDependencies>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-api</ignoredUsedUndeclaredDependency>
+                <ignoredUsedUndeclaredDependency>org.junit.jupiter:junit-jupiter-params</ignoredUsedUndeclaredDependency>
+                <ignoredUsedUndeclaredDependency>org.opentest4j:opentest4j</ignoredUsedUndeclaredDependency>
+              </ignoredUsedUndeclaredDependencies>
             </configuration>
           </execution>
         </executions>
