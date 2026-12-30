@@ -18,6 +18,8 @@ package de.jost_net.JVerein.util;
 
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 
 /**
  * Decimal Format, bei dem auch ein String übergeben werden kann. Dieser wird
@@ -30,7 +32,7 @@ public class JVBigDecimalFormat extends DecimalFormat
 
   public JVBigDecimalFormat(String pattern)
   {
-    super(pattern);
+    super(pattern, DecimalFormatSymbols.getInstance(Locale.GERMANY));
     setParseBigDecimal(true);
     setRoundingMode(RoundingMode.HALF_UP);
   }
