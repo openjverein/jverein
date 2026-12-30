@@ -58,16 +58,17 @@ import de.willuhn.util.ProgressMonitor;
 
 public class MitgliederImport implements Importer
 {
-  /** Feste Spalten, die der Import auswertet */
-  private static final Set<String> SPALTEN = Set.of(
+  /**
+   * Feste Spalten, die der Import neben den Spalten aus {@link Pflichtfeld}
+   * auswertet. Fehlt eine Spalte hier, wird sie als unbekannt gemeldet.
+   */
+  private static final Set<String> WEITERE_SPALTEN = Set.of(
       "abweichende_zahlerid", "adressierungszusatz", "adresstyp", "anrede",
-      "austritt", "beitragsgruppe", "bic", "eintritt", "email",
-      "externemitgliedsnummer", "geburtsdatum", "geschlecht", "handy", "iban",
-      "id", "individuellerbeitrag", "kontoinhaber", "kuendigung",
-      "mandatdatum", "mandatid", "mandatversion", "name", "ort", "personenart",
-      "plz", "staat", "sterbetag", "strasse", "telefondienstlich",
-      "telefonprivat", "titel", "vermerk1", "vermerk2", "voll_zahlerid",
-      "vorname", "zahlungsrhythmus", "zahlungstermin", "zahlungsweg");
+      "austritt", "bic", "email", "geschlecht", "handy", "id",
+      "individuellerbeitrag", "kontoinhaber", "kuendigung", "mandatversion",
+      "ort", "personenart", "plz", "staat", "sterbetag", "strasse",
+      "telefondienstlich", "telefonprivat", "titel", "vermerk1", "vermerk2",
+      "voll_zahlerid", "zahlungsrhythmus", "zahlungstermin", "zahlungsweg");
 
   @Override
   public void doImport(Object context, IOFormat format, File file,
@@ -1466,7 +1467,11 @@ public class MitgliederImport implements Importer
       List<Beitragsgruppe> sekundaere, ProgressMonitor monitor)
       throws SQLException, RemoteException
   {
-    Set<String> bekannt = new HashSet<>(SPALTEN);
+    Set<String> bekannt = new HashSet<>(WEITERE_SPALTEN);
+    for (Pflichtfeld feld : Pflichtfeld.values())
+    {
+      bekannt.add(feld.getSpalte());
+    }
     for (Felddefinition f : zusatzfelder)
     {
       bekannt.add(("zusatzfeld_" + f.getName()).toLowerCase(Locale.ROOT));
