@@ -189,6 +189,17 @@ Anschließend können Java-Dateien mit `Shift + Alt + F` formatiert werden.
 Die Einstellungen können lokal in `.vscode/settings.json` gespeichert werden
 und müssen nicht committet werden.
 
+### Checkstyle
+
+Die Regeln des Formatters werden beim Build mit Checkstyle geprüft
+(`checkstyle.xml`, läuft in der `validate`-Phase). Ein Verstoß bricht den
+Build ab, die Meldung nennt Datei und Zeile. Einzeln prüfen lässt es sich
+mit `mvn checkstyle:check`.
+
+Zu lange Zeilen (mehr als 80 Zeichen) sind vorerst nur Warnungen, weil der
+Bestandscode noch viele davon enthält. Sie stehen in
+`target/checkstyle-result.xml`.
+
 ### Tests
 
 Tests über die Testing-Ansicht von VS Code oder mit `mvn clean test` ausführen.
