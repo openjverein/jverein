@@ -33,6 +33,7 @@ import de.jost_net.JVerein.keys.ArtBeitragsart;
 import de.jost_net.JVerein.keys.Beitragsmodel;
 import de.jost_net.JVerein.keys.Datentyp;
 import de.jost_net.JVerein.keys.SepaMandatIdSource;
+import de.jost_net.JVerein.keys.Zahlungsrhythmus;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
 import de.jost_net.JVerein.rmi.Mitglied;
@@ -829,6 +830,37 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     assertNotNull(max);
     assertNotNull(anna);
     assertEquals(Long.valueOf(max.getID()), anna.getVollZahlerID());
+    verify(monitor, never()).log(anyString());
+  }
+
+  @Test
+  void leererIndividuellerBeitragWirdImportiert() throws Exception
+  {
+    Einstellungen.setEinstellung(Property.INDIVIDUELLEBEITRAEGE, true);
+
+    importieren(csv("""
+        name;vorname;beitragsgruppe;individuellerbeitrag
+        Mustermann;Anna;Vollzahler;
+        Mustermann;Max;Vollzahler;12,50"""));
+
+    assertNull(getMitgliedMitVorname("Anna").getIndividuellerBeitrag());
+    assertEquals(0, new BigDecimal("12.50")
+        .compareTo(getMitgliedMitVorname("Max").getIndividuellerBeitrag()));
+    verify(monitor, never()).log(anyString());
+  }
+
+  @Test
+  void zahlungsrhythmusKannTextSein() throws Exception
+  {
+    Einstellungen.setEinstellung(Property.BEITRAGSMODEL,
+        Beitragsmodel.MONATLICH12631.getKey());
+
+    importieren(csv("""
+        name;vorname;beitragsgruppe;zahlungsrhythmus
+        Mustermann;Anna;Vollzahler;Monatlich"""));
+
+    assertEquals(Zahlungsrhythmus.MONATLICH,
+        getMitgliedMitVorname("Anna").getZahlungsrhythmus().getKey());
     verify(monitor, never()).log(anyString());
   }
 

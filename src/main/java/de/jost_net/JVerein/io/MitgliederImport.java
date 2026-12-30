@@ -454,7 +454,8 @@ public class MitgliederImport implements Importer
           {
             String individuellerBeitrag = results
                 .getString("individuellerbeitrag");
-            if (individuellerBeitrag != null)
+            if (individuellerBeitrag != null
+                && !individuellerBeitrag.isBlank())
             {
               individuellerBeitrag = individuellerBeitrag.replace(",", ".");
               m.setIndividuellerBeitrag(new BigDecimal(individuellerBeitrag)
@@ -528,10 +529,10 @@ public class MitgliederImport implements Importer
                     m.setZahlungsrhythmus(z.getKey());
                     found = true;
                   }
-                  if (!found)
-                    throw new ApplicationException("Zeile " + anz
-                        + ": Ungültiger Zahlungsrythmus: " + zahlungsrhythmus);
                 }
+                if (!found)
+                  throw new ApplicationException("Zeile " + anz
+                      + ": Ungültiger Zahlungsrythmus: " + zahlungsrhythmus);
               }
             }
             else
