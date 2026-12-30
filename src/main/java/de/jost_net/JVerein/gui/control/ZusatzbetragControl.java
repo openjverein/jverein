@@ -121,7 +121,6 @@ public class ZusatzbetragControl extends FilterControl
     return zusatzbetraegeList;
   }
 
-
   @Override
   protected String getTableTitle() throws RemoteException
   {

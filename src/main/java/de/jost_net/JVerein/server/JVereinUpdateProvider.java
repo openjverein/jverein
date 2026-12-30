@@ -4482,7 +4482,7 @@ public class JVereinUpdateProvider
       Map<String, String[]> statements = new HashMap<String, String[]>();
       statements.put(DBSupportH2Impl.class.getName(),
           new String[] { "ALTER TABLE " + b.getTabelle() + " ALTER COLUMN "
-              + b.getSpalte() + " BOOLEAN;\n" });
+                  + b.getSpalte() + " BOOLEAN;\n" });
       execute(conn, statements, 203, true);
       // MySQL
       statements = new HashMap<String, String[]>();
@@ -6730,17 +6730,17 @@ public class JVereinUpdateProvider
             + " startsalto DOUBLE, " + " startdate DATE, " + " konto INTEGER, "
             + " importdatum DATE NOT NULL, " + " importfile VARCHAR(256), "
             + " processdate DATE, " + " UNIQUE(id), " + " PRIMARY KEY(id) "
-            + ");\n " +
+            + ");\n "
 
-            " CREATE TABLE qifimportpos( " + "   posid IDENTITY(1), "
+            + " CREATE TABLE qifimportpos( " + "   posid IDENTITY(1), "
             + "   headid INTEGER NOT NULL, " + "   datum DATE NOT NULL, "
             + "   betrag DOUBLE NOT NULL, " + "   beleg VARCHAR(30), "
             + "   name VARCHAR(100), " + "   zweck VARCHAR(100), "
             + "   buchartex VARCHAR(50), " + "   buchart INTEGER, "
             + "   mitgliedbar VARCHAR(1), " + "   mitglied INTEGER, "
-            + "   sperre VARCHAR(1), " + "   UNIQUE(posid) " + " );\n " +
+            + "   sperre VARCHAR(1), " + "   UNIQUE(posid) " + " );\n "
 
-            " ALTER TABLE qifimportpos ADD CONSTRAINT fkImpKntPos1 FOREIGN KEY (headid) REFERENCES qifimporthead(id)  DEFERRABLE;\n");
+            + " ALTER TABLE qifimportpos ADD CONSTRAINT fkImpKntPos1 FOREIGN KEY (headid) REFERENCES qifimporthead(id)  DEFERRABLE;\n");
 
     // Update fuer MySQL
     statements.put(DBSupportMySqlImpl.class.getName(),
@@ -6749,17 +6749,17 @@ public class JVereinUpdateProvider
             + " startdate DATE, " + " startsalto DOUBLE, " + " konto int(10), "
             + " importdatum DATE NOT NULL, " + " importfile VARCHAR(256), "
             + " processdate DATE, " + " UNIQUE(id), " + " PRIMARY KEY(id) "
-            + " );\n " +
+            + " );\n "
 
-            "CREATE TABLE qifimportpos( " + "  posid int(10) AUTO_INCREMENT, "
+            + "CREATE TABLE qifimportpos( " + "  posid int(10) AUTO_INCREMENT, "
             + "  headid int(10) NOT NULL, " + "  datum DATE NOT NULL, "
             + "  betrag DOUBLE NOT NULL, " + "  beleg VARCHAR(30), "
             + "  name VARCHAR(100), " + "  zweck VARCHAR(100), "
             + "  buchartex VARCHAR(50), " + "  buchart int(10), "
             + "  mitgliedbar VARCHAR(1), " + "  mitglied int(10), "
-            + "  sperre VARCHAR(1), " + "  UNIQUE(posid) " + " );\n " +
+            + "  sperre VARCHAR(1), " + "  UNIQUE(posid) " + " );\n "
 
-            "ALTER TABLE qifimportpos ADD CONSTRAINT fkImpKntPos1 FOREIGN KEY (headid) REFERENCES qifimporthead(id);\n");
+            + "ALTER TABLE qifimportpos ADD CONSTRAINT fkImpKntPos1 FOREIGN KEY (headid) REFERENCES qifimporthead(id);\n");
 
     execute(conn, statements, 329);
   }
