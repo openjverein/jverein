@@ -31,9 +31,9 @@ public class EncodingErkennung
   {
     byte[] inhalt = Files.readAllBytes(file.toPath());
     // "Unicode Text" aus Excel, erkennbar an der Markierung am Anfang
-    if (inhalt.length >= 2 && (inhalt[0] == (byte) 0xFF
-        && inhalt[1] == (byte) 0xFE
-        || inhalt[0] == (byte) 0xFE && inhalt[1] == (byte) 0xFF))
+    if (inhalt.length >= 2
+        && (inhalt[0] == (byte) 0xFF && inhalt[1] == (byte) 0xFE
+            || inhalt[0] == (byte) 0xFE && inhalt[1] == (byte) 0xFF))
     {
       return StandardCharsets.UTF_16.name();
     }
