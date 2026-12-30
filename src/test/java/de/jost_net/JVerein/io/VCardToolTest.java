@@ -42,6 +42,7 @@ import ezvcard.parameter.TelephoneType;
 import ezvcard.property.Address;
 import ezvcard.property.Birthday;
 import ezvcard.property.Email;
+import ezvcard.property.Gender;
 import ezvcard.property.Telephone;
 
 class VCardToolTest
@@ -137,8 +138,7 @@ class VCardToolTest
 
     VCard vcard = VCardTool.getVCards(list(m))[0];
 
-    // getGender() liefert seit ez-vcard 0.12.3 ein LaciToken statt String
-    assertEquals(expected, vcard.getGender().getGender().toString());
+    assertEquals(new Gender(expected), vcard.getGender());
   }
 
   @Test

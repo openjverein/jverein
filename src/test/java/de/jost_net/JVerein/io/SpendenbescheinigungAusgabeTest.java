@@ -419,57 +419,57 @@ class SpendenbescheinigungAusgabeTest
       ArrayList<Spendenbescheinigung> liste = new ArrayList<>(List.of(individuell, standard));
 
       for (List<Spendenbescheinigung> auswahl : List.of(List.of(individuell), List.of(standard), liste))
-      for (Ausgabeart art : List.of(Ausgabeart.PDF_EINZELN, Ausgabeart.MAIL))
-      {
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.NAME)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.STRASSE)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.PLZ)).thenReturn(null);
-        einstellungen.when(() -> Einstellungen.getEinstellung(Property.ORT)).thenReturn(null);
-        for (Property property : List.of(Property.BESCHEIDDATUM, Property.VERANLAGUNGVON,
-            Property.VERANLAGUNGBIS, Property.FINANZAMT, Property.STEUERNUMMER, Property.BEGUENSTIGTERZWECK,
-            Property.NAME, Property.STRASSE, Property.PLZ, Property.ORT))
+        for (Ausgabeart art : List.of(Ausgabeart.PDF_EINZELN, Ausgabeart.MAIL))
         {
-          ApplicationException e = assertThrows(ApplicationException.class,
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.BESCHEIDDATUM)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGVON)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.VERANLAGUNGBIS)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.FINANZAMT)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.STEUERNUMMER)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.BEGUENSTIGTERZWECK)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.NAME)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.STRASSE)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.PLZ)).thenReturn(null);
+          einstellungen.when(() -> Einstellungen.getEinstellung(Property.ORT)).thenReturn(null);
+          for (Property property : List.of(Property.BESCHEIDDATUM, Property.VERANLAGUNGVON,
+              Property.VERANLAGUNGBIS, Property.FINANZAMT, Property.STEUERNUMMER, Property.BEGUENSTIGTERZWECK,
+              Property.NAME, Property.STRASSE, Property.PLZ, Property.ORT))
+          {
+            ApplicationException e = assertThrows(ApplicationException.class,
+                () -> ausgabe.aufbereiten(new ArrayList<>(auswahl), art, null, null, false, false, true));
+            String bezeichnung = switch (property)
+            {
+              case BESCHEIDDATUM -> "Bescheiddatum";
+              case VERANLAGUNGVON -> "Veranlagung von";
+              case VERANLAGUNGBIS -> "Veranlagung bis";
+              case FINANZAMT -> "Finanzamt";
+              case STEUERNUMMER -> "Steuernummer";
+              case BEGUENSTIGTERZWECK -> "Begünstigter Zweck";
+              case NAME -> "Name";
+              case STRASSE -> "Straße";
+              case PLZ -> "PLZ";
+              case ORT -> "Ort";
+              default -> throw new AssertionError(property);
+            };
+            String bereich = switch (property)
+            {
+              case NAME, STRASSE, PLZ, ORT -> "Allgemein";
+              default -> "Spendenbescheinigungen";
+            };
+            assertEquals("Einstellung \"" + bezeichnung
+                + "\" fehlt! Bitte unter Administration->Einstellungen->" + bereich + " eintragen.",
+                e.getMessage());
+            Object wert = switch (property)
+            {
+              case BESCHEIDDATUM, VERANLAGUNGVON, VERANLAGUNGBIS -> Date.valueOf("2024-01-01");
+              default -> "Wert";
+            };
+            einstellungen.when(() -> Einstellungen.getEinstellung(property)).thenReturn(wert);
+          }
+          RemoteException e = assertThrows(RemoteException.class,
               () -> ausgabe.aufbereiten(new ArrayList<>(auswahl), art, null, null, false, false, true));
-          String bezeichnung = switch (property)
-          {
-            case BESCHEIDDATUM -> "Bescheiddatum";
-            case VERANLAGUNGVON -> "Veranlagung von";
-            case VERANLAGUNGBIS -> "Veranlagung bis";
-            case FINANZAMT -> "Finanzamt";
-            case STEUERNUMMER -> "Steuernummer";
-            case BEGUENSTIGTERZWECK -> "Begünstigter Zweck";
-            case NAME -> "Name";
-            case STRASSE -> "Straße";
-            case PLZ -> "PLZ";
-            case ORT -> "Ort";
-            default -> throw new AssertionError(property);
-          };
-          String bereich = switch (property)
-          {
-            case NAME, STRASSE, PLZ, ORT -> "Allgemein";
-            default -> "Spendenbescheinigungen";
-          };
-          assertEquals("Einstellung \"" + bezeichnung
-              + "\" fehlt! Bitte unter Administration->Einstellungen->" + bereich + " eintragen.",
-              e.getMessage());
-          Object wert = switch (property)
-          {
-            case BESCHEIDDATUM, VERANLAGUNGVON, VERANLAGUNGBIS -> Date.valueOf("2024-01-01");
-            default -> "Wert";
-          };
-          einstellungen.when(() -> Einstellungen.getEinstellung(property)).thenReturn(wert);
+          assertEquals("Dateiauswahl erreicht", e.getMessage());
         }
-        RemoteException e = assertThrows(RemoteException.class,
-            () -> ausgabe.aufbereiten(new ArrayList<>(auswahl), art, null, null, false, false, true));
-        assertEquals("Dateiauswahl erreicht", e.getMessage());
-      }
     }
   }
 
