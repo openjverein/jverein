@@ -34,7 +34,7 @@ import org.eclipse.swt.widgets.TabFolder;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.PreNotificationAusgabe;
-import de.jost_net.JVerein.io.Ueberweisung;
+import de.jost_net.JVerein.io.Ueberweisungsausgabe;
 import de.jost_net.JVerein.keys.Ausgabeart;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.MailAuswahl;
@@ -45,6 +45,7 @@ import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.server.AbrechnungslaufImpl;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
@@ -262,8 +263,22 @@ public class PreNotificationControl extends DruckMailControl
             UeberweisungAusgabe.SEPA_DATEI.getKey()));
     String verwendungszweck = settings
         .getString(settingsprefix + "verwendungszweck", "");
-    Ueberweisung ct1ueberweisung = new Ueberweisung(new BigDecimal("0.01"));
-    int anzahl = ct1ueberweisung.write(lastschriften, file, faell, ct1ausgabe,
+    Ueberweisungsausgabe ct1ueberweisung = new Ueberweisungsausgabe(
+        new BigDecimal("0.01"));
+    ArrayList<Ueberweisung> ueberweisungen = new ArrayList<>();
+    for (Lastschrift la : lastschriften)
+    {
+      Ueberweisung ueberweisung = (Ueberweisung) Einstellungen.getDBService()
+          .createObject(Ueberweisung.class, null);
+      ueberweisung
+          .setAbrechnungslauf(Integer.valueOf(la.getAbrechnungslauf().getID()));
+      ueberweisung.setMitglied(Integer.valueOf(la.getMitglied().getID()));
+      ueberweisung.setIban(la.getIban());
+      ueberweisung.setBic(la.getBic());
+      ueberweisung.setVerwendungszweck(la.getVerwendungszweck());
+      ueberweisungen.add(ueberweisung);
+    }
+    int anzahl = ct1ueberweisung.write(ueberweisungen, file, faell, ct1ausgabe,
         verwendungszweck);
     GUI.getStatusBar().setSuccessText("Anzahl Überweisungen: " + anzahl);
     if ((Boolean) ct1versand.getValue())

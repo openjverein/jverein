@@ -17,7 +17,6 @@
 package de.jost_net.JVerein.Variable;
 
 import java.rmi.RemoteException;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -26,7 +25,7 @@ import de.jost_net.JVerein.gui.formatter.IBANFormatter;
 import de.jost_net.JVerein.gui.input.GeschlechtInput;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
-import de.jost_net.JVerein.rmi.Lastschrift;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.OBanToo.SEPA.BankenDaten.Bank;
 import de.jost_net.OBanToo.SEPA.BankenDaten.Banken;
@@ -39,8 +38,8 @@ public class GutschriftMap extends AbstractMap
     super();
   }
 
-  public Map<String, Object> getMap(Lastschrift ls, Map<String, Object> inma)
-      throws RemoteException
+  public Map<String, Object> getMap(Ueberweisung ueberweisung,
+      Map<String, Object> inma) throws RemoteException
   {
     Map<String, Object> map = null;
     if (inma == null)
@@ -52,12 +51,12 @@ public class GutschriftMap extends AbstractMap
       map = inma;
     }
 
-    if (ls == null)
+    if (ueberweisung == null)
     {
       return getDummyMap(map);
     }
 
-    Abrechnungslauf abrl = ls.getAbrechnungslauf();
+    Abrechnungslauf abrl = ueberweisung.getAbrechnungslauf();
 
     for (GutschriftVar var : GutschriftVar.values())
     {
@@ -71,77 +70,61 @@ public class GutschriftMap extends AbstractMap
           value = Datum.formatDate(abrl.getDatum());
           break;
         case ABRECHNUNGSLAUF_FAELLIGKEIT:
-          // Damit Pre-Notifications für mit Versionen bis 2.8.18 erstellte
-          // Abrechnungsläufe korrekt erstellt werden, werden beide Felder
-          // verwendet.
-          if (ls.getMandatSequence().equals("FRST"))
-          {
-            value = Datum.formatDate(abrl.getFaelligkeit());
-          }
-          else
-          {
-            value = Datum
-                .formatDate((Date) abrl.getAttribute("faelligkeit2"));
-          }
+          value = Datum.formatDate(abrl.getFaelligkeit());
           break;
         case PERSONENART:
-          value = ls.getPersonenart();
+          value = ueberweisung.getMitglied().getPersonenart();
           break;
         case GESCHLECHT:
-          value = ls.getGeschlecht();
+          value = ueberweisung.getMitglied().getGeschlecht();
           break;
         case ANREDE:
-          value = ls.getAnrede();
+          value = ueberweisung.getMitglied().getAnrede();
           break;
         case ANREDE_DU:
-          value = Adressaufbereitung.getAnredeDu(ls);
+          value = Adressaufbereitung.getAnredeDu(ueberweisung.getMitglied());
           break;
         case ANREDE_FOERMLICH:
-          value = Adressaufbereitung.getAnredeFoermlich(ls);
+          value = Adressaufbereitung
+              .getAnredeFoermlich(ueberweisung.getMitglied());
           break;
         case TITEL:
-          value = ls.getTitel();
+          value = ueberweisung.getMitglied().getTitel();
           break;
         case NAME:
-          value = ls.getName();
+          value = ueberweisung.getMitglied().getName();
           break;
         case VORNAME:
-          value = ls.getVorname();
+          value = ueberweisung.getMitglied().getVorname();
           break;
         case STRASSE:
-          value = ls.getStrasse();
+          value = ueberweisung.getMitglied().getStrasse();
           break;
         case ADRESSSIERUNGSZUSATZ:
-          value = ls.getAdressierungszusatz();
+          value = ueberweisung.getMitglied().getAdressierungszusatz();
           break;
         case PLZ:
-          value = ls.getPlz();
+          value = ueberweisung.getMitglied().getPlz();
           break;
         case ORT:
-          value = ls.getOrt();
+          value = ueberweisung.getMitglied().getOrt();
           break;
         case STAAT:
-          value = ls.getStaat();
+          value = ueberweisung.getMitglied().getStaat();
           break;
         case EMAIL:
-          value = ls.getEmail();
-          break;
-        case MANDATID:
-          value = ls.getMandatID();
-          break;
-        case MANDATDATUM:
-          value = Datum.formatDate(ls.getMandatDatum());
+          value = ueberweisung.getMitglied().getEmail();
           break;
         case BIC:
-          value = ls.getBic();
+          value = ueberweisung.getBic();
           break;
         case IBAN:
-          value = new IBANFormatter().format(ls.getIban());
+          value = new IBANFormatter().format(ueberweisung.getIban());
           break;
         case BANKNAME:
-          if (ls.getBic() != null)
+          if (ueberweisung.getBic() != null)
           {
-            Bank bank = Banken.getBankByBIC(ls.getBic());
+            Bank bank = Banken.getBankByBIC(ueberweisung.getBic());
             if (bank != null)
             {
               String name = bank.getBezeichnung();
@@ -153,18 +136,18 @@ public class GutschriftMap extends AbstractMap
           }
           break;
         case IBANMASKIERT:
-          value = ibanMaskieren(ls.getIban());
+          value = ibanMaskieren(ueberweisung.getIban());
           break;
         case VERWENDUNGSZWECK:
-          value = ls.getVerwendungszweck();
+          value = ueberweisung.getVerwendungszweck();
           break;
         case BETRAG:
-          value = ls.getBetrag() != null
-              ? Einstellungen.BIGDECIMALFORMAT.format(ls.getBetrag())
+          value = ueberweisung.getBetrag() != null
+              ? Einstellungen.BIGDECIMALFORMAT.format(ueberweisung.getBetrag())
               : "";
           break;
         case EMPFAENGER:
-          value = Adressaufbereitung.getAdressfeld(ls);
+          value = Adressaufbereitung.getAdressfeld(ueberweisung.getMitglied());
           break;
       }
       map.put(var.getName(), value);
@@ -239,12 +222,6 @@ public class GutschriftMap extends AbstractMap
           break;
         case EMAIL:
           value = "willi.wichtig@email.de";
-          break;
-        case MANDATID:
-          value = "12345";
-          break;
-        case MANDATDATUM:
-          value = "01.01.2024";
           break;
         case BIC:
           value = "XXXXXXXXXXX";

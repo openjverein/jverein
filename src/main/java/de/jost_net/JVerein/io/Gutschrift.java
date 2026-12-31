@@ -49,9 +49,9 @@ import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.server.IGutschriftProvider;
 import de.jost_net.JVerein.server.SplitBuchung;
 import de.jost_net.JVerein.rmi.SollbuchungPosition;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.util.AbrechnungslaufUtil;
 import de.jost_net.JVerein.util.SplitbuchungUtil;
-import de.jost_net.OBanToo.SEPA.Basislastschrift.MandatSequence;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.willuhn.jameica.gui.GUI;
@@ -69,7 +69,7 @@ public class Gutschrift extends SEPASupport
 
   private static final String MARKER = "-> ";
 
-  private ArrayList<Lastschrift> ueberweisungen = new ArrayList<>();
+  private ArrayList<Ueberweisung> ueberweisungen = new ArrayList<>();
 
   private int erstellt = 0;
 
@@ -289,7 +289,7 @@ public class Gutschrift extends SEPASupport
         }
         // Überweisung erstellen
         // Wenn keine Datei ausgewählt wurde, dann wird keine generiert
-        Ueberweisung ueberweisung = new Ueberweisung(null);
+        Ueberweisungsausgabe ueberweisung = new Ueberweisungsausgabe(null);
         try
         {
           ueberweisung.write(ueberweisungen, params.sepafileRCUR,
@@ -387,7 +387,7 @@ public class Gutschrift extends SEPASupport
     String zweck = params.verwendungszweck;
     Rechnung rechnung = null;
     Sollbuchung sollbuchung = null;
-    Lastschrift ueberweisung = null;
+    Ueberweisung ueberweisung = null;
     Buchung buchung = null;
 
     // Überweisungen erzeugen
@@ -410,6 +410,10 @@ public class Gutschrift extends SEPASupport
 
     zweck = VelocityTool.eval(map, params.verwendungszweck, true);
     ueberweisung.setVerwendungszweck(zweck);
+    if (ueberweisungsbetrag.signum() > 0)
+    {
+      ueberweisung.store();
+    }
 
     BigDecimal betrag = BigDecimal.ZERO;
     if (params.fixerBetragAbrechnen)
@@ -476,9 +480,7 @@ public class Gutschrift extends SEPASupport
   }
 
   /**
-   * Die Methode generiert die Überweisung. Es wurde für eine Überweisung keine
-   * neu Klasse eingeführt sondern die Klasse für Lastschrift wieder verwendet.
-   * Lastschrift hält die Daten für die Überweisung.
+   * Die Methode generiert die Überweisung
    * 
    * @param prov
    *          Das selektierte Objekt (Provider) für das eine Gutschrift erzeugt
@@ -488,34 +490,25 @@ public class Gutschrift extends SEPASupport
    * @param betrag
    *          Der Betrag der überwiesen werden soll.
    */
-  private Lastschrift generiereUeberweisung(IGutschriftProvider prov,
+  private Ueberweisung generiereUeberweisung(IGutschriftProvider prov,
       String zweck, BigDecimal betrag)
       throws RemoteException, ApplicationException
   {
     ILastschrift ila;
     // Überweisungen erstellen
     // Lastschrift wird als Datenklasse für die Überweisung benutzt
-    Lastschrift ls = (Lastschrift) service.createObject(Lastschrift.class,
+    Ueberweisung ueberweisung = (Ueberweisung) service.createObject(Ueberweisung.class,
         null);
 
     Mitglied m = prov.getGutschriftZahler();
-    ls.setMitglied(Integer.parseInt(m.getID()));
+    ueberweisung.setMitglied(Integer.parseInt(m.getID()));
     ila = m;
-    ls.setEmail(ila.getEmail());
-    ls.setBic(ila.getBic());
-    ls.setIban(ila.getIban());
-    ls.setMandatDatum(ila.getMandatDatum());
-    ls.setMandatID(ila.getMandatID());
-    ls.setVerwendungszweck(zweck);
-    ls.setBetrag(betrag);
-    ls.setAbrechnungslauf(Integer.valueOf(abrl.getID()));
-    // Wird bei Überweisung nicht gebraucht aber wegen der Map implementierung
-    // gesetzt
-    ls.setMandatSequence(MandatSequence.RCUR.getTxt());
-    ls.set(ila);
-    ls.store();
-
-    return ls;
+    ueberweisung.setBic(ila.getBic());
+    ueberweisung.setIban(ila.getIban());
+    ueberweisung.setVerwendungszweck(zweck);
+    ueberweisung.setBetrag(betrag);
+    ueberweisung.setAbrechnungslauf(Integer.valueOf(abrl.getID()));
+    return ueberweisung;
   }
 
   /**

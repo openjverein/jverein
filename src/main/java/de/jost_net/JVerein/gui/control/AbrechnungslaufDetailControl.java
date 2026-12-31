@@ -48,6 +48,7 @@ import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Steuer;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -100,6 +101,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
 
   private BetragSummaryTablePart lastschriftList;
 
+  private BetragSummaryTablePart ueberweisungList;
+
   private BetragSummaryTablePart zusatzbetraegeList;
 
   private JVereinTablePart allebuchungList;
@@ -110,9 +113,11 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
 
   public final static int TAB_LASTSCHRIFTEN = 2;
 
-  public final static int TAB_ZUSATZBETRAEGE = 3;
+  public final static int TAB_UEBERWEISUNGEN = 3;
 
-  public final static int TAB_ALLEBUCHUNGEN = 4;
+  public final static int TAB_ZUSATZBETRAEGE = 4;
+
+  public final static int TAB_ALLEBUCHUNGEN = 5;
 
   private int selectedTab = TAB_BUCHUNGEN;
 
@@ -311,6 +316,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         return getBuchungList();
       case TAB_LASTSCHRIFTEN:
         return getLastschriftList();
+      case TAB_UEBERWEISUNGEN:
+        return getUeberweisungList();
       case TAB_SOLLBUCHUNGEN:
         return getSollbuchungList();
       case TAB_ZUSATZBETRAEGE:
@@ -513,6 +520,40 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     }
     lastschriftList.setMulti(true);
     return lastschriftList;
+  }
+
+  public JVereinTablePart getUeberweisungList() throws RemoteException
+  {
+    if (ueberweisungList != null)
+    {
+      return ueberweisungList;
+    }
+    DBIterator<Ueberweisung> it = Einstellungen.getDBService()
+        .createList(Ueberweisung.class);
+    it.addFilter("abrechnungslauf = ?", getAbrechnungslauf().getID());
+
+    ueberweisungList = new BetragSummaryTablePart(it,
+        new EditAction(LastschriftDetailView.class));
+    ueberweisungList.setTableName("Überweisungen");
+
+    ueberweisungList.addColumn("Nr", "id-int");
+    ueberweisungList.addColumn(getAbgeschlossenColumn(), false);
+    ueberweisungList.addColumn("Abrechnungslauf", "abrechnungslauf");
+    ueberweisungList.addColumn("Name", "mitglied.name");
+    ueberweisungList.addColumn("Vorname", "mitglied.vorname");
+    ueberweisungList.addColumn("Email", "mitglied.email");
+    ueberweisungList.addColumn("Zweck", "verwendungszweck");
+    ueberweisungList.addColumn("Betrag", "betrag",
+        new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT));
+    ueberweisungList.addColumn("Fälligkeit", "faelligkeit",
+        new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    ueberweisungList.addColumn("IBAN", "iban", new IBANFormatter());
+    if (showMenue)
+    {
+      ueberweisungList.setContextMenu(new LastschriftMenu(lastschriftList));
+    }
+    ueberweisungList.setMulti(true);
+    return ueberweisungList;
   }
 
   public JVereinTablePart getZusatzbetraegeList() throws RemoteException

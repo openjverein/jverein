@@ -35,8 +35,6 @@ public enum GutschriftVar
   ORT("gutschrift_ort"), //
   STAAT("gutschrift_staat"), //
   EMAIL("gutschrift_email"), //
-  MANDATID("gutschrift_mandatid"), //
-  MANDATDATUM("gutschrift_mandatdatum"), //
   BIC("gutschrift_bic"), //
   IBAN("gutschrift_iban"), //
   IBANMASKIERT("gutschrift_ibanmaskiert"), //
