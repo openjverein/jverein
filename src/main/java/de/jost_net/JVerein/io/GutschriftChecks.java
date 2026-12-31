@@ -202,7 +202,7 @@ public class GutschriftChecks
       }
     }
 
-    boolean fixbetragabrechnen = params.betrag != null;
+    boolean fixbetragabrechnen = params.fixerBetragAbrechnen;
     BigDecimal fixerbetrag = params.betrag;
     if (provider instanceof Rechnung && fixbetragabrechnen && sollbList != null
         && sollbList.size() > 1
