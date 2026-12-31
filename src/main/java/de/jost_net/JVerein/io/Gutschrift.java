@@ -33,7 +33,6 @@ import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.GutschriftMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
-import de.jost_net.JVerein.gui.control.GutschriftControl;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.keys.Abrechnungsausgabe;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
@@ -91,19 +90,13 @@ public class Gutschrift extends SEPASupport
 
   private BackgroundTask task;
 
-  GutschriftControl gcontrol;
-
   public interface GutschriftCallback
   {
     void confirm(Abrechnungslauf abrechnungslauf) throws Exception;
   }
 
-  public Gutschrift(GutschriftControl gcontrol)
-  {
-    this.gcontrol = gcontrol;
-  }
-
-  public void abrechnen(AbrechnungSEPAParam params, ProgressMonitor monitor,
+  public void abrechnen(AbrechnungSEPAParam params,
+      IGutschriftProvider[] providerArray, ProgressMonitor monitor,
       BackgroundTask task, GutschriftCallback callback)
       throws ApplicationException
   {
@@ -129,7 +122,7 @@ public class Gutschrift extends SEPASupport
 
       abrl = getAbrechnungslauf(params);
 
-      doAbrechnung(params, monitor);
+      doAbrechnung(params, providerArray, monitor);
 
       // Aufrufer zeigt die Vorschau und wirft bei Abbruch eine Exception
       if (callback != null)
@@ -191,12 +184,14 @@ public class Gutschrift extends SEPASupport
     return task != null && task.isInterrupted();
   }
 
-  private void doAbrechnung(AbrechnungSEPAParam params, ProgressMonitor monitor)
+  private void doAbrechnung(AbrechnungSEPAParam params,
+      IGutschriftProvider[] providerArray, ProgressMonitor monitor)
       throws Exception
   {
     konto = getKonto();
+    int size = providerArray.length;
 
-    for (IGutschriftProvider provider : gcontrol.getProviderArray())
+    for (IGutschriftProvider provider : providerArray)
     {
       if (isInterrupted())
       {
@@ -206,15 +201,14 @@ public class Gutschrift extends SEPASupport
         throw new OperationCanceledException();
       }
 
-      monitor.setPercentComplete(
-          100 * (erstellt + skip) / gcontrol.getProviderArray().length);
+      monitor.setPercentComplete(100 * (erstellt + skip) / size);
 
       String statustext = "";
       String name = "";
 
       statustext = provider.getObjektName() + " mit Nr. " + provider.getID();
 
-      String bug = gcontrol.doChecks(provider, null);
+      String bug = GutschriftChecks.doChecks(params, provider, null);
       if (bug != null)
       {
         skip++;
