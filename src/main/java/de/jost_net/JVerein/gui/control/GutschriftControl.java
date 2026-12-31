@@ -61,7 +61,6 @@ import de.willuhn.jameica.gui.util.Color;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.jameica.system.BackgroundTask;
 import de.willuhn.jameica.system.OperationCanceledException;
-import de.willuhn.jameica.system.Settings;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import de.willuhn.util.ProgressMonitor;
@@ -429,18 +428,13 @@ public class GutschriftControl extends AbstractAbrechnungControl
             }
 
             GUI.getDisplay().syncExec(() -> {
-              // Die Verzeichnisse sind unter der Klasse AbrechnungSEPA
-              // gespeichert
-              Settings dateiSettings = new Settings(Gutschrift.class);
-              dateiSettings.setStoreWhenRead(true);
-
               if (param.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
               {
                 Shell shell = GUI.getDisplay().getActiveShell();
                 FileDialog fd = new FileDialog(
                     shell == null ? GUI.getShell() : shell, SWT.SAVE);
                 fd.setText("SEPA-Ausgabedatei wählen.");
-                String path = dateiSettings.getString("lastdir.sepa",
+                String path = settings.getString("lastdir.sepa",
                     System.getProperty("user.home"));
                 if (path != null && path.length() > 0)
                 {
@@ -463,7 +457,7 @@ public class GutschriftControl extends AbstractAbrechnungControl
                 }
                 param.sepafileRCUR = new File(file);
                 // Wir merken uns noch das Verzeichnis fürs nächste mal
-                dateiSettings.setAttribute("lastdir.sepa",
+                settings.setAttribute("lastdir.sepa",
                     param.sepafileRCUR.getParent());
               }
             });
