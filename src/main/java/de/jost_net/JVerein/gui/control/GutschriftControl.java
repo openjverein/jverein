@@ -653,10 +653,10 @@ public class GutschriftControl extends AbstractAbrechnungControl
     {
       checkVerrechnungskonto(bugs);
       checkGlobal(bugs);
+      AbrechnungSEPAParam params = new AbrechnungSEPAParam(this, null);
       for (IGutschriftProvider provider : getProviderArray())
       {
-        GutschriftChecks.doChecks(new AbrechnungSEPAParam(this, null), provider,
-            bugs);
+        GutschriftChecks.doChecks(params, provider, bugs);
       }
 
       if (bugs.isEmpty())
