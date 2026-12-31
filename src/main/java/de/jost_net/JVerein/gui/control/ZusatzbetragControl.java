@@ -17,6 +17,7 @@
 package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
+import java.util.Date;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -38,6 +39,7 @@ import de.willuhn.jameica.gui.formatter.CurrencyFormatter;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Column;
+import de.willuhn.jameica.gui.util.Font;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
@@ -62,6 +64,18 @@ public class ZusatzbetragControl extends FilterControl
 
     zusatzbetraegeList = new BetragSummaryTablePart(
         Einstellungen.getList(Zusatzbetrag.class, getFilter()), null);
+    zusatzbetraegeList.setFormatter(item -> {
+      try
+      {
+        Zusatzbetrag zusatzbetrag = (Zusatzbetrag) item.getData();
+        item.setFont(zusatzbetrag.isAktiv(new Date()) ? Font.BOLD.getSWTFont() : null);
+      }
+      catch (RemoteException e)
+      {
+        item.setFont(null);
+        Logger.error("Fehler beim Markieren des fälligen Zusatzbetrags", e);
+      }
+    });
     zusatzbetraegeList.addColumn("Nr", "id-int");
     zusatzbetraegeList.addColumn("Mitglied", "mitglied");
     zusatzbetraegeList.addColumn("Erste Fälligkeit", "startdatum",
