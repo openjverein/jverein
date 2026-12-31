@@ -18,6 +18,7 @@ package de.jost_net.JVerein.gui.menu;
 
 import java.rmi.RemoteException;
 
+import de.jost_net.JVerein.gui.action.AbrechnungslaufDetailAction;
 import de.jost_net.JVerein.gui.action.EditAction;
 import de.jost_net.JVerein.gui.action.GutschriftAction;
 import de.jost_net.JVerein.gui.action.MitgliedDetailAction;
@@ -51,6 +52,11 @@ public class LastschriftMenu extends ContextMenu
     addItem(ContextMenuItem.SEPARATOR);
     addItem(new MitgliedAnzeigenMenuItem("Mitglied anzeigen",
         new MitgliedDetailAction(), "user-friends.png"));
+    if (part != null)
+    {
+      addItem(new CheckedSingleContextMenuItem("Abrechnungslauf anzeigen",
+          new AbrechnungslaufDetailAction(), "calculator.png"));
+    }
     addItem(new CheckedContextMenuItem("Gutschrift erstellen",
         new GutschriftAction(), "ueberweisung.png"));
     addItem(new CheckedContextMenuItem("Pre-Notification",

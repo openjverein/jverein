@@ -31,12 +31,14 @@ import de.jost_net.JVerein.gui.formatter.SollbuchungFormatter;
 import de.jost_net.JVerein.gui.menu.BuchungAbrechnugslaufMenu;
 import de.jost_net.JVerein.gui.menu.LastschriftMenu;
 import de.jost_net.JVerein.gui.menu.SollbuchungMenu;
+import de.jost_net.JVerein.gui.menu.UeberweisungMenu;
 import de.jost_net.JVerein.gui.menu.ZusatzbetraegeMenu;
 import de.jost_net.JVerein.gui.parts.BetragSummaryTablePart;
 import de.jost_net.JVerein.gui.parts.BuchungListTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.LastschriftDetailView;
 import de.jost_net.JVerein.gui.view.SollbuchungDetailView;
+import de.jost_net.JVerein.gui.view.UeberweisungDetailView;
 import de.jost_net.JVerein.gui.view.ZusatzbetragDetailView;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
@@ -516,7 +518,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     if (showMenue)
     {
-      lastschriftList.setContextMenu(new LastschriftMenu(lastschriftList));
+      lastschriftList.setContextMenu(new LastschriftMenu(null));
     }
     lastschriftList.setMulti(true);
     return lastschriftList;
@@ -533,7 +535,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     it.addFilter("abrechnungslauf = ?", getAbrechnungslauf().getID());
 
     ueberweisungList = new BetragSummaryTablePart(it,
-        new EditAction(LastschriftDetailView.class));
+        new EditAction(UeberweisungDetailView.class));
     ueberweisungList.setTableName("Überweisungen");
 
     ueberweisungList.addColumn("Nr", "id-int");
@@ -550,7 +552,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     ueberweisungList.addColumn("IBAN", "iban", new IBANFormatter());
     if (showMenue)
     {
-      ueberweisungList.setContextMenu(new LastschriftMenu(lastschriftList));
+      ueberweisungList.setContextMenu(new UeberweisungMenu(null));
     }
     ueberweisungList.setMulti(true);
     return ueberweisungList;
@@ -625,8 +627,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         new JaNeinFormatter(), false, Column.ALIGN_LEFT);
     if (showMenue)
     {
-      zusatzbetraegeList
-          .setContextMenu(new ZusatzbetraegeMenu(zusatzbetraegeList));
+      zusatzbetraegeList.setContextMenu(new ZusatzbetraegeMenu(null));
     }
     zusatzbetraegeList.setMulti(true);
 

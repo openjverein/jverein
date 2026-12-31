@@ -30,6 +30,7 @@ import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.Lehrgang;
@@ -92,6 +93,11 @@ public class MitgliedDetailAction implements Action
       {
         Lastschrift l = (Lastschrift) context;
         mitglied = l.getMitglied();
+      }
+      else if (context instanceof Ueberweisung)
+      {
+        Ueberweisung u = (Ueberweisung) context;
+        mitglied = u.getMitglied();
       }
       else if (context instanceof Rechnung)
       {

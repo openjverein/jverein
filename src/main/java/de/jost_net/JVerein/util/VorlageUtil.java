@@ -58,6 +58,7 @@ import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.Vorlage;
@@ -109,6 +110,9 @@ public class VorlageUtil
         case LASTSCHRIFTEN_DATEINAME:
         case LASTSCHRIFTEN_SUBTITEL:
         case LASTSCHRIFTEN_TITEL:
+        case UEBERWEISUNGEN_DATEINAME:
+        case UEBERWEISUNGEN_SUBTITEL:
+        case UEBERWEISUNGEN_TITEL:
         case LEHRGAENGE_DATEINAME:
         case LEHRGAENGE_SUBTITEL:
         case LEHRGAENGE_TITEL:
@@ -459,6 +463,12 @@ public class VorlageUtil
         case LASTSCHRIFTEN_SUBTITEL:
         case LASTSCHRIFTEN_TITEL:
           set = Einstellungen.getSupportedFilters(Lastschrift.class);
+          map = new FilterMap().getDummyMap(set, map);
+          break;
+        case UEBERWEISUNGEN_DATEINAME:
+        case UEBERWEISUNGEN_SUBTITEL:
+        case UEBERWEISUNGEN_TITEL:
+          set = Einstellungen.getSupportedFilters(Ueberweisung.class);
           map = new FilterMap().getDummyMap(set, map);
           break;
         case LEHRGAENGE_DATEINAME:

@@ -25,7 +25,6 @@ import java.util.Set;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.MitgliedsArt;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
-import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.rmi.Ueberweisung;
@@ -234,14 +233,16 @@ public class UeberweisungImpl extends AbstractJVereinDBObject
   }
 
   @Override
-  public List<Lastschrift> getList(Map<Filter, Object> filter)
+  public List<Ueberweisung> getList(Map<Filter, Object> filter)
       throws RemoteException, ApplicationException
   {
     @SuppressWarnings("unchecked")
-    DBIterator<Lastschrift> lastschriften = getList();
-    lastschriften.join("abrechnungslauf");
-    lastschriften
+    DBIterator<Ueberweisung> ueberweiungen = getList();
+    ueberweiungen.join("abrechnungslauf");
+    ueberweiungen
         .addFilter("abrechnungslauf.id = ueberweisung.abrechnungslauf");
+    ueberweiungen.join("mitglied");
+    ueberweiungen.addFilter("mitglied.id = ueberweisung.mitglied");
 
     for (Entry<Filter, Object> entry : filter.entrySet())
     {
@@ -249,35 +250,33 @@ public class UeberweisungImpl extends AbstractJVereinDBObject
       switch (entry.getKey())
       {
         case MITGLIEDART:
-          lastschriften.join("mitglied");
-          lastschriften.addFilter("mitglied.id = ueberweisung.mitglied");
           if (((MitgliedsArt) value).equals(MitgliedsArt.MITGLIED))
           {
-            lastschriften.addFilter(
+            ueberweiungen.addFilter(
                 Mitglied.MITGLIEDSTYP + " = " + Mitgliedstyp.MITGLIED);
           }
           else if (((MitgliedsArt) value).equals(MitgliedsArt.NICHT_MITGLIED))
           {
-            lastschriften.addFilter(
+            ueberweiungen.addFilter(
                 Mitglied.MITGLIEDSTYP + " > " + Mitgliedstyp.MITGLIED);
           }
           break;
         case NAME:
-          lastschriften.addFilter("(lower(ueberweisung.name) like ?)",
+          ueberweiungen.addFilter("(lower(mitglied.name) like ?)",
               value.toString() + "%");
           break;
         case ZWECK:
-          lastschriften.addFilter("(lower(verwendungszweck) like ?)",
+          ueberweiungen.addFilter("(lower(verwendungszweck) like ?)",
               "%" + value.toString().toLowerCase() + "%");
           break;
         case DATUM_FAELLIGKEI_VON:
-          lastschriften.addFilter("faelligkeit >= ?", value);
+          ueberweiungen.addFilter("faelligkeit >= ?", value);
           break;
         case DATUM_FAELLIGKEI_BIS:
-          lastschriften.addFilter("faelligkeit <= ?", value);
+          ueberweiungen.addFilter("faelligkeit <= ?", value);
           break;
         case ABRECHNUNGSLAUF_AB:
-          lastschriften.addFilter("abrechnungslauf >= ?", value);
+          ueberweiungen.addFilter("abrechnungslauf >= ?", value);
           break;
         default:
           throw new ApplicationException(
@@ -285,8 +284,8 @@ public class UeberweisungImpl extends AbstractJVereinDBObject
       }
     }
 
-    lastschriften.setOrder("ORDER BY name");
-    return toList(lastschriften);
+    ueberweiungen.setOrder("ORDER BY mitglied.name");
+    return toList(ueberweiungen);
   }
 
 }
