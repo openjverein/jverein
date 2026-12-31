@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -986,6 +987,25 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
 
     assertEquals(0, anzahlEigenschaften(anna, eigenschaft));
     verify(monitor, never()).log(anyString());
+  }
+
+  // ---- Unbekannte Spalten ----
+
+  @Test
+  void unbekannteSpaltenWerdenGenannt() throws Exception
+  {
+    createFelddefinition("zusatz", Datentyp.ZEICHENFOLGE);
+
+    importieren(csv("""
+        Name;vorname;beitragsgruppe;e-mail;zusatzfeld_zusatz;zusatzfeld_fehlt
+        Mustermann;Anna;Vollzahler;anna@example.org;a;b"""));
+
+    assertEquals(1, anzahlMitglieder());
+    verify(monitor)
+        .log("Unbekannte Spalte, wird nicht importiert: e-mail");
+    verify(monitor)
+        .log("Unbekannte Spalte, wird nicht importiert: zusatzfeld_fehlt");
+    verify(monitor, times(2)).log(anyString());
   }
 
   // ---- Zusatzfelder ----
