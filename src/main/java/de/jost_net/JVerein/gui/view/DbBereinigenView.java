@@ -83,7 +83,7 @@ public class DbBereinigenView extends AbstractView
     belRight.addLabelPair("Datum älter als", control.getDatumAuswahlBelege());
 
     LabelGroup grouplastschriften = new LabelGroup(cl.getComposite(),
-        "Lastschriften");
+        "Lastschriften / Überweisungen");
     ColumnLayout lcl = new ColumnLayout(grouplastschriften.getComposite(), 2);
     SimpleContainer lleft = new SimpleContainer(lcl.getComposite());
     lleft.addLabelPair("Löschen", control.getLastschriftenLoeschen());
