@@ -59,6 +59,8 @@ public class UeberweisungControl extends FilterControl
     ueberweisungList.addColumn(getAbgeschlossenColumn(), false);
     ueberweisungList.addColumn("Abrechnungslauf", "abrechnungslauf");
     ueberweisungList.addColumn(new Column("mitglied", "Mitglied"), false);
+    ueberweisungList.addColumn(new Column("kontoinhaber", "Kontoinhaber"),
+        false);
     ueberweisungList.addColumn(new Column("mitglied.personenart", "Personenart",
         new PersonenartFormatter()), false);
     ueberweisungList.addColumn(new Column("mitglied.anrede", "Anrede"), false);

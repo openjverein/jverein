@@ -31,6 +31,8 @@ public class UeberweisungDetailControl extends VorZurueckControl
 
   private TextInput mitglied;
 
+  private TextInput kontoinhaber;
+
   private BigDecimalInput betrag;
 
   private TextInput vzweck;
@@ -73,6 +75,18 @@ public class UeberweisungDetailControl extends VorZurueckControl
     mitglied.setName("Empfänger");
     mitglied.setEnabled(false);
     return mitglied;
+  }
+
+  public TextInput getKontoinhaber() throws RemoteException
+  {
+    if (kontoinhaber != null)
+    {
+      return kontoinhaber;
+    }
+    kontoinhaber = new TextInput(getUeberweisung().getKontoinhaber());
+    kontoinhaber.setName("Kontoinhaber");
+    kontoinhaber.setEnabled(false);
+    return kontoinhaber;
   }
 
   public TextInput getVZweck() throws RemoteException

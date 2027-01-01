@@ -51,6 +51,8 @@ public class Update0526 extends AbstractDDLUpdate
     table.add(new Column("betrag", COLTYPE.DECIMAL, 15, null, true, false));
     table.add(new Column("verwendungszweck", COLTYPE.VARCHAR, 140, null, true,
         false));
+    table.add(
+        new Column("kontoinhaber", COLTYPE.VARCHAR, 255, null, true, false));
 
     execute(createTable(table));
 

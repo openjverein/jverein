@@ -39,6 +39,7 @@ public class UeberweisungDetailView extends AbstractView
 
     SimpleContainer left = new SimpleContainer(cl.getComposite());
     left.addInput(control.getMitglied());
+    left.addInput(control.getKontoinhaber());
     left.addInput(control.getVZweck());
     left.addInput(control.getIBAN());
     left.addInput(control.getBIC());

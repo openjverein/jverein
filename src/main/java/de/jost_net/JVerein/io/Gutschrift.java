@@ -508,6 +508,8 @@ public class Gutschrift extends SEPASupport
     ueberweisung.setVerwendungszweck(zweck);
     ueberweisung.setBetrag(betrag);
     ueberweisung.setAbrechnungslauf(Integer.valueOf(abrl.getID()));
+    ueberweisung
+        .setKontoinhaber(m.getKontoinhaber(Mitglied.namenformat.KONTOINHABER));
     return ueberweisung;
   }
 

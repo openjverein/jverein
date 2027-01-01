@@ -36,7 +36,6 @@ import org.kapott.hbci.sepa.SepaVersion;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.keys.SepaAusgabe;
-import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
 import de.jost_net.JVerein.util.StringTool;
@@ -118,9 +117,8 @@ public class UeberweisungAusgabe
       if (ueberweisung.getMitglied() != null)
       {
         properties.setProperty(SepaUtil.insertIndex("dst.name", counter),
-            StringTool.trimToEmpty(ueberweisung.getMitglied()
-                .getKontoinhaber(Mitglied.namenformat.KONTOINHABER)
-                .toUpperCase()));
+            StringTool
+                .trimToEmpty(ueberweisung.getKontoinhaber().toUpperCase()));
       }
       if (betrag != null)
       {
@@ -204,11 +202,8 @@ public class UeberweisungAusgabe
         if (ueberweisung.getMitglied() != null)
         {
           ue.setEndtoEndId(ueberweisung.getMitglied().getID());
-          ue.setGegenkontoName(
-              StringTool.getStringWithMaxLength(
-                  Zeichen.convert(ueberweisung.getMitglied()
-                      .getKontoinhaber(Mitglied.namenformat.KONTOINHABER)),
-                  255));
+          ue.setGegenkontoName(StringTool.getStringWithMaxLength(
+              Zeichen.convert(ueberweisung.getKontoinhaber()), 255));
         }
         ue.setZweck(StringTool.getStringWithMaxLength(
             Zeichen.convert(ueberweisung.getVerwendungszweck()), 140));

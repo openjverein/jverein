@@ -35,4 +35,7 @@ public interface Ueberweisung
 
   public void setBetrag(BigDecimal betrag) throws RemoteException;
 
+  public String getKontoinhaber() throws RemoteException;
+
+  public void setKontoinhaber(String kontoinhaber) throws RemoteException;
 }

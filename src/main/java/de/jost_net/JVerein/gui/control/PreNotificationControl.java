@@ -280,6 +280,8 @@ public class PreNotificationControl extends DruckMailControl
       ueberweisung.setIban(la.getIban());
       ueberweisung.setBic(la.getBic());
       ueberweisung.setVerwendungszweck(vzweck);
+      ueberweisung.setKontoinhaber(
+          la.getMitglied().getKontoinhaber(Mitglied.namenformat.KONTOINHABER));
       ueberweisungen.add(ueberweisung);
     }
     int anzahl = ct1ueberweisung.write(ueberweisungen, file, faell, ct1ausgabe);
