@@ -269,20 +269,23 @@ public class PreNotificationControl extends DruckMailControl
     String vzweck;
     for (Lastschrift la : lastschriften)
     {
-      Map<String, Object> map = new LastschriftMap().getMap(la, null);
-      map = new AllgemeineMap().getMap(map);
-      vzweck = VelocityTool.eval(map, verwendungszweck, true).toUpperCase();
-      Ueberweisung ueberweisung = (Ueberweisung) Einstellungen.getDBService()
-          .createObject(Ueberweisung.class, null);
-      ueberweisung
-          .setAbrechnungslauf(Integer.valueOf(la.getAbrechnungslauf().getID()));
-      ueberweisung.setMitglied(Integer.valueOf(la.getMitglied().getID()));
-      ueberweisung.setIban(la.getIban());
-      ueberweisung.setBic(la.getBic());
-      ueberweisung.setVerwendungszweck(vzweck);
-      ueberweisung.setKontoinhaber(
-          la.getMitglied().getKontoinhaber(Mitglied.namenformat.KONTOINHABER));
-      ueberweisungen.add(ueberweisung);
+      if (la.getMitglied() != null)
+      {
+        Map<String, Object> map = new LastschriftMap().getMap(la, null);
+        map = new AllgemeineMap().getMap(map);
+        vzweck = VelocityTool.eval(map, verwendungszweck, true).toUpperCase();
+        Ueberweisung ueberweisung = (Ueberweisung) Einstellungen.getDBService()
+            .createObject(Ueberweisung.class, null);
+        ueberweisung.setAbrechnungslauf(
+            Integer.valueOf(la.getAbrechnungslauf().getID()));
+        ueberweisung.setMitglied(Integer.valueOf(la.getMitglied().getID()));
+        ueberweisung.setIban(la.getIban());
+        ueberweisung.setBic(la.getBic());
+        ueberweisung.setVerwendungszweck(vzweck);
+        ueberweisung.setKontoinhaber(la.getMitglied()
+            .getKontoinhaber(Mitglied.namenformat.KONTOINHABER));
+        ueberweisungen.add(ueberweisung);
+      }
     }
     int anzahl = ct1ueberweisung.write(ueberweisungen, file, faell, ct1ausgabe);
     GUI.getStatusBar().setSuccessText("Anzahl Überweisungen: " + anzahl);

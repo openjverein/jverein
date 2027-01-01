@@ -114,12 +114,8 @@ public class UeberweisungAusgabe
           StringTool.trimToEmpty(ueberweisung.getBic()));
       properties.setProperty(SepaUtil.insertIndex("dst.iban", counter),
           StringTool.trimToEmpty(ueberweisung.getIban()));
-      if (ueberweisung.getMitglied() != null)
-      {
-        properties.setProperty(SepaUtil.insertIndex("dst.name", counter),
-            StringTool
-                .trimToEmpty(ueberweisung.getKontoinhaber().toUpperCase()));
-      }
+      properties.setProperty(SepaUtil.insertIndex("dst.name", counter),
+          StringTool.trimToEmpty(ueberweisung.getKontoinhaber().toUpperCase()));
       if (betrag != null)
       {
         properties.setProperty(SepaUtil.insertIndex("btg.value", counter),
@@ -199,12 +195,9 @@ public class UeberweisungAusgabe
         }
         ue.setGegenkontoBLZ(ueberweisung.getBic());
         ue.setGegenkontoNummer(ueberweisung.getIban());
-        if (ueberweisung.getMitglied() != null)
-        {
-          ue.setEndtoEndId(ueberweisung.getMitglied().getID());
-          ue.setGegenkontoName(StringTool.getStringWithMaxLength(
-              Zeichen.convert(ueberweisung.getKontoinhaber()), 255));
-        }
+        ue.setEndtoEndId(ueberweisung.getMitglied().getID());
+        ue.setGegenkontoName(StringTool.getStringWithMaxLength(
+            Zeichen.convert(ueberweisung.getKontoinhaber()), 255));
         ue.setZweck(StringTool.getStringWithMaxLength(
             Zeichen.convert(ueberweisung.getVerwendungszweck()), 140));
         ue.store();

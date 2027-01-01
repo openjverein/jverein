@@ -42,7 +42,7 @@ public class Update0526 extends AbstractDDLUpdate
         null, true, false);
     table.add(abrechnungslauf);
 
-    Column mitglied = new Column("mitglied", COLTYPE.BIGINT, 4, null, false,
+    Column mitglied = new Column("mitglied", COLTYPE.BIGINT, 4, null, true,
         false);
     table.add(mitglied);
 
