@@ -59,6 +59,8 @@ import de.jost_net.JVerein.gui.view.JahresabschlussListeView;
 import de.jost_net.JVerein.gui.view.KontoListeView;
 import de.jost_net.JVerein.gui.view.KontoSaldoView;
 import de.jost_net.JVerein.gui.view.KontoauszugMailView;
+import de.jost_net.JVerein.gui.view.VeranstaltungListeView;
+import de.jost_net.JVerein.gui.view.VeranstaltungsartListeView;
 import de.jost_net.JVerein.gui.view.LastschriftListeView;
 import de.jost_net.JVerein.gui.view.LehrgangListeView;
 import de.jost_net.JVerein.gui.view.LehrgangsartListeView;
@@ -155,6 +157,13 @@ public class JVereinNavigation implements Extension
         mitglieder.addChild(new JVereinNavigationItem(mitglieder,
             "Wiedervorlagen", new StartViewAction(WiedervorlageListeView.class),
             "office-calendar.png"));
+      }
+      if ((Boolean) Einstellungen.getEinstellung(Property.VERANSTALTUNGEN))
+      {
+        mitglieder
+            .addChild(new JVereinNavigationItem(mitglieder, "Veranstaltungen",
+                new StartViewAction(VeranstaltungListeView.class),
+                "chalkboard-teacher.png"));
       }
       if ((Boolean) Einstellungen.getEinstellung(Property.LEHRGAENGE))
       {
@@ -381,6 +390,13 @@ public class JVereinNavigation implements Extension
       einstellungenmitglieder.addChild(
           new JVereinNavigationItem(einstellungenmitglieder, "Formulare",
               new StartViewAction(FormularListeView.class), "columns.png"));
+      if ((Boolean) Einstellungen.getEinstellung(Property.VERANSTALTUNGEN))
+      {
+        einstellungenmitglieder.addChild(new JVereinNavigationItem(
+            einstellungenmitglieder, "Veranstaltungsarten",
+            new StartViewAction(VeranstaltungsartListeView.class),
+            "chalkboard-teacher.png"));
+      }
       if ((Boolean) Einstellungen.getEinstellung(Property.LEHRGAENGE))
       {
         einstellungenmitglieder.addChild(
@@ -388,6 +404,7 @@ public class JVereinNavigation implements Extension
                 new StartViewAction(LehrgangsartListeView.class),
                 "chalkboard-teacher.png"));
       }
+
       if ((Boolean) Einstellungen.getEinstellung(Property.ZUSATZADRESSEN))
       {
         einstellungenmitglieder.addChild(

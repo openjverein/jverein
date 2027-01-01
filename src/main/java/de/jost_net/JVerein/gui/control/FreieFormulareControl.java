@@ -3,13 +3,18 @@ package de.jost_net.JVerein.gui.control;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
 import de.jost_net.JVerein.Queries.MitgliedQuery;
 import de.jost_net.JVerein.Queries.MitgliedQuery.MitgliedAuswahl;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.FreiesFormularAusgabe;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.rmi.Teilnehmer;
+import de.jost_net.JVerein.rmi.Veranstaltung;
 import de.jost_net.JVerein.keys.Ausgabeart;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.Action;
@@ -59,13 +64,47 @@ public class FreieFormulareControl extends DruckMailControl
   private ArrayList<Mitglied> getMitglieder(Object object)
       throws RemoteException, ApplicationException
   {
-    if (object instanceof Mitglied)
+    if (object instanceof Mitglied mitglied)
     {
-      object = new Mitglied[] { (Mitglied) object };
+      object = new Mitglied[] { mitglied };
     }
-    if (object instanceof Mitglied[])
+    if (object instanceof Mitglied[] mitglieder)
     {
-      return new ArrayList<Mitglied>(Arrays.asList((Mitglied[]) object));
+      return new ArrayList<Mitglied>(Arrays.asList(mitglieder));
+    }
+    else if (object instanceof Veranstaltung veranstaltung)
+    {
+      return new ArrayList<Mitglied>(
+          Arrays.asList(veranstaltung.getMitglieder()));
+    }
+    else if (object instanceof Veranstaltung[] veranstaltungen)
+    {
+      Map<Integer, Mitglied> mitgliederMap = new HashMap<>();
+      for (Veranstaltung veranstaltung : veranstaltungen)
+      {
+        for (Mitglied m : veranstaltung.getMitglieder())
+        {
+          // Es könnte das gleiche Mitglied in mehreren Veranstaltungen geben
+          if (!mitgliederMap.containsKey(Integer.valueOf(m.getID())))
+          {
+            mitgliederMap.put(Integer.valueOf(m.getID()), m);
+          }
+        }
+      }
+      return new ArrayList<Mitglied>(mitgliederMap.values());
+    }
+    else if (object instanceof Teilnehmer teilnehmer)
+    {
+      object = new Teilnehmer[] { teilnehmer };
+    }
+    if (object instanceof Teilnehmer[] teilnehmerArray)
+    {
+      ArrayList<Mitglied> list = new ArrayList<Mitglied>();
+      for (Teilnehmer teilnehmer : teilnehmerArray)
+      {
+        list.add(teilnehmer.getMitglied());
+      }
+      return list;
     }
     ArrayList<Mitglied> mitglieder = new MitgliedQuery(this)
         .get(MitgliedAuswahl.ALLE, null);
@@ -129,6 +168,39 @@ public class FreieFormulareControl extends DruckMailControl
     else if (selection instanceof Mitglied[])
     {
       mitglieder = (Mitglied[]) selection;
+    }
+    else if (selection instanceof Veranstaltung veranstaltung)
+    {
+      mitglieder = veranstaltung.getMitglieder();
+    }
+    else if (selection instanceof Veranstaltung[] veranstaltungen)
+    {
+      Map<Integer, Mitglied> mitgliederMap = new HashMap<>();
+      for (Veranstaltung veranstaltung : veranstaltungen)
+      {
+        for (Mitglied m : veranstaltung.getMitglieder())
+        {
+          // Es könnte das gleiche Mitglied in mehreren Veranstaltungen geben
+          if (!mitgliederMap.containsKey(Integer.valueOf(m.getID())))
+          {
+            mitgliederMap.put(Integer.valueOf(m.getID()), m);
+          }
+        }
+      }
+      mitglieder = mitgliederMap.values().toArray(new Mitglied[0]);
+    }
+    else if (selection instanceof Teilnehmer teilnehmer)
+    {
+      mitglieder = new Mitglied[] { teilnehmer.getMitglied() };
+    }
+    else if (selection instanceof Teilnehmer[] teilnehmerArray)
+    {
+      ArrayList<Mitglied> list = new ArrayList<Mitglied>();
+      for (Teilnehmer teilnehmer : teilnehmerArray)
+      {
+        list.add(teilnehmer.getMitglied());
+      }
+      mitglieder = list.toArray(new Mitglied[0]);
     }
     else
     {

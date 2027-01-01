@@ -17,7 +17,11 @@
 package de.jost_net.JVerein.gui.action;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.control.MailVorlageControl;
 import de.jost_net.JVerein.gui.dialogs.MailVorlagenAuswahlDialog;
@@ -27,6 +31,8 @@ import de.jost_net.JVerein.rmi.Mail;
 import de.jost_net.JVerein.rmi.MailEmpfaenger;
 import de.jost_net.JVerein.rmi.MailVorlage;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.rmi.Teilnehmer;
+import de.jost_net.JVerein.rmi.Veranstaltung;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.dialogs.YesNoDialog;
@@ -42,78 +48,105 @@ public class MitgliedMailSendenAction implements Action
   {
     try
     {
-      if (context != null
-          && (context instanceof Mitglied || context instanceof Mitglied[]))
+      List<Mitglied> mitgl = new ArrayList<>();
+      List<MailEmpfaenger> empf = new ArrayList<>();
+
+      if (context instanceof Mitglied mitglied)
       {
-        List<Mitglied> mitgl = new ArrayList<>();
-        List<MailEmpfaenger> empf = new ArrayList<>();
-        if (context instanceof Mitglied)
+        mitgl.add(mitglied);
+      }
+      else if (context instanceof Mitglied[] mitglieder)
+      {
+        mitgl.addAll(Arrays.asList(mitglieder));
+      }
+      else if (context instanceof Veranstaltung veranstaltung)
+      {
+        mitgl.addAll(Arrays.asList(veranstaltung.getMitglieder()));
+      }
+      else if (context instanceof Veranstaltung[] veranstaltungen)
+      {
+        Map<Integer, Mitglied> mitgliederMap = new HashMap<>();
+        for (Veranstaltung veranstaltung : veranstaltungen)
         {
-          mitgl.add((Mitglied) context);
-        }
-        else if (context instanceof Mitglied[])
-        {
-          for (Mitglied mitglied : (Mitglied[]) context)
+          for (Mitglied m : veranstaltung.getMitglieder())
           {
-            mitgl.add(mitglied);
-          }
-        }
-        StringBuilder mitgliederohnemail = new StringBuilder();
-        for (Mitglied mitglied : mitgl)
-        {
-          MailEmpfaenger me = (MailEmpfaenger) Einstellungen.getDBService()
-              .createObject(MailEmpfaenger.class, null);
-          if (mitglied.getEmail() == null || mitglied.getEmail().length() == 0)
-          {
-            if (mitgliederohnemail.length() > 0)
+            // Es könnte das gleiche Mitglied in mehreren Veranstaltungen geben
+            if (!mitgliederMap.containsKey(Integer.valueOf(m.getID())))
             {
-              mitgliederohnemail.append(", ");
+              mitgliederMap.put(Integer.valueOf(m.getID()), m);
             }
-            mitgliederohnemail
-                .append(Adressaufbereitung.getNameVorname(mitglied));
-          }
-          else
-          {
-            me.setMitglied(mitglied);
-            me.setEmail(mitglied.getEmail());
-            empf.add(me);
           }
         }
-        if (mitgliederohnemail.length() > 0)
+        mitgl = new ArrayList<Mitglied>(mitgliederMap.values());
+      }
+      else if (context instanceof Teilnehmer teilnehmer)
+      {
+        mitgl.add(teilnehmer.getMitglied());
+      }
+      else if (context instanceof Teilnehmer[] teilnehmerArray)
+      {
+        for (Teilnehmer teilnehmer : teilnehmerArray)
         {
-          YesNoDialog d = new YesNoDialog(YesNoDialog.POSITION_CENTER);
-          d.setTitle("Mail senden");
-          d.setText("Folgende Mitglieder haben keine Mail-Adresse:"
-              + mitgliederohnemail.toString() + "\nWeiter?");
-
-          Boolean choice = (Boolean) d.open();
-          if (!choice.booleanValue())
-          {
-            return;
-          }
-        }
-        MailVorlagenAuswahlDialog mvad = new MailVorlagenAuswahlDialog(
-            new MailVorlageControl(null),
-            MailVorlagenAuswahlDialog.POSITION_CENTER, true);
-        Mail mail = (Mail) Einstellungen.getDBService().createObject(Mail.class,
-            null);
-
-        MailVorlage mv = mvad.open();
-        if (!mvad.getAbort())
-        {
-          if (mv != null)
-          {
-            mail.setBetreff(mv.getBetreff());
-            mail.setTxt(mv.getTxt());
-          }
-          mail.setEmpfaenger(empf);
-          GUI.startView(MailDetailView.class.getName(), mail);
+          mitgl.add(teilnehmer.getMitglied());
         }
       }
       else
       {
         throw new ApplicationException("Keinen Empfänger ausgewählt");
       }
+
+      StringBuilder mitgliederohnemail = new StringBuilder();
+      for (Mitglied mitglied : mitgl)
+      {
+        MailEmpfaenger me = (MailEmpfaenger) Einstellungen.getDBService()
+            .createObject(MailEmpfaenger.class, null);
+        if (mitglied.getEmail() == null || mitglied.getEmail().length() == 0)
+        {
+          if (mitgliederohnemail.length() > 0)
+          {
+            mitgliederohnemail.append(", ");
+          }
+          mitgliederohnemail
+              .append(Adressaufbereitung.getNameVorname(mitglied));
+        }
+        else
+        {
+          me.setMitglied(mitglied);
+          me.setEmail(mitglied.getEmail());
+          empf.add(me);
+        }
+      }
+      if (mitgliederohnemail.length() > 0)
+      {
+        YesNoDialog d = new YesNoDialog(YesNoDialog.POSITION_CENTER);
+        d.setTitle("Mail senden");
+        d.setText("Folgende Mitglieder haben keine Mail-Adresse:"
+            + mitgliederohnemail.toString() + "\nWeiter?");
+
+        Boolean choice = (Boolean) d.open();
+        if (!choice.booleanValue())
+        {
+          return;
+        }
+      }
+      MailVorlagenAuswahlDialog mvad = new MailVorlagenAuswahlDialog(
+          new MailVorlageControl(null),
+          MailVorlagenAuswahlDialog.POSITION_CENTER, true);
+      Mail mail = (Mail) Einstellungen.getDBService().createObject(Mail.class,
+          null);
+
+      MailVorlage mv = mvad.open();
+      if (!mvad.getAbort())
+      {
+        if (mv != null)
+        {
+          mail.setBetreff(mv.getBetreff());
+          mail.setTxt(mv.getTxt());
+        }
+        mail.setEmpfaenger(empf);
+        GUI.startView(MailDetailView.class.getName(), mail);
+      }
+
     }
     catch (OperationCanceledException oce)
     {

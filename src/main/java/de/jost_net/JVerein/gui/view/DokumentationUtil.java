@@ -54,6 +54,8 @@ public class DokumentationUtil
 
   public static final String LEHRGANG = MITGLIEDER + "lehrgange";
 
+  public static final String VERANSTALTUNG = MITGLIEDER + "veranstaltung";
+
   public static final String MITGLIEDSUCHE = MITGLIEDER + "content/mitglieder";
 
   public static final String MITGLIED = MITGLIEDER + "content/grunddaten";
@@ -206,6 +208,9 @@ public class DokumentationUtil
   public static final String FORMULARE = ADMMITGLIEDER + "formulare";
 
   public static final String LEHRGANGARTEN = ADMMITGLIEDER + "lehrgange";
+
+  public static final String VERANSTALTUNGSARTEN = ADMMITGLIEDER
+      + "veranstaltungsarten";
 
   public static final String LESEFELDER = ADMMITGLIEDER + "lesefelder";
 
