@@ -33,6 +33,7 @@ import de.jost_net.JVerein.gui.input.BigDecimalInput;
 import de.jost_net.JVerein.gui.input.BuchungsartInput;
 import de.jost_net.JVerein.gui.input.BuchungsartInput.buchungsarttyp;
 import de.jost_net.JVerein.gui.input.BuchungsklasseInput;
+import de.jost_net.JVerein.gui.input.HibiscusUmsatzLink;
 import de.jost_net.JVerein.gui.input.IBANInput;
 import de.jost_net.JVerein.gui.input.KontoauswahlInput;
 import de.jost_net.JVerein.gui.input.SteuerInput;
@@ -252,6 +253,11 @@ public class BuchungDetailControl extends VorZurueckControl implements Savable
       return umsatzid;
     }
     Integer ui = getBuchung().getUmsatzid();
+    if (ui != null && ui > 0 && getBuchung().getSplitbuchung() == null)
+    {
+      umsatzid = HibiscusUmsatzLink.create(getBuchung(), ui);
+      return umsatzid;
+    }
     if (ui == null)
     {
       ui = Integer.valueOf(0);
