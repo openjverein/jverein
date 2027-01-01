@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Timestamp;
 import java.util.Date;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -141,7 +145,9 @@ class DBTransactionTest extends AbstractH2Test
 
     assertNull(ladeMail(mail1.get()));
     assertNull(ladeMail(mail2.get()));
-  }// ------------------------------------------------------------
+  } 
+  
+  // ------------------------------------------------------------
    // Verschachtelte Transaktionen
    // ------------------------------------------------------------
 
@@ -375,34 +381,39 @@ class DBTransactionTest extends AbstractH2Test
   // ------------------------------------------------------------
 
   @Test
-  @DisplayName("Verschachtelte Transaktion in anderem Thread wird verwendet")
-  void verschachtelteTransaktionInAnderemThread() throws Exception
+  @DisplayName("Unabhängiger Thread registriert keinen fremden Commit-Callback")
+  void fremderThreadRegistriertKeinenCommitCallback() throws Exception
   {
     AtomicReference<Throwable> error = new AtomicReference<>();
-    AtomicReference<DBTransaction> outer = new AtomicReference<>();
-    AtomicReference<DBTransaction> inner = new AtomicReference<>();
+    AtomicInteger callbacks = new AtomicInteger();
+    ExecutorService executor = Executors.newFixedThreadPool(2);
 
-    DBTransaction.run(() -> {
-      outer.set(DBTransaction.getCurrentTransaction());
-      Thread worker = new Thread(() -> {
-        try
-        {
-          DBTransaction.run(() -> inner
-              .set(DBTransaction.getCurrentTransaction()));
-        }
-        catch (Throwable ex)
-        {
-          error.set(ex);
-        }
+    try
+    {
+      DBTransaction.run(() -> {
+        DBTransaction.afterCommit(callbacks::incrementAndGet);
+
+        Future<?> worker = executor.submit(() -> {
+          try
+          {
+            DBTransaction.afterCommit(callbacks::incrementAndGet);
+          }
+          catch (Throwable ex)
+          {
+            error.set(ex);
+          }
+        });
+        worker.get(TIMEOUT, TimeUnit.SECONDS);
       });
 
-      worker.start();
-      worker.join(TimeUnit.SECONDS.toMillis(TIMEOUT));
-
-      assertFalse(worker.isAlive(), "Worker-Thread hängt");
       assertNull(error.get());
-      assertSame(outer.get(), inner.get());
-    });
+      assertEquals(1, callbacks.get());
+    }
+    finally
+    {
+      executor.shutdownNow();
+      assertTrue(executor.awaitTermination(TIMEOUT, TimeUnit.SECONDS));
+    }
   }
 
 }

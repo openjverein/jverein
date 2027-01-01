@@ -37,8 +37,6 @@ public class DBTransaction
 
   private static final Object GLOBAL_LOCK = new Object();
 
-  private static DBTransaction ACTIVE;
-
   private final ReentrantLock lock = new ReentrantLock(true);
 
   private volatile boolean completed = false;
@@ -82,6 +80,16 @@ public class DBTransaction
   }
 
   /**
+   * Liefert die aktuelle Transaktion des Threads.
+   *
+   * @return aktuelle Transaktion oder null.
+   */
+  public static DBTransaction getCurrentTransaction()
+  {
+    return CURRENT.get();
+  }
+
+  /**
    * Führt einen Codeblock innerhalb einer Transaktion aus.
    *
    * @param callable
@@ -92,80 +100,53 @@ public class DBTransaction
    */
   public static <T> T call(Callable<T> callable) throws Exception
   {
-    DBTransaction transaction;
-    boolean outermost;
+    DBTransaction current = CURRENT.get();
 
-    synchronized (GLOBAL_LOCK)
+    if (current != null)
     {
-      if (ACTIVE != null)
-      {
-        transaction = ACTIVE;
-        outermost = false;
-      }
-      else
-      {
-        transaction = new DBTransaction();
-        ACTIVE = transaction;
-        outermost = true;
-      }
-    }
-
-    DBTransaction previous = CURRENT.get();
-
-    try
-    {
-      if (transaction.completed)
+      if (current.completed)
       {
         throw new IllegalStateException(
             "Die Transaktion ist bereits abgeschlossen.");
       }
 
+      try
+      {
+        return callable.call();
+      }
+      catch (Exception | Error ex)
+      {
+        current.rollbackOnly = true;
+        throw ex;
+      }
+    }
+
+    synchronized (GLOBAL_LOCK)
+    {
+      DBTransaction transaction = new DBTransaction();
       CURRENT.set(transaction);
 
       try
       {
         T result = callable.call();
 
-        if (outermost)
+        if (transaction.rollbackOnly)
         {
-          if (transaction.rollbackOnly)
-          {
-            throw new IllegalStateException(
-                "Die Transaktion wurde als fehlgeschlagen markiert.");
-          }
-
-          transaction.commit();
+          throw new IllegalStateException(
+              "Die Transaktion wurde als fehlgeschlagen markiert.");
         }
 
+        transaction.commit();
         return result;
       }
       catch (Exception | Error ex)
       {
-        if (outermost)
-        {
-          transaction.rollback(ex);
-        }
-        else
-        {
-          transaction.rollbackOnly = true;
-        }
+        transaction.rollback(ex);
         throw ex;
       }
-    }
-    finally
-    {
-      if (previous == null)
-        CURRENT.remove();
-      else
-        CURRENT.set(previous);
-
-      if (outermost)
+      finally
       {
-        synchronized (GLOBAL_LOCK)
-        {
-          if (ACTIVE == transaction)
-            ACTIVE = null;
-        }
+        CURRENT.remove();
       }
     }
   }
@@ -264,11 +245,7 @@ public class DBTransaction
    */
   public static void afterCommit(Runnable action)
   {
-    DBTransaction current;
-    synchronized (GLOBAL_LOCK)
-    {
-      current = ACTIVE;
-    }
+    DBTransaction current = CURRENT.get();
 
     if (current == null)
       return;
@@ -287,11 +264,7 @@ public class DBTransaction
 
   public static void afterRollback(Runnable action)
   {
-    DBTransaction current;
-    synchronized (GLOBAL_LOCK)
-    {
-      current = ACTIVE;
-    }
+    DBTransaction current = CURRENT.get();
 
     if (current == null)
       return;
