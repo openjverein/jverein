@@ -21,7 +21,6 @@ import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.locks.ReentrantLock;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.rmi.Version;
@@ -37,15 +36,20 @@ public class DBTransaction
 
   private static final Object GLOBAL_LOCK = new Object();
 
-  private final ReentrantLock lock = new ReentrantLock(true);
-
-  private volatile boolean completed = false;
-
   private volatile boolean rollbackOnly = false;
 
-  private final List<Runnable> afterCommit = new ArrayList<>();
-
   private final List<Runnable> afterRollback = new ArrayList<>();
+
+  private Status status = Status.ACTIVE;
+
+  private enum Status
+  {
+    ACTIVE,
+    COMMITTED,
+    ROLLED_BACK,
+    COMMIT_UNKNOWN,
+    ROLLBACK_FAILED
+  }
 
   private DBTransaction() throws ApplicationException
   {
@@ -104,7 +108,7 @@ public class DBTransaction
 
     if (current != null)
     {
-      if (current.completed)
+      if (current.status != Status.ACTIVE)
       {
         throw new IllegalStateException(
             "Die Transaktion ist bereits abgeschlossen.");
@@ -116,10 +120,15 @@ public class DBTransaction
       }
       catch (Exception | Error ex)
       {
-        current.rollbackOnly = true;
+        if (current.status == Status.ACTIVE)
+          current.rollbackOnly = true;
         throw ex;
       }
     }
+
+    List<Runnable> callbacks = null;
+    T result = null;
+    Throwable thrown = null;
 
     synchronized (GLOBAL_LOCK)
     {
@@ -128,27 +137,53 @@ public class DBTransaction
 
       try
       {
-        T result = callable.call();
-
-        if (transaction.rollbackOnly)
+        try
         {
-          throw new IllegalStateException(
-              "Die Transaktion wurde als fehlgeschlagen markiert.");
+          result = callable.call();
+        }
+        catch (Exception | Error ex)
+        {
+          callbacks = transaction.rollback(ex);
+          thrown = ex;
         }
 
-        transaction.commit();
-        return result;
-      }
-      catch (Exception | Error ex)
-      {
-        transaction.rollback(ex);
-        throw ex;
+        if (thrown == null)
+        {
+          if (transaction.rollbackOnly)
+          {
+            IllegalStateException ex = new IllegalStateException(
+                "Die Transaktion wurde als fehlgeschlagen markiert.");
+            callbacks = transaction.rollback(ex);
+            thrown = ex;
+          }
+          else
+          {
+            try
+            {
+              transaction.commit();
+            }
+            catch (Exception | Error ex)
+            {
+              thrown = ex;
+            }
+          }
+        }
       }
       finally
       {
         CURRENT.remove();
       }
     }
+
+    if (callbacks != null)
+      fuehreCallbacksAus(callbacks);
+
+    if (thrown instanceof Exception)
+      throw (Exception) thrown;
+    if (thrown instanceof Error)
+      throw (Error) thrown;
+
+    return result;
   }
 
   /**
@@ -156,44 +191,30 @@ public class DBTransaction
    */
   private void commit() throws ApplicationException
   {
-    List<Runnable> callbacks;
+    if (status != Status.ACTIVE)
+      return;
 
-    lock.lock();
+    if (rollbackOnly)
+    {
+      throw new IllegalStateException(
+          "Die Transaktion wurde zum Rollback vorgemerkt.");
+    }
 
     try
     {
-      if (completed)
-        return;
-
-      if (rollbackOnly)
-      {
-        throw new IllegalStateException(
-            "Die Transaktion wurde zum Rollback vorgemerkt.");
-      }
-
-      try
-      {
-        transactionObject.transactionCommit();
-        completed = true;
-
-        callbacks = new ArrayList<>(afterCommit);
-
-        afterCommit.clear();
-        afterRollback.clear();
-      }
-      catch (RemoteException ex)
-      {
-        throw new ApplicationException(
-            "Datenbank Transaktion kann nicht abgeschlossen werden!", ex);
-      }
+      transactionObject.transactionCommit();
+      status = Status.COMMITTED;
+      afterRollback.clear();
     }
-    finally
+    catch (RemoteException ex)
     {
-      lock.unlock();
+      status = Status.COMMIT_UNKNOWN;
+      afterRollback.clear();
+      Logger.error("Datenbank Transaktion befindet sich nach einem "
+          + "Commit-Fehler in einem unbekannten Zustand.", ex);
+      throw new ApplicationException(
+          "Datenbank Transaktion kann nicht abgeschlossen werden!", ex);
     }
-
-    // Erst nach Freigabe des Locks ausführen
-    fuehreCallbacksAus(callbacks);
   }
 
   /**
@@ -202,64 +223,31 @@ public class DBTransaction
    * @param originalException
    *          ursprünglicher Fehler
    */
-  private void rollback(Throwable originalException)
+  private List<Runnable> rollback(Throwable originalException)
   {
     List<Runnable> callbacks = null;
 
-    lock.lock();
+    if (status != Status.ACTIVE)
+      return null;
 
     try
     {
-      if (completed)
-        return;
+      transactionObject.transactionRollback();
+      status = Status.ROLLED_BACK;
 
-      try
-      {
-        transactionObject.transactionRollback();
-        completed = true;
-
-        callbacks = new ArrayList<>(afterRollback);
-
-        afterCommit.clear();
-        afterRollback.clear();
-      }
-      catch (RemoteException ex)
-      {
-        Logger.error("Datenbankänderungen können nicht zurückgenommen werden!",
-            ex);
-
-        originalException.addSuppressed(ex);
-      }
+      callbacks = new ArrayList<>(afterRollback);
+      afterRollback.clear();
     }
-    finally
+    catch (RemoteException ex)
     {
-      lock.unlock();
+      status = Status.ROLLBACK_FAILED;
+      Logger.error("Datenbankänderungen können nicht zurückgenommen werden!",
+          ex);
+
+      originalException.addSuppressed(ex);
     }
 
-    if (callbacks != null)
-      fuehreCallbacksAus(callbacks);
-  }
-
-  /**
-   * Registriert ein Callback, das nach einem erfolgreichen Commit ausgeführt wird.
-   */
-  public static void afterCommit(Runnable action)
-  {
-    DBTransaction current = CURRENT.get();
-
-    if (current == null)
-      return;
-
-    current.lock.lock();
-    try
-    {
-      if (!current.completed && !current.rollbackOnly)
-        current.afterCommit.add(action);
-    }
-    finally
-    {
-      current.lock.unlock();
-    }
+    return callbacks;
   }
 
   public static void afterRollback(Runnable action)
@@ -269,43 +257,22 @@ public class DBTransaction
     if (current == null)
       return;
 
-    current.lock.lock();
-    try
-    {
-      if (!current.completed)
-        current.afterRollback.add(action);
-    }
-    finally
-    {
-      current.lock.unlock();
-    }
+    if (current.status == Status.ACTIVE)
+      current.afterRollback.add(action);
   }
 
-  private void fuehreCallbacksAus(List<Runnable> callbacks)
+  private static void fuehreCallbacksAus(List<Runnable> callbacks)
   {
-    DBTransaction previous = CURRENT.get();
-
-    if (previous == this)
-      CURRENT.remove();
-
-    try
+    for (Runnable callback : callbacks)
     {
-      for (Runnable callback : callbacks)
+      try
       {
-        try
-        {
-          callback.run();
-        }
-        catch (Exception e)
-        {
-          Logger.error("Fehler beim Ausführen eines Transaktions-Callbacks", e);
-        }
+        callback.run();
       }
-    }
-    finally
-    {
-      if (previous == this)
-        CURRENT.set(this);
+      catch (Exception e)
+      {
+        Logger.error("Fehler beim Ausführen eines Transaktions-Callbacks", e);
+      }
     }
   }
 

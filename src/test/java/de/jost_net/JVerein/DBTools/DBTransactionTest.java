@@ -4,13 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Timestamp;
 import java.util.Date;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.DisplayName;
@@ -218,20 +212,6 @@ class DBTransactionTest extends AbstractH2Test
   // ------------------------------------------------------------
 
   @Test
-  @DisplayName("afterCommit wird nach erfolgreichem Commit ausgeführt")
-  void afterCommitWirdAusgefuehrt() throws Exception
-  {
-    AtomicBoolean callback = new AtomicBoolean(false);
-
-    DBTransaction.run(() -> {
-      DBTransaction.afterCommit(() -> callback.set(true));
-      assertFalse(callback.get());
-    });
-
-    assertTrue(callback.get());
-  }
-
-  @Test
   @DisplayName("afterRollback wird nach erfolgreichem Rollback ausgeführt")
   void afterRollbackWirdAusgefuehrt() throws Exception
   {
@@ -248,22 +228,6 @@ class DBTransactionTest extends AbstractH2Test
   }
 
   @Test
-  @DisplayName("afterCommit wird bei Rollback nicht ausgeführt")
-  void afterCommitWirdBeiRollbackNichtAusgefuehrt() throws Exception
-  {
-    AtomicBoolean callback = new AtomicBoolean(false);
-
-    assertThrows(Exception.class, () -> {
-      DBTransaction.run(() -> {
-        DBTransaction.afterCommit(() -> callback.set(true));
-        throw new Exception("Test-Rollback");
-      });
-    });
-
-    assertFalse(callback.get());
-  }
-
-  @Test
   @DisplayName("afterRollback wird bei Commit nicht ausgeführt")
   void afterRollbackWirdBeiCommitNichtAusgefuehrt() throws Exception
   {
@@ -273,58 +237,6 @@ class DBTransactionTest extends AbstractH2Test
         .run(() -> DBTransaction.afterRollback(() -> callback.set(true)));
 
     assertFalse(callback.get());
-  }
-
-  @Test
-  @DisplayName("Mehrere Callbacks werden in Registrierungsreihenfolge ausgeführt")
-  void mehrereCallbacksWerdenAusgefuehrt() throws Exception
-  {
-    StringBuilder result = new StringBuilder();
-
-    DBTransaction.run(() -> {
-      DBTransaction.afterCommit(() -> result.append("A"));
-      DBTransaction.afterCommit(() -> result.append("B"));
-      DBTransaction.afterCommit(() -> result.append("C"));
-    });
-
-    assertEquals("ABC", result.toString());
-  }
-
-  @Test
-  @DisplayName("Fehler in einem Callback verhindert weitere Callbacks nicht")
-  void callbackFehlerVerhindertWeitereCallbacksNicht() throws Exception
-  {
-    AtomicBoolean callback = new AtomicBoolean(false);
-
-    DBTransaction.run(() -> {
-      DBTransaction.afterCommit(() -> {
-        throw new RuntimeException("Callback-Fehler");
-      });
-
-      DBTransaction.afterCommit(() -> callback.set(true));
-    });
-
-    assertTrue(callback.get());
-  }
-
-  @Test
-  @DisplayName("Callback wird genau einmal ausgeführt")
-  void callbackWirdGenauEinmalAusgefuehrt() throws Exception
-  {
-    AtomicInteger counter = new AtomicInteger();
-
-    DBTransaction
-        .run(() -> DBTransaction.afterCommit(counter::incrementAndGet));
-
-    assertEquals(1, counter.get());
-  }
-
-  @Test
-  @DisplayName("afterCommit ohne Transaktion ist ein No-op")
-  void afterCommitOhneTransaktion()
-  {
-    assertDoesNotThrow(() -> DBTransaction.afterCommit(() -> fail(
-        "Callback außerhalb einer Transaktion darf nicht ausgeführt werden")));
   }
 
   @Test
@@ -374,46 +286,6 @@ class DBTransactionTest extends AbstractH2Test
 
     assertDoesNotThrow(() -> DBTransaction
         .run(() -> assertNotNull(DBTransaction.getCurrentTransaction())));
-  }
-
-  // ------------------------------------------------------------
-  // Nebenläufigkeit
-  // ------------------------------------------------------------
-
-  @Test
-  @DisplayName("Unabhängiger Thread registriert keinen fremden Commit-Callback")
-  void fremderThreadRegistriertKeinenCommitCallback() throws Exception
-  {
-    AtomicReference<Throwable> error = new AtomicReference<>();
-    AtomicInteger callbacks = new AtomicInteger();
-    ExecutorService executor = Executors.newFixedThreadPool(2);
-
-    try
-    {
-      DBTransaction.run(() -> {
-        DBTransaction.afterCommit(callbacks::incrementAndGet);
-
-        Future<?> worker = executor.submit(() -> {
-          try
-          {
-            DBTransaction.afterCommit(callbacks::incrementAndGet);
-          }
-          catch (Throwable ex)
-          {
-            error.set(ex);
-          }
-        });
-        worker.get(TIMEOUT, TimeUnit.SECONDS);
-      });
-
-      assertNull(error.get());
-      assertEquals(1, callbacks.get());
-    }
-    finally
-    {
-      executor.shutdownNow();
-      assertTrue(executor.awaitTermination(TIMEOUT, TimeUnit.SECONDS));
-    }
   }
 
 }
