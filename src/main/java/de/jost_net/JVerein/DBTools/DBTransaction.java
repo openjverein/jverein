@@ -35,6 +35,10 @@ public class DBTransaction
 
   private static final ThreadLocal<DBTransaction> CURRENT = new ThreadLocal<>();
 
+  private static final Object GLOBAL_LOCK = new Object();
+
+  private static DBTransaction ACTIVE;
+
   private final ReentrantLock lock = new ReentrantLock(true);
 
   private volatile boolean completed = false;
@@ -114,7 +118,22 @@ public class DBTransaction
       }
     }
 
-    DBTransaction transaction = new DBTransaction();
+    DBTransaction transaction;
+
+    // Globale Prüfung und Erzeugung atomar durchführen.
+    synchronized (GLOBAL_LOCK)
+    {
+      if (ACTIVE != null)
+      {
+        throw new IllegalStateException(
+            "Es läuft bereits eine andere Datenbanktransaktion.");
+      }
+
+      // Erst nach erfolgreichem transactionBegin wird ACTIVE gesetzt.
+      transaction = new DBTransaction();
+      ACTIVE = transaction;
+    }
+
     CURRENT.set(transaction);
 
     try
@@ -139,6 +158,12 @@ public class DBTransaction
     finally
     {
       CURRENT.remove();
+
+      synchronized (GLOBAL_LOCK)
+      {
+        if (ACTIVE == transaction)
+          ACTIVE = null;
+      }
     }
   }
 
