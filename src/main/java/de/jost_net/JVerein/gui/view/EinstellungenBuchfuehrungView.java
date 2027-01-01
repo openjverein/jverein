@@ -22,7 +22,9 @@ import de.jost_net.JVerein.gui.parts.SaveButton;
 import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.parts.ButtonArea;
+import de.willuhn.jameica.gui.util.LabelGroup;
 import de.willuhn.jameica.gui.util.ScrolledContainer;
+import de.willuhn.jameica.gui.util.SimpleContainer;
 
 public class EinstellungenBuchfuehrungView extends AbstractView
 {
@@ -34,29 +36,37 @@ public class EinstellungenBuchfuehrungView extends AbstractView
 
     final EinstellungControl control = new EinstellungControl(this);
 
-    ScrolledContainer cont = new ScrolledContainer(getParent());
+    ScrolledContainer cont = new ScrolledContainer(getParent(), 1);
 
-    cont.addLabelPair("Beginn Geschäftsjahr (TT.MM.)",
-        control.getBeginnGeschaeftsjahr());
-    cont.addLabelPair("Anlagen Restwert", control.getAfaRestwert());
-    cont.addLabelPair("Automatische Buchungsübernahme aus Hibiscus",
+    SimpleContainer container = new SimpleContainer(cont.getComposite());
+
+    container.addLabelPair("Anlagen Restwert", control.getAfaRestwert());
+    container.addLabelPair("Automatische Buchungsübernahme aus Hibiscus",
         control.getAutoBuchunguebernahme());
-    cont.addLabelPair(
+    container.addLabelPair(
         "Automatische Korrektur der Verwendungszwecke aus Hibiscus Buchungen",
         control.getAutomatischeBuchungskorrekturHibiscus());
-    cont.addLabelPair("Geprüft Markierung mit Hibiscus synchronisieren",
+    container.addLabelPair("Geprüft Markierung mit Hibiscus synchronisieren",
         control.getGeprueftSynchronisieren());
-    cont.addLabelPair("Umsatzsteuer Support", control.getOptiert());
-    cont.addLabelPair("Umsatzsteuer Pflicht", control.getOptiertPflicht());
-    cont.addLabelPair("Steuer individuell pro Buchung setzen",
-        control.getSteuerInBuchung());
-    cont.addLabelPair(
-        "Keine feste Zuordnung von Buchungsklasse zu Buchungsart z.B. SKR 42",
-        control.getFreieBuchungsklasse());
-    cont.addLabelPair(
+    container.addLabelPair(
         "Bei automatischem Splitten den "
             + "Verwendungszweck aus den Sollbuchungspositionen übernehmen",
         control.getSplitPositionZweck());
+
+    LabelGroup group = new LabelGroup(cont.getComposite(),
+        "Hinweis zu den steuerlichen Einstellungen\n"
+            + "Diese Einstellungen gelten ab dem Geschäftsjahr 2026."
+            + " Bereits gespeicherte Einstellungen früherer Geschäftsjahre bleiben unverändert.",
+        true);
+    group.addLabelPair("Beginn Geschäftsjahr (TT.MM.)",
+        control.getBeginnGeschaeftsjahr());
+    group.addLabelPair("Umsatzsteuer Support", control.getOptiert());
+    group.addLabelPair("Umsatzsteuer Pflicht", control.getOptiertPflicht());
+    group.addLabelPair("Steuer individuell pro Buchung setzen",
+        control.getSteuerInBuchung());
+    group.addLabelPair(
+        "Keine feste Zuordnung von Buchungsklasse zu Buchungsart z.B. SKR 42",
+        control.getFreieBuchungsklasse());
 
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(

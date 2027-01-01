@@ -23,6 +23,9 @@ import java.util.Date;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.rmi.Jahresabschluss;
+import de.willuhn.datasource.rmi.DBIterator;
+import de.willuhn.logging.Logger;
 
 public class Geschaeftsjahr
 {
@@ -91,5 +94,31 @@ public class Geschaeftsjahr
   {
     return new JVDateFormatTTMMJJJJ().format(beginnGeschaeftsjahr) + " - "
         + new JVDateFormatTTMMJJJJ().format(endeGeschaeftsjahr);
+  }
+
+  public static Integer getAeltestesOffenesGeschaeftsjahrJahr()
+  {
+    try
+    {
+      DBIterator<Jahresabschluss> it = Einstellungen.getDBService()
+          .createList(Jahresabschluss.class);
+
+      it.setOrder("ORDER BY von DESC");
+      it.setLimit(1);
+      if (!it.hasNext())
+      {
+        return null;
+      }
+      Jahresabschluss abschluss = it.next();
+      Calendar calendar = Calendar.getInstance();
+      calendar.setTime(abschluss.getVon());
+      return calendar.get(Calendar.YEAR) + 1;
+    }
+    catch (RemoteException e)
+    {
+      Logger.error(
+          "Fehler beim bestimmen des letzten abgeschlossenen Geschaeftsjahres");
+    }
+    return null;
   }
 }
