@@ -72,7 +72,7 @@ public class UeberweisungDetailControl extends VorZurueckControl
       text = Adressaufbereitung.getNameVorname(getUeberweisung().getMitglied());
     }
     mitglied = new TextInput(text);
-    mitglied.setName("Empfänger");
+    mitglied.setName("Name");
     mitglied.setEnabled(false);
     return mitglied;
   }
