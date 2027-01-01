@@ -26,7 +26,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.Map;
 import java.util.Properties;
 
 import org.kapott.hbci.GV.SepaUtil;
@@ -36,9 +35,7 @@ import org.kapott.hbci.sepa.SepaVersion;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Variable.AllgemeineMap;
-import de.jost_net.JVerein.Variable.GutschriftMap;
-import de.jost_net.JVerein.keys.UeberweisungAusgabe;
+import de.jost_net.JVerein.keys.SepaAusgabe;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
@@ -56,13 +53,13 @@ import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class Ueberweisungsausgabe
+public class UeberweisungAusgabe
 {
   private BigDecimal betrag = null;
 
   private SepaSammelUeberweisung hibiscusAuftrag = null;
 
-  public Ueberweisungsausgabe(BigDecimal betrag)
+  public UeberweisungAusgabe(BigDecimal betrag)
   {
     this.betrag = betrag;
   }
@@ -78,26 +75,22 @@ public class Ueberweisungsausgabe
   }
 
   public int write(ArrayList<Ueberweisung> ueberweisungen, File file,
-      Date faell, UeberweisungAusgabe ausgabe, String verwendungszweck)
-      throws Exception
+      Date faell, SepaAusgabe ausgabe) throws Exception
   {
     switch (ausgabe)
     {
       case SEPA_DATEI:
-        return dateiausgabe(ueberweisungen, file, faell, ausgabe,
-            verwendungszweck);
+        return dateiausgabe(ueberweisungen, file, faell, ausgabe);
 
       case HIBISCUS:
-        return hibiscusausgabe(ueberweisungen, file, faell, ausgabe,
-            verwendungszweck);
+        return hibiscusausgabe(ueberweisungen, file, faell, ausgabe);
     }
     return -1;
   }
 
   @SuppressWarnings("unchecked")
   private int dateiausgabe(ArrayList<Ueberweisung> ueberweisungen, File file,
-      Date faell, UeberweisungAusgabe ausgabe, String verwendungszweck)
-      throws Exception
+      Date faell, SepaAusgabe ausgabe) throws Exception
   {
     SepaVersion sepaVersion = SepaVersion
         .byURN((String) Einstellungen.getEinstellung(Property.CT1SEPAVERSION));
@@ -141,16 +134,8 @@ public class Ueberweisungsausgabe
       }
       properties.setProperty(SepaUtil.insertIndex("btg.curr", counter),
           HBCIProperties.CURRENCY_DEFAULT_DE);
-      if (verwendungszweck != null)
-      {
-        properties.setProperty(SepaUtil.insertIndex("usage", counter),
-            StringTool.trimToEmpty(eval(ueberweisung, verwendungszweck)));
-      }
-      else
-      {
-        properties.setProperty(SepaUtil.insertIndex("usage", counter),
-            StringTool.trimToEmpty(ueberweisung.getVerwendungszweck()));
-      }
+      properties.setProperty(SepaUtil.insertIndex("usage", counter),
+          StringTool.trimToEmpty(ueberweisung.getVerwendungszweck()));
       properties.setProperty(SepaUtil.insertIndex("endtoendid", counter),
           "NOTPROVIDED");
       counter += 1;
@@ -165,8 +150,7 @@ public class Ueberweisungsausgabe
   }
 
   private int hibiscusausgabe(ArrayList<Ueberweisung> ueberweisungen, File file,
-      Date faell, UeberweisungAusgabe ct1ausgabe, String verwendungszweck)
-      throws Exception
+      Date faell, SepaAusgabe ct1ausgabe) throws Exception
   {
     try
     {
@@ -226,16 +210,8 @@ public class Ueberweisungsausgabe
                       .getKontoinhaber(Mitglied.namenformat.KONTOINHABER)),
                   255));
         }
-        if (verwendungszweck != null)
-        {
-          ue.setZweck(StringTool.getStringWithMaxLength(
-              Zeichen.convert(eval(ueberweisung, verwendungszweck)), 140));
-        }
-        else
-        {
-          ue.setZweck(StringTool.getStringWithMaxLength(
-              Zeichen.convert(ueberweisung.getVerwendungszweck()), 140));
-        }
+        ue.setZweck(StringTool.getStringWithMaxLength(
+            Zeichen.convert(ueberweisung.getVerwendungszweck()), 140));
         ue.store();
       }
       sammelUeberweisung.store();
@@ -250,13 +226,4 @@ public class Ueberweisungsausgabe
     }
     return 1;
   }
-
-  private String eval(Ueberweisung ueberweisung, String verwendungszweck)
-      throws ApplicationException, RemoteException
-  {
-    Map<String, Object> map = new GutschriftMap().getMap(ueberweisung, null);
-    map = new AllgemeineMap().getMap(map);
-    return VelocityTool.eval(map, verwendungszweck).toUpperCase();
-  }
-
 }

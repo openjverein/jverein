@@ -38,7 +38,7 @@ import de.jost_net.JVerein.keys.Abrechnungsausgabe;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.HerkunftSpende;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
-import de.jost_net.JVerein.keys.UeberweisungAusgabe;
+import de.jost_net.JVerein.keys.SepaAusgabe;
 import de.jost_net.JVerein.keys.Zahlungsweg;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -282,18 +282,18 @@ public class Gutschrift extends SEPASupport
     {
       if (params.abbuchungsausgabe != Abrechnungsausgabe.KEINE_DATEI)
       {
-        UeberweisungAusgabe ausgabe = UeberweisungAusgabe.HIBISCUS;
+        SepaAusgabe ausgabe = SepaAusgabe.HIBISCUS;
         if (params.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
         {
-          ausgabe = UeberweisungAusgabe.SEPA_DATEI;
+          ausgabe = SepaAusgabe.SEPA_DATEI;
         }
         // Überweisung erstellen
         // Wenn keine Datei ausgewählt wurde, dann wird keine generiert
-        Ueberweisungsausgabe ueberweisung = new Ueberweisungsausgabe(null);
+        UeberweisungAusgabe ueberweisung = new UeberweisungAusgabe(null);
         try
         {
           ueberweisung.write(ueberweisungen, params.sepafileRCUR,
-              params.faelligkeit, ausgabe, null);
+              params.faelligkeit, ausgabe);
         }
         catch (Exception ex)
         {
@@ -310,7 +310,7 @@ public class Gutschrift extends SEPASupport
         {
           hibiscusAuftrag = ueberweisung.getHibiscusAuftrag();
         }
-        if (ausgabe == UeberweisungAusgabe.HIBISCUS)
+        if (ausgabe == SepaAusgabe.HIBISCUS)
         {
           abrl.setHibiscusAuftragId(Long.valueOf(hibiscusAuftrag.getID()));
           abrl.store();
@@ -497,8 +497,8 @@ public class Gutschrift extends SEPASupport
     ILastschrift ila;
     // Überweisungen erstellen
     // Lastschrift wird als Datenklasse für die Überweisung benutzt
-    Ueberweisung ueberweisung = (Ueberweisung) service.createObject(Ueberweisung.class,
-        null);
+    Ueberweisung ueberweisung = (Ueberweisung) service
+        .createObject(Ueberweisung.class, null);
 
     Mitglied m = prov.getGutschriftZahler();
     ueberweisung.setMitglied(Integer.parseInt(m.getID()));

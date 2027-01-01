@@ -91,6 +91,19 @@ public class DbBereinigenView extends AbstractView
     lright.addLabelPair("Fälligkeit älter als",
         control.getDatumAuswahlLastschriften());
 
+    LabelGroup groupueberweisungen = new LabelGroup(cl.getComposite(),
+        "Überweisungen");
+    ColumnLayout ueberweisungencl = new ColumnLayout(
+        groupueberweisungen.getComposite(), 2);
+    SimpleContainer ueberweisungenleft = new SimpleContainer(
+        ueberweisungencl.getComposite());
+    ueberweisungenleft.addLabelPair("Löschen",
+        control.getUeberweisungenLoeschen());
+    SimpleContainer ueberweisungenright = new SimpleContainer(
+        ueberweisungencl.getComposite());
+    ueberweisungenright.addLabelPair("Fälligkeit älter als",
+        control.getDatumAuswahlUeberweisungen());
+
     LabelGroup groupabrechnungslauf = new LabelGroup(cl.getComposite(),
         "Abrechnungsläufe");
     ColumnLayout acl = new ColumnLayout(groupabrechnungslauf.getComposite(), 2);

@@ -28,6 +28,7 @@ import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Buchung;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.ZusatzbetragAbrechnungslauf;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -187,8 +188,7 @@ public class AbrechnungslaufUtil
       return hinweis + "Der Abrechnungslauf enthält Buchungen denen eine "
           + "Spendenbescheinigung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf und Spendenbescheinigungen " + auch
-          + "löschen?";
+          + "Abrechnungslauf und Spendenbescheinigungen " + auch + "löschen?";
     }
     else if (spendenbescheinigung && rechnung)
     {
@@ -337,6 +337,13 @@ public class AbrechnungslaufUtil
       {
         Lastschrift la = (Lastschrift) it.next();
         la.delete();
+      }
+      it = Einstellungen.getDBService().createList(Ueberweisung.class);
+      it.addFilter("abrechnungslauf = ?", abrl.getID());
+      while (it.hasNext())
+      {
+        Ueberweisung ueb = (Ueberweisung) it.next();
+        ueb.delete();
       }
       abrl.delete();
       DBTransaction.commit();
