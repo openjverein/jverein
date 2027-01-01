@@ -47,7 +47,7 @@ public class Update0526 extends AbstractDDLUpdate
     table.add(mitglied);
 
     table.add(new Column("iban", COLTYPE.VARCHAR, 34, null, true, false));
-    table.add(new Column("bic", COLTYPE.VARCHAR, 11, null, true, false));
+    table.add(new Column("bic", COLTYPE.VARCHAR, 11, null, false, false));
     table.add(new Column("betrag", COLTYPE.DECIMAL, 15, null, true, false));
     table.add(new Column("verwendungszweck", COLTYPE.VARCHAR, 140, null, true,
         false));
