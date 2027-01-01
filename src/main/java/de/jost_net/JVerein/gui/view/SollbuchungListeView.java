@@ -62,6 +62,7 @@ public class SollbuchungListeView extends AbstractView
     right.addInput(von);
     Input bis = control.getFilterInput(Filter.DATUM_BIS);
     right.addInput(bis);
+    control.setInitVonBis(true);
 
     ButtonArea fbuttons = new ButtonArea();
     ToolTipButton zurueck = control.getZurueckButton(von, bis);
@@ -75,7 +76,7 @@ public class SollbuchungListeView extends AbstractView
     zurueck.setToolTipText("Datumsbereich zurück");
     vor.setToolTipText("Datumsbereich vowärts");
 
-    control.getTablePart(null, false, true).paint(this.getParent());
+    control.getTablePart().paint(this.getParent());
 
     ButtonArea buttons = new ButtonArea();
     buttons

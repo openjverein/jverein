@@ -82,6 +82,7 @@ public class FormularControl extends FilterControl
         formularList.addItem(formulare.next());
       }
       formularList.sort();
+      formularList.restoreState();
     }
   }
 

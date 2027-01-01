@@ -518,7 +518,7 @@ public class Reporter implements AutoCloseable
       Font font)
   {
     String text = "";
-    if (value != null && !value.equals(Einstellungen.NODATE))
+    if (value != null)
     {
       text = new SimpleDateFormat("dd.MM.yyyy").format(value);
     }
@@ -639,7 +639,6 @@ public class Reporter implements AutoCloseable
     PdfPCell cell = null;
     Chunk chunk = new Chunk(text == null ? "" : text,
         font == null ? getFreeSans(8) : font);
-    cell = new PdfPCell(new Phrase(chunk));
     if (silbentrennung)
     {
       chunk.setHyphenation(hyph);
@@ -788,5 +787,15 @@ public class Reporter implements AutoCloseable
   public void resetPageCount()
   {
     resetPageCount = true;
+  }
+
+  public PdfWriter getWriter()
+  {
+    return writer;
+  }
+
+  public Document getDocument()
+  {
+    return rpt;
   }
 }

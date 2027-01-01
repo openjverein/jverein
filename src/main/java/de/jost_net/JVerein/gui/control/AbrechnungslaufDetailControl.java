@@ -49,6 +49,7 @@ import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
+import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.pseudo.PseudoIterator;
@@ -115,6 +116,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
 
   private int selectedTab = TAB_BUCHUNGEN;
 
+  private boolean showMenue = true;
+
   public void setFolderSelection(int selection)
   {
     selectedTab = selection;
@@ -123,6 +126,18 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
   public AbrechnungslaufDetailControl(AbstractView view)
   {
     super(view);
+  }
+
+  public AbrechnungslaufDetailControl(Abrechnungslauf abrl)
+  {
+    super(null);
+    if (abrl != null)
+    {
+      this.abrl = abrl;
+    }
+    // Bei Aufruf aus dem AbrchnungVorschauDialog sollen keine Menüs angezeigt
+    // werden
+    showMenue = false;
   }
 
   private Abrechnungslauf getAbrechnungslauf()
@@ -141,8 +156,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       return datum;
     }
-    datum = new LabelInput(
-        new JVDateFormatTTMMJJJJ().format(getAbrechnungslauf().getDatum()));
+    datum = new LabelInput(Datum.formatDate(getAbrechnungslauf().getDatum()));
     datum.setName("Datum");
     return datum;
   }
@@ -177,8 +191,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       return faelligkeit;
     }
-    faelligkeit = new LabelInput(new JVDateFormatTTMMJJJJ()
-        .format(getAbrechnungslauf().getFaelligkeit()));
+    faelligkeit = new LabelInput(
+        Datum.formatDate(getAbrechnungslauf().getFaelligkeit()));
     faelligkeit.setName("Fälligkeit");
     return faelligkeit;
   }
@@ -190,7 +204,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
       return astichtag;
     }
     astichtag = new LabelInput(
-        new JVDateFormatTTMMJJJJ().format(getAbrechnungslauf().getStichtag()));
+        Datum.formatDate(getAbrechnungslauf().getStichtag()));
     astichtag.setName("Stichtag");
     return astichtag;
   }
@@ -202,7 +216,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
       return eintrittsdatum;
     }
     Date ed = getAbrechnungslauf().getEintrittsdatum();
-    if (ed.equals(Einstellungen.NODATE))
+    if (ed == null)
       eintrittsdatum = new LabelInput(null);
     else
       eintrittsdatum = new LabelInput(new JVDateFormatTTMMJJJJ().format(ed));
@@ -217,7 +231,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
       return austrittsdatum;
     }
     Date ed = getAbrechnungslauf().getAustrittsdatum();
-    if (ed.equals(Einstellungen.NODATE))
+    if (ed == null)
       austrittsdatum = new LabelInput(null);
     else
       austrittsdatum = new LabelInput(new JVDateFormatTTMMJJJJ().format(ed));
@@ -414,7 +428,10 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         Column.SORT_BY_DISPLAY));
     part.setMulti(true);
 
-    part.setContextMenu(new BuchungAbrechnugslaufMenu());
+    if (showMenue)
+    {
+      part.setContextMenu(new BuchungAbrechnugslaufMenu());
+    }
   }
 
   public JVereinTablePart getSollbuchungList() throws RemoteException
@@ -450,7 +467,10 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     {
       sollbuchungList.addColumn("Rechnung", "rechnung.nummer");
     }
-    sollbuchungList.setContextMenu(new SollbuchungMenu(null));
+    if (showMenue)
+    {
+      sollbuchungList.setContextMenu(new SollbuchungMenu(null));
+    }
     sollbuchungList.setMulti(true);
 
     return sollbuchungList;
@@ -487,7 +507,10 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     lastschriftList.addColumn("Mandat", "mandatid");
     lastschriftList.addColumn("Mandatdatum", "mandatdatum",
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
-    lastschriftList.setContextMenu(new LastschriftMenu(lastschriftList));
+    if (showMenue)
+    {
+      lastschriftList.setContextMenu(new LastschriftMenu(lastschriftList));
+    }
     lastschriftList.setMulti(true);
     return lastschriftList;
   }
@@ -559,8 +582,11 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     }
     zusatzbetraegeList.addColumn("Zahlt selbst", "mitgliedzahltselbst",
         new JaNeinFormatter(), false, Column.ALIGN_LEFT);
-    zusatzbetraegeList
-        .setContextMenu(new ZusatzbetraegeMenu(zusatzbetraegeList));
+    if (showMenue)
+    {
+      zusatzbetraegeList
+          .setContextMenu(new ZusatzbetraegeMenu(zusatzbetraegeList));
+    }
     zusatzbetraegeList.setMulti(true);
 
     return zusatzbetraegeList;

@@ -84,6 +84,7 @@ public class VorlageControl extends FilterControl
         namenList.addItem(v);
       }
       namenList.sort();
+      namenList.restoreState();
     }
     catch (RemoteException | ApplicationException e1)
     {

@@ -18,7 +18,6 @@ package de.jost_net.JVerein.gui.control;
 
 import java.rmi.RemoteException;
 import java.util.Date;
-import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Projekt;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -75,10 +74,6 @@ public class ProjektDetailControl extends VorZurueckControl implements Savable
     }
 
     Date d = getProjekt().getStartDatum();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     startDatum = new DateInput(d, new JVDateFormatTTMMJJJJ());
     startDatum.setName("Startdatum");
     return startDatum;
@@ -92,10 +87,6 @@ public class ProjektDetailControl extends VorZurueckControl implements Savable
     }
 
     Date d = getProjekt().getEndeDatum();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     endeDatum = new DateInput(d, new JVDateFormatTTMMJJJJ());
     endeDatum.setName("Endedatum");
     return endeDatum;

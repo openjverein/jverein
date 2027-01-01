@@ -32,6 +32,7 @@ import de.jost_net.JVerein.rmi.Jahresabschluss;
 import de.jost_net.JVerein.rmi.Mail;
 import de.jost_net.JVerein.rmi.MailAnhang;
 import de.jost_net.JVerein.rmi.MailEmpfaenger;
+import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
@@ -172,6 +173,7 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     return getEmpfaenger(false);
   }
 
+  @SuppressWarnings("unchecked")
   @Override
   public List<MailEmpfaenger> getEmpfaenger(boolean reload)
       throws RemoteException
@@ -182,21 +184,16 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     }
     if (isNewObject())
     {
-      empfaenger = new ArrayList<>();
+      if (empfaenger == null)
+      {
+        empfaenger = new ArrayList<>();
+      }
       return empfaenger;
     }
     DBIterator<MailEmpfaenger> it = Einstellungen.getDBService()
         .createList(MailEmpfaenger.class);
-    it.join("mitglied");
-    it.addFilter("mitglied = mitglied.id");
     it.addFilter("mail = ?", getID());
-    it.setOrder("order by mitglied.name, mitglied.vorname");
-    empfaenger = new ArrayList<>();
-    while (it.hasNext())
-    {
-      MailEmpfaenger me = it.next();
-      empfaenger.add(me);
-    }
+    empfaenger = PseudoIterator.asList(it);
     return empfaenger;
   }
 
@@ -221,7 +218,10 @@ public class MailImpl extends AbstractJVereinDBObject implements Mail
     }
     if (isNewObject())
     {
-      anhang = new ArrayList<>();
+      if (anhang == null)
+      {
+        anhang = new ArrayList<>();
+      }
       return anhang;
     }
     DBIterator<MailAnhang> it = Einstellungen.getDBService()

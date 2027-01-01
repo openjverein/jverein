@@ -64,6 +64,7 @@ import de.jost_net.JVerein.rmi.Spendenbescheinigung;
 import de.jost_net.JVerein.rmi.Wiedervorlage;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.rmi.Zusatzfelder;
+import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.jost_net.JVerein.util.StringTool;
 import de.jost_net.JVerein.util.VorlageUtil;
@@ -464,8 +465,7 @@ public class PersonalbogenAusgabe extends AbstractAusgabe
     {
       rpt.addColumn("Mandat", Element.ALIGN_LEFT, params.getFontNormal());
       rpt.addColumn(
-          m.getMandatID() + " vom "
-              + new JVDateFormatTTMMJJJJ().format(m.getMandatDatum()),
+          m.getMandatID() + " vom " + Datum.formatDate(m.getMandatDatum()),
           Element.ALIGN_LEFT, params.getFontNormal());
     }
     if (m.getKontoinhaber() != null && !m.getKontoinhaber().isBlank())

@@ -805,7 +805,7 @@ public class AbstractPartExportDialogControl
         spaltenList.setChecked(item, settings.getBoolean(
             prefix + "anzeigen." + spalte.getColumn().getName(), true));
       }
-
+      spaltenList.restoreState();
     }
 
     if (art.equals(ExportArt.PDF))

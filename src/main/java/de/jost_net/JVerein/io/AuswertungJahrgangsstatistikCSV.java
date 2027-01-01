@@ -56,7 +56,8 @@ public class AuswertungJahrgangsstatistikCSV
   public IOFormat[] getIOFormats(Class<?> objectType, ExportOptionen optionen)
   {
     if (!Mitglied.class.isAssignableFrom(objectType)
-        || optionen == ExportOptionen.IS_NICHTMITGLIEDER)
+        || optionen == ExportOptionen.IS_NICHTMITGLIEDER
+        || optionen == ExportOptionen.IS_SELECTION)
     {
       return null;
     }

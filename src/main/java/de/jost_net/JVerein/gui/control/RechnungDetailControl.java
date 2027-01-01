@@ -147,10 +147,6 @@ public class RechnungDetailControl extends VorZurueckControl implements Savable
     }
 
     Date d = getRechnung().getDatum();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     rechnungsDatum = new DateInput(d, new JVDateFormatTTMMJJJJ());
     rechnungsDatum.setName("Rechnungsdatum");
     rechnungsDatum.disable();
@@ -165,10 +161,6 @@ public class RechnungDetailControl extends VorZurueckControl implements Savable
     }
 
     Date d = getRechnung().getFaelligkeit();
-    if (d.equals(Einstellungen.NODATE))
-    {
-      d = null;
-    }
     faelligkeit = new DateInput(d, new JVDateFormatTTMMJJJJ());
     faelligkeit.setName("Fälligkeit");
     faelligkeit.disable();

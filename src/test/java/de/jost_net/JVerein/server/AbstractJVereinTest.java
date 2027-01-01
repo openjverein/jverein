@@ -39,7 +39,10 @@ public abstract class AbstractJVereinTest
   @BeforeAll
   static synchronized void initApplication() throws Exception
   {
-    settings = Mockito.mockConstruction(Settings.class);
+    settings = Mockito.mockConstruction(Settings.class, (mock, context) -> {
+      Mockito.when(mock.getString(Mockito.anyString(), Mockito.anyString()))
+          .thenAnswer(invocation -> invocation.getArgument(1));
+    });
 
     File pluginXml = new File("plugin.xml").getAbsoluteFile();
 
@@ -74,6 +77,7 @@ public abstract class AbstractJVereinTest
     application.when(Application::getClassLoader).thenReturn(loader);
 
     Config config = mock(Config.class);
+    when(config.getLogLevel()).thenReturn("INFO");
     application.when(Application::getConfig).thenReturn(config);
 
     new ClassService().prepareClasses(manifest);

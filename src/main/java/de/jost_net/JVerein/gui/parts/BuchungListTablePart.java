@@ -21,6 +21,8 @@ import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.List;
 
+import org.eclipse.swt.widgets.Composite;
+
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
 import de.jost_net.JVerein.rmi.Buchung;
@@ -49,6 +51,55 @@ public class BuchungListTablePart extends AutoUpdateTablePart
     // ChangeListener für die Summe der ausgewählten Buchungen anhängen.
     addSelectionListener(e -> featureEvent(
         de.willuhn.jameica.gui.parts.table.Feature.Event.REFRESH, null));
+  }
+
+  @Override
+  public synchronized void paint(Composite parent) throws RemoteException
+  {
+    FeatureSummary summary = suspendSummary();
+    try
+    {
+      super.paint(parent);
+    }
+    finally
+    {
+      restoreSummary(summary);
+    }
+    featureEvent(Feature.Event.REFRESH, null);
+  }
+
+  public void replaceItems(List<Buchung> buchungen) throws RemoteException
+  {
+    FeatureSummary summary = suspendSummary();
+    try
+    {
+      removeAll();
+      for (Buchung buchung : buchungen)
+      {
+        addItem(buchung);
+      }
+    }
+    finally
+    {
+      restoreSummary(summary);
+      featureEvent(Feature.Event.REFRESH, null);
+    }
+  }
+
+  private FeatureSummary suspendSummary()
+  {
+    // Die Summenberechnung erfolgt bereits beim Erzeugen des Event-Kontexts.
+    FeatureSummary summary = getFeature(FeatureSummary.class);
+    removeFeature(FeatureSummary.class);
+    return summary;
+  }
+
+  private void restoreSummary(FeatureSummary summary)
+  {
+    if (summary != null)
+    {
+      addFeature(summary);
+    }
   }
 
   /**

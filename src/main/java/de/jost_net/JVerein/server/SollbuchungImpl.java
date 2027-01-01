@@ -442,7 +442,7 @@ public class SollbuchungImpl extends AbstractJVereinDBObject
   public List<Sollbuchung> getList(Map<Filter, Object> filterMap)
       throws RemoteException, ApplicationException
   {
-    return new SollbuchungQuery(filterMap, false, null).get();
+    return new SollbuchungQuery(filterMap).get();
   }
 
   @Override

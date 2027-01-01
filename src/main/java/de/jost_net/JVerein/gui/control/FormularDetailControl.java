@@ -393,6 +393,7 @@ public class FormularDetailControl extends VorZurueckControl implements Savable
       formularfelderList.addItem(formularfelder.next());
     }
     formularfelderList.sort();
+    formularfelderList.restoreState();
   }
 
   @Override

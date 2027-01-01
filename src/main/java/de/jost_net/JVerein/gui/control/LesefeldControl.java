@@ -203,6 +203,7 @@ public class LesefeldControl extends FilterControl
         lesefeldList.addItem(l);
       }
       lesefeldList.sort();
+      lesefeldList.restoreState();
     }
     catch (RemoteException ex)
     {

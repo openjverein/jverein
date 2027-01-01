@@ -176,6 +176,7 @@ public class ArbeitseinsatzAuswertungPart extends JVereinTablePart
           arbeitseinsatzueberpruefungList.addItem(o);
         }
         arbeitseinsatzueberpruefungList.sort();
+        arbeitseinsatzueberpruefungList.restoreState();
       }
     }
     catch (RemoteException e)

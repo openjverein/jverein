@@ -83,6 +83,7 @@ public class WiedervorlageList extends JVereinTablePart
         wiedervorlageList.addItem(wiedervorlage);
       }
       wiedervorlageList.sort();
+      wiedervorlageList.restoreState();
     }
     catch (RemoteException e)
     {

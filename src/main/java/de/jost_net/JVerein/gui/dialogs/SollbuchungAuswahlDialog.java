@@ -149,7 +149,7 @@ public class SollbuchungAuswahlDialog extends AbstractDialog<Object>
         close();
       }
     };
-    sollbuchunglist = control.getTablePart(action, true, multi);
+    sollbuchunglist = control.getTablePart(action, multi);
     sollbuchunglist.paint(tabNurIst.getComposite());
 
     TabGroup tabSollIst = new TabGroup(folder,

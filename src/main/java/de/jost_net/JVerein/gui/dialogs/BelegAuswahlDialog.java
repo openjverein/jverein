@@ -117,7 +117,7 @@ public class BelegAuswahlDialog extends AbstractDialog<Beleg[]>
       }
       data = auswahl;
       close();
-    }, null, true, "document-save.png");
+    }, null, false, "document-save.png");
     buttons.addButton("Abbrechen", e -> close(), null, false,
         "process-stop.png");
     buttons.paint(parent);

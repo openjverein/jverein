@@ -121,6 +121,7 @@ public class JVereinTablePart extends TablePart implements IJVereinPart
     super(list, action);
     setRememberColWidths(true);
     setRememberOrder(true);
+    setRememberState(true);
     addFeature(new FeatureShortcut());
   }
 

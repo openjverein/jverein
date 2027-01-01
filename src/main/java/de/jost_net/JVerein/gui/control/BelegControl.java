@@ -144,6 +144,7 @@ public class BelegControl extends FilterControl
       {
         docsList.addItem(beleg);
       }
+      docsList.restoreState();
     }
     catch (RemoteException e1)
     {

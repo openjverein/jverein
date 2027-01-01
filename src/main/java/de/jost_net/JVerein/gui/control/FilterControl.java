@@ -694,14 +694,14 @@ public abstract class FilterControl extends AbstractListeControl
             "Der Tabellenpart unterstützt keinen Listen-Refresh");
       }
 
-      Iterable<?> items = Einstellungen.getList(objectClass,
-          getFilter());
+      Iterable<?> items = Einstellungen.getList(objectClass, getFilter());
       table.removeAll();
       for (Object item : items)
       {
         table.addItem(item);
       }
       table.sort();
+      table.restoreState();
     }
     catch (RemoteException e)
     {

@@ -380,6 +380,7 @@ public class VorlageUtil
         case BELEGGRUPPEN_DATEINAME:
         case BELEGGRUPPEN_TITEL:
         case BELEGGRUPPEN_SUBTITEL:
+        case BELEG_BUCHUNGEN_EXPORT_DATEINAME:
           // Bei zip oder einzelnes Dokument für mehrere Einträge
           // Nur die allgemeine Map
           break;
@@ -810,6 +811,7 @@ public class VorlageUtil
         case BELEGGRUPPEN_DATEINAME:
         case BELEGGRUPPEN_TITEL:
         case BELEGGRUPPEN_SUBTITEL:
+        case BELEG_BUCHUNGEN_EXPORT_DATEINAME:
           // Bei zip oder einzelnes Dokument für mehrere Einträge
           // Nur die allgemeine Map
           break;
