@@ -80,17 +80,17 @@ public class UeberweisungAusgabe
     switch (ausgabe)
     {
       case SEPA_DATEI:
-        return dateiausgabe(ueberweisungen, file, faell, ausgabe);
+        return dateiausgabe(ueberweisungen, file, faell);
 
       case HIBISCUS:
-        return hibiscusausgabe(ueberweisungen, file, faell, ausgabe);
+        return hibiscusausgabe(ueberweisungen, faell);
     }
     return -1;
   }
 
   @SuppressWarnings("unchecked")
   private int dateiausgabe(ArrayList<Ueberweisung> ueberweisungen, File file,
-      Date faell, SepaAusgabe ausgabe) throws Exception
+      Date faell) throws Exception
   {
     SepaVersion sepaVersion = SepaVersion
         .byURN((String) Einstellungen.getEinstellung(Property.CT1SEPAVERSION));
@@ -149,8 +149,8 @@ public class UeberweisungAusgabe
     return counter;
   }
 
-  private int hibiscusausgabe(ArrayList<Ueberweisung> ueberweisungen, File file,
-      Date faell, SepaAusgabe ct1ausgabe) throws Exception
+  private int hibiscusausgabe(ArrayList<Ueberweisung> ueberweisungen,
+      Date faell) throws Exception
   {
     try
     {
@@ -201,9 +201,9 @@ public class UeberweisungAusgabe
         }
         ue.setGegenkontoBLZ(ueberweisung.getBic());
         ue.setGegenkontoNummer(ueberweisung.getIban());
-        // ue.setEndtoEndId(ueberweisung.getMandatID());
         if (ueberweisung.getMitglied() != null)
         {
+          ue.setEndtoEndId(ueberweisung.getMitglied().getID());
           ue.setGegenkontoName(
               StringTool.getStringWithMaxLength(
                   Zeichen.convert(ueberweisung.getMitglied()
