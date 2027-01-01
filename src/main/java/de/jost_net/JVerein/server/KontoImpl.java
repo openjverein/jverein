@@ -409,29 +409,33 @@ public class KontoImpl extends AbstractBelegDBObjectImpl implements Konto
   @Override
   public void insert() throws RemoteException, ApplicationException
   {
-    DBTransaction.starten();
     try
     {
-      super.insert();
+      DBTransaction.run(() -> {
+        super.insert();
 
-      // Bei neuem Konto Anfangsbestand anlegen
-      if (getEroeffnung() != null)
-      {
-        Anfangsbestand ab = Einstellungen.getDBService()
-            .createObject(Anfangsbestand.class, null);
-        ab.setKonto(this);
-        ab.setDatum(getEroeffnung());
-        ab.setBetrag(BigDecimal.ZERO);
-        ab.store();
-        Logger.info("Anfangsbestand für neues Konto " + getBezeichnung()
-            + " gespeichert");
-        DBTransaction.commit();
-      }
+        // Bei neuem Konto Anfangsbestand anlegen
+        if (getEroeffnung() != null)
+        {
+          Anfangsbestand ab = Einstellungen.getDBService()
+              .createObject(Anfangsbestand.class, null);
+          ab.setKonto(this);
+          ab.setDatum(getEroeffnung());
+          ab.setBetrag(BigDecimal.ZERO);
+          ab.store();
+          Logger.info("Anfangsbestand für neues Konto " + getBezeichnung()
+              + " gespeichert");
+        }
+      });
+    }
+    catch (RemoteException | ApplicationException e)
+    {
+      throw e;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
-      throw e;
+      throw new ApplicationException(
+          "Fehler beim Speichern des Kontos: " + e.getMessage());
     }
   }
 

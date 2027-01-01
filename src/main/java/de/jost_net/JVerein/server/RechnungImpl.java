@@ -26,6 +26,7 @@ import java.util.Set;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
+import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Queries.RechnungQuery;
 import de.jost_net.JVerein.Variable.AllgemeineMap;
 import de.jost_net.JVerein.Variable.MitgliedMap;
@@ -704,54 +705,57 @@ public class RechnungImpl extends AbstractJVereinDBObject
     {
       try
       {
-        transactionBegin();
+        DBTransaction.run(() -> {
+          // Speichern, damit es schon eine ID gibt
+          super.store();
 
-        // Speichern, damit es schon eine ID gibt
-        super.store();
+          // Rechnungsnummer erstellen
+          Map<String, Object> map = new AllgemeineMap().getMap(null);
+          map = new RechnungMap().getMap(this, map);
+          if (getMitglied() != null)
+          {
+            map = new MitgliedMap().getMap(getMitglied(), map);
+          }
+          Integer nr = (Integer) Einstellungen
+              .getEinstellung(Property.RECHNUNG_ZAHLER);
+          map.put(RechnungVar.RECHNUNG_ZAEHLER.getName(), StringTool.lpad(
+              nr.toString(),
+              (Integer) Einstellungen.getEinstellung(Property.ZAEHLERLAENGE),
+              "0"));
 
-        // Rechnungsnummer erstellen
-        Map<String, Object> map = new AllgemeineMap().getMap(null);
-        map = new RechnungMap().getMap(this, map);
-        if (getMitglied() != null)
-        {
-          map = new MitgliedMap().getMap(getMitglied(), map);
-        }
-        Integer nr = (Integer) Einstellungen
-            .getEinstellung(Property.RECHNUNG_ZAHLER);
-        map.put(RechnungVar.RECHNUNG_ZAEHLER.getName(),
-            StringTool.lpad(nr.toString(),
-                (Integer) Einstellungen.getEinstellung(Property.ZAEHLERLAENGE),
-                "0"));
+          String nummer = VelocityTool.eval(map,
+              (String) Einstellungen.getEinstellung(Property.RECHNUNGSNUMMER));
 
-        String nummer = VelocityTool.eval(map,
-            (String) Einstellungen.getEinstellung(Property.RECHNUNGSNUMMER));
+          if (nummer.length() > 50)
+          {
+            throw new ApplicationException(
+                "Rechnungsnummer zu lang, maximal 50 Zeichen erlaubt!");
+          }
+          setNummer(nummer);
 
-        if (nummer.length() > 50)
-        {
-          throw new ApplicationException(
-              "Rechnungsnummer zu lang, maximal 50 Zeichen erlaubt!");
-        }
-        setNummer(nummer);
+          // Prüfen, ob es schon eine Rechnung mit dieser Nummer gibt
+          DBIterator<?> it = getList();
+          it.addFilter("nummer = ?", nummer);
+          if (it.hasNext())
+          {
+            throw new ApplicationException(
+                "Rechnung mit dieser Nummer existiert bereits. Rechnungsnummer in Einstellungen korrigieren!");
+          }
 
-        // Prüfen, ob es schon eine Rechnung mit dieser Nummer gibt
-        DBIterator<?> it = getList();
-        it.addFilter("nummer = ?", nummer);
-        if (it.hasNext())
-        {
-          throw new ApplicationException(
-              "Rechnung mit dieser Nummer existiert bereits. Rechnungsnummer in Einstellungen korrigieren!");
-        }
+          super.store();
 
-        super.store();
-
-        Einstellungen.setEinstellung(Property.RECHNUNG_ZAHLER, nr + 1);
-
-        transactionCommit();
+          Einstellungen.setEinstellung(Property.RECHNUNG_ZAHLER, nr + 1);
+        });
+      }
+      catch (ApplicationException | RemoteException e)
+      {
+        throw e;
       }
       catch (Exception e)
       {
-        transactionRollback();
-        throw e;
+        Logger.error("Fehler beim Speichern der Rechung", e);
+        throw new ApplicationException(
+            "Fehler beim Speichern der Rechung: " + e.getMessage());
       }
     }
     else

@@ -2573,49 +2573,51 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
-      Einstellungen.setEinstellung(Property.NAME,
-          (String) getName().getValue());
-      Einstellungen.setEinstellung(Property.STRASSE,
-          (String) getStrasse().getValue());
-      Einstellungen.setEinstellung(Property.PLZ, (String) getPlz().getValue());
-      Einstellungen.setEinstellung(Property.ORT, (String) getOrt().getValue());
-      Einstellungen.setEinstellung(Property.BIC, (String) getBic().getValue());
-      String ib = (String) getIban().getValue();
-      if (ib == null || ib.isBlank())
-        Einstellungen.setEinstellung(Property.IBAN, null);
-      else
-        Einstellungen.setEinstellung(Property.IBAN,
-            ib.toUpperCase().replace(" ", ""));
-      Einstellungen.setEinstellung(Property.GLAEUBIGERID,
-          (String) getGlaeubigerID().getValue());
-      if (getStaat().getValue() == null)
-      {
-        throw new ApplicationException("Bitte Staat auswählen");
-      }
-      Einstellungen.setEinstellung(Property.STAAT,
-          ((Staat) getStaat().getValue()).getKey());
-      Einstellungen.setEinstellung(Property.USTID,
-          (String) getUstID().getValue());
-      Einstellungen.setEinstellung(Property.GEBURTSDATUMPFLICHT,
-          (Boolean) geburtsdatumpflicht.getValue());
-      Einstellungen.setEinstellung(Property.NICHTMITGLIEDGEBURTSDATUMPFLICHT,
-          (Boolean) nichtmitgliedgeburtsdatumpflicht.getValue());
-      Einstellungen.setEinstellung(Property.EINTRITTSDATUMPFLICHT,
-          (Boolean) eintrittsdatumpflicht.getValue());
-      Einstellungen.setEinstellung(Property.JMITGLIEDPFLICHTEIGENSCHAFTEN,
-          (Boolean) jmitgliedpflichteigenschaften.getValue());
-      Einstellungen.setEinstellung(Property.JNICHTMITGLIEDPFLICHTEIGENSCHAFTEN,
-          (Boolean) jnichtmitgliedpflichteigenschaften.getValue());
-      Einstellungen.setEinstellung(Property.NICHTMITGLIEDPFLICHTEIGENSCHAFTEN,
-          (Boolean) nichtmitgliedpflichteigenschaften.getValue());
-      DBTransaction.commit();
-
+      DBTransaction.run(() -> {
+        Einstellungen.setEinstellung(Property.NAME,
+            (String) getName().getValue());
+        Einstellungen.setEinstellung(Property.STRASSE,
+            (String) getStrasse().getValue());
+        Einstellungen.setEinstellung(Property.PLZ,
+            (String) getPlz().getValue());
+        Einstellungen.setEinstellung(Property.ORT,
+            (String) getOrt().getValue());
+        Einstellungen.setEinstellung(Property.BIC,
+            (String) getBic().getValue());
+        String ib = (String) getIban().getValue();
+        if (ib == null || ib.isBlank())
+          Einstellungen.setEinstellung(Property.IBAN, null);
+        else
+          Einstellungen.setEinstellung(Property.IBAN,
+              ib.toUpperCase().replace(" ", ""));
+        Einstellungen.setEinstellung(Property.GLAEUBIGERID,
+            (String) getGlaeubigerID().getValue());
+        if (getStaat().getValue() == null)
+        {
+          throw new ApplicationException("Bitte Staat auswählen");
+        }
+        Einstellungen.setEinstellung(Property.STAAT,
+            ((Staat) getStaat().getValue()).getKey());
+        Einstellungen.setEinstellung(Property.USTID,
+            (String) getUstID().getValue());
+        Einstellungen.setEinstellung(Property.GEBURTSDATUMPFLICHT,
+            (Boolean) geburtsdatumpflicht.getValue());
+        Einstellungen.setEinstellung(Property.NICHTMITGLIEDGEBURTSDATUMPFLICHT,
+            (Boolean) nichtmitgliedgeburtsdatumpflicht.getValue());
+        Einstellungen.setEinstellung(Property.EINTRITTSDATUMPFLICHT,
+            (Boolean) eintrittsdatumpflicht.getValue());
+        Einstellungen.setEinstellung(Property.JMITGLIEDPFLICHTEIGENSCHAFTEN,
+            (Boolean) jmitgliedpflichteigenschaften.getValue());
+        Einstellungen.setEinstellung(
+            Property.JNICHTMITGLIEDPFLICHTEIGENSCHAFTEN,
+            (Boolean) jnichtmitgliedpflichteigenschaften.getValue());
+        Einstellungen.setEinstellung(Property.NICHTMITGLIEDPFLICHTEIGENSCHAFTEN,
+            (Boolean) nichtmitgliedpflichteigenschaften.getValue());
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen Allgemein gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -2625,106 +2627,105 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
-      Einstellungen.setEinstellung(Property.STERBEDATUM,
-          (Boolean) sterbedatum.getValue());
-      Einstellungen.setEinstellung(Property.KOMMUNIKATIONSDATEN,
-          (Boolean) kommunikationsdaten.getValue());
-      Einstellungen.setEinstellung(Property.SEKUNDAEREBEITRAGSGRUPPEN,
-          (Boolean) sekundaerebeitragsgruppen.getValue());
-      Einstellungen.setEinstellung(Property.ZUKUENFTIGEBEITRAGSGRUPPEN,
-          (Boolean) zukuenftigebeitragsgruppen.getValue());
-      Einstellungen.setEinstellung(Property.ZUSATZBETRAG,
-          (Boolean) zusatzbetrag.getValue());
-      Einstellungen.setEinstellung(Property.VERMERKE,
-          (Boolean) vermerke.getValue());
-      Einstellungen.setEinstellung(Property.WIEDERVORLAGE,
-          (Boolean) wiedervorlage.getValue());
-      Einstellungen.setEinstellung(Property.LEHRGAENGE,
-          (Boolean) lehrgaenge.getValue());
-      Einstellungen.setEinstellung(Property.JURISTISCHEPERSONEN,
-          (Boolean) juristischepersonen.getValue());
-      Einstellungen.setEinstellung(Property.MITGLIEDFOTO,
-          (Boolean) mitgliedfoto.getValue());
-      Einstellungen.setEinstellung(Property.USEZUSATZFELDER,
-          (Boolean) usezusatzfelder.getValue());
-      Einstellungen.setEinstellung(Property.USELESEFELDER,
-          (Boolean) uselesefelder.getValue());
-      Einstellungen.setEinstellung(Property.ZUSATZADRESSEN,
-          (Boolean) zusatzadressen.getValue());
-      Einstellungen.setEinstellung(Property.AUSLANDSADRESSEN,
-          (Boolean) auslandsadressen.getValue());
-      Einstellungen.setEinstellung(Property.ARBEITSEINSATZ,
-          (Boolean) arbeitseinsatz.getValue());
-      Einstellungen.setEinstellung(Property.DOKUMENTENSPEICHERUNG,
-          (Boolean) dokumentenspeicherung.getValue());
-      if (dokumentenspeicherung_messaging != null)
-      {
-        Einstellungen.setEinstellung(Property.DOKUMENTSPEICHERUNG_MESSAGING,
-            (Boolean) dokumentenspeicherung_messaging.getValue());
-      }
-      Einstellungen.setEinstellung(Property.INDIVIDUELLEBEITRAEGE,
-          (Boolean) individuellebeitraege.getValue());
-      Einstellungen.setEinstellung(Property.EXTERNEMITGLIEDSNUMMER,
-          (Boolean) externemitgliedsnummer.getValue());
-      Einstellungen.setEinstellung(Property.SUMMENANLAGENKONTO,
-          (Boolean) summenAnlagenkonto.getValue());
-      Einstellungen.setEinstellung(Property.LEERESPALTE,
-          (Boolean) leerespalte.getValue());
-      Altermodel amValue = (Altermodel) altersmodel.getValue();
-      Einstellungen.setEinstellung(Property.ALTERSMODEL, amValue.getKey());
-      AbstractInputAuswahl bbaAuswahl = (AbstractInputAuswahl) buchungBuchungsartAuswahl
-          .getValue();
-      Einstellungen.setEinstellung(Property.BUCHUNGBUCHUNGSARTAUSWAHL,
-          bbaAuswahl.getKey());
-      AbstractInputAuswahl mAuswahl = (AbstractInputAuswahl) mitgliedAuswahl
-          .getValue();
-      Einstellungen.setEinstellung(Property.MITGLIEDAUSWAHL, mAuswahl.getKey());
-      Einstellungen.setEinstellung(Property.BUCHUNGSARTSORT,
-          ((BuchungsartSort) buchungsartsort.getValue()).getKey());
-      Einstellungen.setEinstellung(Property.BUCHUNGSARTANZEIGE,
-          ((BuchungsartAnzeige) buchungsartanzeige.getValue()).getKey());
-      if (((AfaOrt) afaort.getValue()).getKey() == 0)
-        Einstellungen.setEinstellung(Property.AFAINJAHRESABSCHLUSS, false);
-      else
-        Einstellungen.setEinstellung(Property.AFAINJAHRESABSCHLUSS, true);
-      Einstellungen.setEinstellung(Property.MITGLIEDSNUMMERANZEIGEN,
-          (Boolean) nummeranzeigen.getValue());
-      Einstellungen.setEinstellung(Property.ANLAGENKONTEN,
-          (Boolean) anlagenkonten.getValue());
-      Einstellungen.setEinstellung(Property.FAMILIENBEITRAG,
-          (Boolean) familienbeitrag.getValue());
-      Einstellungen.setEinstellung(Property.RUECKLAGENKONTEN,
-          (Boolean) ruecklagenkonten.getValue());
-      Einstellungen.setEinstellung(Property.VERBINDLICHKEITEN_FORDERUNGEN,
-          (Boolean) verbindlichkeitenforderungen.getValue());
-      Einstellungen.setEinstellung(Property.MITTELVERWENDUNG,
-          (Boolean) mittelverwendung.getValue());
-      Einstellungen.setEinstellung(Property.PROJEKTEANZEIGEN,
-          (Boolean) projekte.getValue());
-      Einstellungen.setEinstellung(Property.SPENDENBESCHEINIGUNGENANZEIGEN,
-          (Boolean) spendenbescheinigungen.getValue());
-      Einstellungen.setEinstellung(Property.RECHNUNGENANZEIGEN,
-          (Boolean) rechnungen.getValue());
-      Einstellungen.setEinstellung(Property.UNTERDRUECKUNGOHNEBUCHUNG,
-          (Boolean) unterdrueckungohnebuchung.getValue());
-      Integer ulength = (Integer) unterdrueckunglaenge.getValue();
-      Einstellungen.setEinstellung(Property.UNTERDRUECKUNGLAENGE, ulength);
-      Integer klength = (Integer) unterdrueckungkonten.getValue();
-      Einstellungen.setEinstellung(Property.UNTERDRUECKUNGKONTEN, klength);
-      Einstellungen.setEinstellung(Property.WIRTSCHAFTSPLANANZEIGEN,
-          wirtschaftsplanung.getValue());
-      Einstellungen.setEinstellung(Property.ABWEICHENDEZAHLER,
-          (Boolean) abweichendezahler.getValue());
+      DBTransaction.run(() -> {
+        Einstellungen.setEinstellung(Property.STERBEDATUM,
+            (Boolean) sterbedatum.getValue());
+        Einstellungen.setEinstellung(Property.KOMMUNIKATIONSDATEN,
+            (Boolean) kommunikationsdaten.getValue());
+        Einstellungen.setEinstellung(Property.SEKUNDAEREBEITRAGSGRUPPEN,
+            (Boolean) sekundaerebeitragsgruppen.getValue());
+        Einstellungen.setEinstellung(Property.ZUKUENFTIGEBEITRAGSGRUPPEN,
+            (Boolean) zukuenftigebeitragsgruppen.getValue());
+        Einstellungen.setEinstellung(Property.ZUSATZBETRAG,
+            (Boolean) zusatzbetrag.getValue());
+        Einstellungen.setEinstellung(Property.VERMERKE,
+            (Boolean) vermerke.getValue());
+        Einstellungen.setEinstellung(Property.WIEDERVORLAGE,
+            (Boolean) wiedervorlage.getValue());
+        Einstellungen.setEinstellung(Property.LEHRGAENGE,
+            (Boolean) lehrgaenge.getValue());
+        Einstellungen.setEinstellung(Property.JURISTISCHEPERSONEN,
+            (Boolean) juristischepersonen.getValue());
+        Einstellungen.setEinstellung(Property.MITGLIEDFOTO,
+            (Boolean) mitgliedfoto.getValue());
+        Einstellungen.setEinstellung(Property.USEZUSATZFELDER,
+            (Boolean) usezusatzfelder.getValue());
+        Einstellungen.setEinstellung(Property.USELESEFELDER,
+            (Boolean) uselesefelder.getValue());
+        Einstellungen.setEinstellung(Property.ZUSATZADRESSEN,
+            (Boolean) zusatzadressen.getValue());
+        Einstellungen.setEinstellung(Property.AUSLANDSADRESSEN,
+            (Boolean) auslandsadressen.getValue());
+        Einstellungen.setEinstellung(Property.ARBEITSEINSATZ,
+            (Boolean) arbeitseinsatz.getValue());
+        Einstellungen.setEinstellung(Property.DOKUMENTENSPEICHERUNG,
+            (Boolean) dokumentenspeicherung.getValue());
+        if (dokumentenspeicherung_messaging != null)
+        {
+          Einstellungen.setEinstellung(Property.DOKUMENTSPEICHERUNG_MESSAGING,
+              (Boolean) dokumentenspeicherung_messaging.getValue());
+        }
+        Einstellungen.setEinstellung(Property.INDIVIDUELLEBEITRAEGE,
+            (Boolean) individuellebeitraege.getValue());
+        Einstellungen.setEinstellung(Property.EXTERNEMITGLIEDSNUMMER,
+            (Boolean) externemitgliedsnummer.getValue());
+        Einstellungen.setEinstellung(Property.SUMMENANLAGENKONTO,
+            (Boolean) summenAnlagenkonto.getValue());
+        Einstellungen.setEinstellung(Property.LEERESPALTE,
+            (Boolean) leerespalte.getValue());
+        Altermodel amValue = (Altermodel) altersmodel.getValue();
+        Einstellungen.setEinstellung(Property.ALTERSMODEL, amValue.getKey());
+        AbstractInputAuswahl bbaAuswahl = (AbstractInputAuswahl) buchungBuchungsartAuswahl
+            .getValue();
+        Einstellungen.setEinstellung(Property.BUCHUNGBUCHUNGSARTAUSWAHL,
+            bbaAuswahl.getKey());
+        AbstractInputAuswahl mAuswahl = (AbstractInputAuswahl) mitgliedAuswahl
+            .getValue();
+        Einstellungen.setEinstellung(Property.MITGLIEDAUSWAHL,
+            mAuswahl.getKey());
+        Einstellungen.setEinstellung(Property.BUCHUNGSARTSORT,
+            ((BuchungsartSort) buchungsartsort.getValue()).getKey());
+        Einstellungen.setEinstellung(Property.BUCHUNGSARTANZEIGE,
+            ((BuchungsartAnzeige) buchungsartanzeige.getValue()).getKey());
+        if (((AfaOrt) afaort.getValue()).getKey() == 0)
+          Einstellungen.setEinstellung(Property.AFAINJAHRESABSCHLUSS, false);
+        else
+          Einstellungen.setEinstellung(Property.AFAINJAHRESABSCHLUSS, true);
+        Einstellungen.setEinstellung(Property.MITGLIEDSNUMMERANZEIGEN,
+            (Boolean) nummeranzeigen.getValue());
+        Einstellungen.setEinstellung(Property.ANLAGENKONTEN,
+            (Boolean) anlagenkonten.getValue());
+        Einstellungen.setEinstellung(Property.FAMILIENBEITRAG,
+            (Boolean) familienbeitrag.getValue());
+        Einstellungen.setEinstellung(Property.RUECKLAGENKONTEN,
+            (Boolean) ruecklagenkonten.getValue());
+        Einstellungen.setEinstellung(Property.VERBINDLICHKEITEN_FORDERUNGEN,
+            (Boolean) verbindlichkeitenforderungen.getValue());
+        Einstellungen.setEinstellung(Property.MITTELVERWENDUNG,
+            (Boolean) mittelverwendung.getValue());
+        Einstellungen.setEinstellung(Property.PROJEKTEANZEIGEN,
+            (Boolean) projekte.getValue());
+        Einstellungen.setEinstellung(Property.SPENDENBESCHEINIGUNGENANZEIGEN,
+            (Boolean) spendenbescheinigungen.getValue());
+        Einstellungen.setEinstellung(Property.RECHNUNGENANZEIGEN,
+            (Boolean) rechnungen.getValue());
+        Einstellungen.setEinstellung(Property.UNTERDRUECKUNGOHNEBUCHUNG,
+            (Boolean) unterdrueckungohnebuchung.getValue());
+        Integer ulength = (Integer) unterdrueckunglaenge.getValue();
+        Einstellungen.setEinstellung(Property.UNTERDRUECKUNGLAENGE, ulength);
+        Integer klength = (Integer) unterdrueckungkonten.getValue();
+        Einstellungen.setEinstellung(Property.UNTERDRUECKUNGKONTEN, klength);
+        Einstellungen.setEinstellung(Property.WIRTSCHAFTSPLANANZEIGEN,
+            wirtschaftsplanung.getValue());
+        Einstellungen.setEinstellung(Property.ABWEICHENDEZAHLER,
+            (Boolean) abweichendezahler.getValue());
 
-      DBTransaction.commit();
-
+      });
       reloadNavigation();
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -2766,55 +2767,53 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
 
-      Beitragsmodel bm = (Beitragsmodel) beitragsmodel.getValue();
-      Einstellungen.setEinstellung(Property.BEITRAGSMODEL, bm.getKey());
-      ArbeitsstundenModel am = (ArbeitsstundenModel) arbeitsstundenmodel
-          .getValue();
-      Einstellungen.setEinstellung(Property.ARBEITSSTUNDENMODEL, am.getKey());
-      SepaMandatIdSource sepaSource = (SepaMandatIdSource) sepamandatidsourcemodel
-          .getValue();
-      Einstellungen.setEinstellung(Property.SEPAMANDATIDSOURCE,
-          sepaSource.getKey());
-      Zahlungsrhythmus zr = (Zahlungsrhythmus) zahlungsrhytmus.getValue();
-      Einstellungen.setEinstellung(Property.ZAHLUNGSRHYTMUS, zr.getKey());
-      Zahlungsweg zw = (Zahlungsweg) zahlungsweg.getValue();
-      Einstellungen.setEinstellung(Property.ZAHLUNGSWEG, zw.getKey());
-      Zahlungsweg nmzw = (Zahlungsweg) nmzahlungsweg.getValue();
-      Einstellungen.setEinstellung(Property.NMZAHLUNGSWEG, nmzw.getKey());
-      SEPALandObject slo = (SEPALandObject) getDefaultSEPALand().getValue();
-      Einstellungen.setEinstellung(Property.DEFAULTLAND,
-          slo.getLand().getKennzeichen());
-      Einstellungen.setEinstellung(Property.SEPAVERSION,
-          ((SepaVersion) sepaversion.getValue()).getFile());
-      Einstellungen.setEinstellung(Property.CT1SEPAVERSION,
-          ((SepaVersion) ct1sepaversion.getValue()).getFile());
-      Einstellungen.setEinstellung(Property.SEPADATUMOFFSET,
-          (Integer) sepadatumoffset.getValue());
-      Einstellungen.setEinstellung(Property.ABRLABSCHLIESSEN,
-          (Boolean) abrlabschliessen.getValue());
-      Einstellungen.setEinstellung(Property.BEITRAGALTERSSTUFEN,
-          (String) beitragaltersstufen.getValue());
-      if (verrechnungskonto.getValue() != null)
-      {
-        Einstellungen.setEinstellung(Property.VERRECHNUNGSKONTOID,
-            (Integer.parseInt(
-                (String) ((Konto) verrechnungskonto.getValue()).getID())));
-      }
-      Einstellungen.setEinstellung(Property.ZUSATZBETRAGAUSGETRETENE,
-          (Boolean) zusatzbetragAusgetretene.getValue());
-      Einstellungen.setEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT,
-          (Boolean) keineistbuchungbeilastschrift.getValue());
-      Einstellungen.setEinstellung(Property.ZAHLERBEILASTSCHRIFT,
-          (Boolean) zahlerbeilastschrift.getValue());
-      DBTransaction.commit();
-
+        Beitragsmodel bm = (Beitragsmodel) beitragsmodel.getValue();
+        Einstellungen.setEinstellung(Property.BEITRAGSMODEL, bm.getKey());
+        ArbeitsstundenModel am = (ArbeitsstundenModel) arbeitsstundenmodel
+            .getValue();
+        Einstellungen.setEinstellung(Property.ARBEITSSTUNDENMODEL, am.getKey());
+        SepaMandatIdSource sepaSource = (SepaMandatIdSource) sepamandatidsourcemodel
+            .getValue();
+        Einstellungen.setEinstellung(Property.SEPAMANDATIDSOURCE,
+            sepaSource.getKey());
+        Zahlungsrhythmus zr = (Zahlungsrhythmus) zahlungsrhytmus.getValue();
+        Einstellungen.setEinstellung(Property.ZAHLUNGSRHYTMUS, zr.getKey());
+        Zahlungsweg zw = (Zahlungsweg) zahlungsweg.getValue();
+        Einstellungen.setEinstellung(Property.ZAHLUNGSWEG, zw.getKey());
+        Zahlungsweg nmzw = (Zahlungsweg) nmzahlungsweg.getValue();
+        Einstellungen.setEinstellung(Property.NMZAHLUNGSWEG, nmzw.getKey());
+        SEPALandObject slo = (SEPALandObject) getDefaultSEPALand().getValue();
+        Einstellungen.setEinstellung(Property.DEFAULTLAND,
+            slo.getLand().getKennzeichen());
+        Einstellungen.setEinstellung(Property.SEPAVERSION,
+            ((SepaVersion) sepaversion.getValue()).getFile());
+        Einstellungen.setEinstellung(Property.CT1SEPAVERSION,
+            ((SepaVersion) ct1sepaversion.getValue()).getFile());
+        Einstellungen.setEinstellung(Property.SEPADATUMOFFSET,
+            (Integer) sepadatumoffset.getValue());
+        Einstellungen.setEinstellung(Property.ABRLABSCHLIESSEN,
+            (Boolean) abrlabschliessen.getValue());
+        Einstellungen.setEinstellung(Property.BEITRAGALTERSSTUFEN,
+            (String) beitragaltersstufen.getValue());
+        if (verrechnungskonto.getValue() != null)
+        {
+          Einstellungen.setEinstellung(Property.VERRECHNUNGSKONTOID,
+              (Integer.parseInt(
+                  (String) ((Konto) verrechnungskonto.getValue()).getID())));
+        }
+        Einstellungen.setEinstellung(Property.ZUSATZBETRAGAUSGETRETENE,
+            (Boolean) zusatzbetragAusgetretene.getValue());
+        Einstellungen.setEinstellung(Property.KEINEISTBUCHUNGBEILASTSCHRIFT,
+            (Boolean) keineistbuchungbeilastschrift.getValue());
+        Einstellungen.setEinstellung(Property.ZAHLERBEILASTSCHRIFT,
+            (Boolean) zahlerbeilastschrift.getValue());
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -2893,30 +2892,29 @@ public class EinstellungControl extends AbstractControl
       Einstellungen.setBelegeAllgemeinVerzeichnis(
           (String) belegAllgemeinVerzeichnis.getValue());
 
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
 
-      Einstellungen.setEinstellung(Property.BELEGNUMMER_BUCHUNG,
-          (String) belegnummerBuchung.getValue());
-      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_BUCHUNG,
-          (Integer) belegZaehlerBuchung.getValue());
+        Einstellungen.setEinstellung(Property.BELEGNUMMER_BUCHUNG,
+            (String) belegnummerBuchung.getValue());
+        Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_BUCHUNG,
+            (Integer) belegZaehlerBuchung.getValue());
 
-      Einstellungen.setEinstellung(Property.BELEGNUMMER_SONSTIGES,
-          (String) belegnummerSonstiges.getValue());
-      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_SONSTIGES,
-          (Integer) belegZaehlerSonstiges.getValue());
+        Einstellungen.setEinstellung(Property.BELEGNUMMER_SONSTIGES,
+            (String) belegnummerSonstiges.getValue());
+        Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_SONSTIGES,
+            (Integer) belegZaehlerSonstiges.getValue());
 
-      Einstellungen.setEinstellung(Property.BELEGNUMMER_MITGLIED,
-          (String) belegnummerMitglied.getValue());
-      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_MITGLIED,
-          (Integer) belegZaehlerMitglied.getValue());
+        Einstellungen.setEinstellung(Property.BELEGNUMMER_MITGLIED,
+            (String) belegnummerMitglied.getValue());
+        Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_MITGLIED,
+            (Integer) belegZaehlerMitglied.getValue());
 
-      Einstellungen.setEinstellung(Property.BELEGNUMMER_KONTO,
-          (String) belegnummerKonto.getValue());
-      Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_KONTO,
-          (Integer) belegZaehlerKonto.getValue());
+        Einstellungen.setEinstellung(Property.BELEGNUMMER_KONTO,
+            (String) belegnummerKonto.getValue());
+        Einstellungen.setEinstellung(Property.BELEG_ZAEHLER_KONTO,
+            (Integer) belegZaehlerKonto.getValue());
 
-      DBTransaction.commit();
-
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
     catch (OperationCanceledException e)
@@ -2925,7 +2923,6 @@ public class EinstellungControl extends AbstractControl
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -2935,71 +2932,69 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
 
-      Einstellungen.setEinstellung(Property.FINANZAMT,
-          (String) getFinanzamt().getValue());
-      Einstellungen.setEinstellung(Property.STEUERNUMMER,
-          (String) getSteuernummer().getValue());
-      Einstellungen.setEinstellung(Property.BESCHEIDDATUM,
-          (Date) getBescheiddatum().getValue());
-      Einstellungen.setEinstellung(Property.VORLAEUFIG,
-          (Boolean) getVorlaeufig().getValue());
-      Einstellungen.setEinstellung(Property.VERANLAGUNGVON,
-          (Date) getVeranlagungVon().getValue());
-      Einstellungen.setEinstellung(Property.VERANLAGUNGBIS,
-          (Date) getVeranlagungBis().getValue());
-      Einstellungen.setEinstellung(Property.BEGUENSTIGTERZWECK,
-          (String) getBeguenstigterzweck().getValue());
-      Einstellungen.setEinstellung(Property.MITGLIEDSBETRAEGE,
-          (Boolean) getMitgliedsbetraege().getValue());
-      Einstellungen.setEinstellung(Property.SPENDENBESCHEINIGUNGMINBETRAG,
-          (BigDecimal) spendenbescheinigungminbetrag.getValue());
-      Einstellungen.setEinstellung(
-          Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART,
-          (Boolean) spendenbescheinigungprintbuchungsart.getValue());
-      Einstellungen.setEinstellung(Property.UNTERSCHRIFTDRUCKEN,
-          (Boolean) unterschriftdrucken.getValue());
-      Einstellungen.setEinstellung(Property.UNTERSCHRIFT,
-          unterschrift.getValue() == null ? null
-              : Base64.encode((byte[]) unterschrift.getValue()));
-      Formular formular = (Formular) formularEinzel.getValue();
-      if (formular != null)
-      {
-        Einstellungen.setEinstellung(Property.FORMULARGELDSPENDE,
-            formular.getID());
-      }
-      else
-      {
-        Einstellungen.setEinstellung(Property.FORMULARGELDSPENDE, "");
-      }
-      formular = (Formular) formularSammel.getValue();
-      if (formular != null)
-      {
-        Einstellungen.setEinstellung(Property.FORMULARSAMMELSPENDE,
-            formular.getID());
-      }
-      else
-      {
-        Einstellungen.setEinstellung(Property.FORMULARSAMMELSPENDE, "");
-      }
-      formular = (Formular) formularSachspende.getValue();
-      if (formular != null)
-      {
-        Einstellungen.setEinstellung(Property.FORMULARSACHSPENDE,
-            formular.getID());
-      }
-      else
-      {
-        Einstellungen.setEinstellung(Property.FORMULARSACHSPENDE, "");
-      }
-      DBTransaction.commit();
-
+        Einstellungen.setEinstellung(Property.FINANZAMT,
+            (String) getFinanzamt().getValue());
+        Einstellungen.setEinstellung(Property.STEUERNUMMER,
+            (String) getSteuernummer().getValue());
+        Einstellungen.setEinstellung(Property.BESCHEIDDATUM,
+            (Date) getBescheiddatum().getValue());
+        Einstellungen.setEinstellung(Property.VORLAEUFIG,
+            (Boolean) getVorlaeufig().getValue());
+        Einstellungen.setEinstellung(Property.VERANLAGUNGVON,
+            (Date) getVeranlagungVon().getValue());
+        Einstellungen.setEinstellung(Property.VERANLAGUNGBIS,
+            (Date) getVeranlagungBis().getValue());
+        Einstellungen.setEinstellung(Property.BEGUENSTIGTERZWECK,
+            (String) getBeguenstigterzweck().getValue());
+        Einstellungen.setEinstellung(Property.MITGLIEDSBETRAEGE,
+            (Boolean) getMitgliedsbetraege().getValue());
+        Einstellungen.setEinstellung(Property.SPENDENBESCHEINIGUNGMINBETRAG,
+            (BigDecimal) spendenbescheinigungminbetrag.getValue());
+        Einstellungen.setEinstellung(
+            Property.SPENDENBESCHEINIGUNGPRINTBUCHUNGSART,
+            (Boolean) spendenbescheinigungprintbuchungsart.getValue());
+        Einstellungen.setEinstellung(Property.UNTERSCHRIFTDRUCKEN,
+            (Boolean) unterschriftdrucken.getValue());
+        Einstellungen.setEinstellung(Property.UNTERSCHRIFT,
+            unterschrift.getValue() == null ? null
+                : Base64.encode((byte[]) unterschrift.getValue()));
+        Formular formular = (Formular) formularEinzel.getValue();
+        if (formular != null)
+        {
+          Einstellungen.setEinstellung(Property.FORMULARGELDSPENDE,
+              formular.getID());
+        }
+        else
+        {
+          Einstellungen.setEinstellung(Property.FORMULARGELDSPENDE, "");
+        }
+        formular = (Formular) formularSammel.getValue();
+        if (formular != null)
+        {
+          Einstellungen.setEinstellung(Property.FORMULARSAMMELSPENDE,
+              formular.getID());
+        }
+        else
+        {
+          Einstellungen.setEinstellung(Property.FORMULARSAMMELSPENDE, "");
+        }
+        formular = (Formular) formularSachspende.getValue();
+        if (formular != null)
+        {
+          Einstellungen.setEinstellung(Property.FORMULARSACHSPENDE,
+              formular.getID());
+        }
+        else
+        {
+          Einstellungen.setEinstellung(Property.FORMULARSACHSPENDE, "");
+        }
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -3039,39 +3034,37 @@ public class EinstellungControl extends AbstractControl
         }
       }
 
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
 
-      Einstellungen.setEinstellung(Property.BEGINNGESCHAEFTSJAHR,
-          (String) beginngeschaeftsjahr.getValue());
-      Einstellungen.setEinstellung(Property.AUTOBUCHUNGUEBERNAHME,
-          (Boolean) autobuchunguebernahme.getValue());
-      Einstellungen.setEinstellung(
-          Property.AUTOMATISCHEBUCHUNGSKORREKTURHIBISCUS,
-          (Boolean) getAutomatischeBuchungskorrekturHibiscus().getValue());
-      Einstellungen.setEinstellung(Property.AFARESTWERT,
-          (BigDecimal) afarestwert.getValue());
-      Einstellungen.setEinstellung(Property.OPTIERT,
-          (Boolean) getOptiert().getValue());
-      Einstellungen.setEinstellung(Property.OPTIERTPFLICHT,
-          (Boolean) getOptiertPflicht().getValue());
-      Einstellungen.setEinstellung(Property.STEUERINBUCHUNG,
-          (Boolean) getSteuerInBuchung().getValue());
-      Einstellungen.setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG,
-          (Boolean) getFreieBuchungsklasse().getValue());
-      Einstellungen.setEinstellung(Property.SPLITPOSITIONZWECK,
-          (Boolean) getSplitPositionZweck().getValue());
-      Einstellungen.setEinstellung(Property.GEPRUEFTSYNCHRONISIEREN,
-          (Boolean) getGeprueftSynchronisieren().getValue());
-      DBTransaction.commit();
-
+        Einstellungen.setEinstellung(Property.BEGINNGESCHAEFTSJAHR,
+            (String) beginngeschaeftsjahr.getValue());
+        Einstellungen.setEinstellung(Property.AUTOBUCHUNGUEBERNAHME,
+            (Boolean) autobuchunguebernahme.getValue());
+        Einstellungen.setEinstellung(
+            Property.AUTOMATISCHEBUCHUNGSKORREKTURHIBISCUS,
+            (Boolean) getAutomatischeBuchungskorrekturHibiscus().getValue());
+        Einstellungen.setEinstellung(Property.AFARESTWERT,
+            (BigDecimal) afarestwert.getValue());
+        Einstellungen.setEinstellung(Property.OPTIERT,
+            (Boolean) getOptiert().getValue());
+        Einstellungen.setEinstellung(Property.OPTIERTPFLICHT,
+            (Boolean) getOptiertPflicht().getValue());
+        Einstellungen.setEinstellung(Property.STEUERINBUCHUNG,
+            (Boolean) getSteuerInBuchung().getValue());
+        Einstellungen.setEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG,
+            (Boolean) getFreieBuchungsklasse().getValue());
+        Einstellungen.setEinstellung(Property.SPLITPOSITIONZWECK,
+            (Boolean) getSplitPositionZweck().getValue());
+        Einstellungen.setEinstellung(Property.GEPRUEFTSYNCHRONISIEREN,
+            (Boolean) getGeprueftSynchronisieren().getValue());
+      });
       reloadNavigation();
 
       GUI.getStatusBar()
           .setSuccessText(successText + "Einstellungen gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -3081,34 +3074,30 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
-
-      Einstellungen.setEinstellung(Property.RECHNUNGSNUMMER,
-          (String) rechnungsnummer.getValue());
-      Einstellungen.setEinstellung(Property.RECHNUNG_ZAHLER,
-          (Integer) rechnungZaehler.getValue());
-      Einstellungen.setEinstellung(Property.RECHNUNGTEXTABBUCHUNG,
-          (String) rechnungtextabbuchung.getValue());
-      Einstellungen.setEinstellung(Property.RECHNUNGTEXTUEBERWEISUNG,
-          (String) rechnungtextueberweisung.getValue());
-      Einstellungen.setEinstellung(Property.RECHNUNGTEXTBAR,
-          (String) rechnungtextbar.getValue());
-      Integer length = (Integer) zaehlerlaenge.getValue();
-      Einstellungen.setEinstellung(Property.ZAEHLERLAENGE, length);
-      Einstellungen.setEinstellung(Property.QRCODESIZEINMM,
-          (Integer) qrcodesize.getValue());
-      Einstellungen.setEinstellung(Property.QRCODETEXTVELOCITY,
-          (String) qrcodetext.getValue());
-      Einstellungen.setEinstellung(Property.QRCODEINTRO,
-          (String) qrcodeintro.getValue());
-
-      DBTransaction.commit();
-
+      DBTransaction.run(() -> {
+        Einstellungen.setEinstellung(Property.RECHNUNGSNUMMER,
+            (String) rechnungsnummer.getValue());
+        Einstellungen.setEinstellung(Property.RECHNUNG_ZAHLER,
+            (Integer) rechnungZaehler.getValue());
+        Einstellungen.setEinstellung(Property.RECHNUNGTEXTABBUCHUNG,
+            (String) rechnungtextabbuchung.getValue());
+        Einstellungen.setEinstellung(Property.RECHNUNGTEXTUEBERWEISUNG,
+            (String) rechnungtextueberweisung.getValue());
+        Einstellungen.setEinstellung(Property.RECHNUNGTEXTBAR,
+            (String) rechnungtextbar.getValue());
+        Integer length = (Integer) zaehlerlaenge.getValue();
+        Einstellungen.setEinstellung(Property.ZAEHLERLAENGE, length);
+        Einstellungen.setEinstellung(Property.QRCODESIZEINMM,
+            (Integer) qrcodesize.getValue());
+        Einstellungen.setEinstellung(Property.QRCODETEXTVELOCITY,
+            (String) qrcodetext.getValue());
+        Einstellungen.setEinstellung(Property.QRCODEINTRO,
+            (String) qrcodeintro.getValue());
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -3118,72 +3107,68 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
+        Einstellungen.setEinstellung(Property.SMTPSERVER,
+            (String) smtp_server.getValue());
+        Integer port = (Integer) smtp_port.getValue();
+        if (port != null)
+        {
+          Einstellungen.setEinstellung(Property.SMTPPORT, port.toString());
+        }
+        else
+        {
+          Einstellungen.setEinstellung(Property.SMTPPORT, null);
+        }
+        Einstellungen.setEinstellung(Property.SMTPAUTHUSER,
+            (String) smtp_auth_user.getValue());
+        Einstellungen.setSmtpAuthPwd((String) smtp_auth_pwd.getValue());
+        Einstellungen.setEinstellung(Property.SMTPFROMADDRESS,
+            (String) smtp_from_address.getValue());
+        Einstellungen.setEinstellung(Property.SMTPFROMANZEIGENAME,
+            (String) smtp_from_anzeigename.getValue());
+        Einstellungen.setEinstellung(Property.SMTPSSL,
+            (Boolean) smtp_ssl.getValue());
+        Einstellungen.setEinstellung(Property.SMTPSTARTTLS,
+            (Boolean) smtp_starttls.getValue());
+        Einstellungen.setEinstellung(Property.MAILVERZOEGERUNG,
+            (Integer) mailverzoegerung.getValue());
+        Einstellungen.setEinstellung(Property.MAILALWAYSCC,
+            (String) alwaysCcTo.getValue());
+        Einstellungen.setEinstellung(Property.MAILALWAYSBCC,
+            (String) alwaysBccTo.getValue());
 
-      Einstellungen.setEinstellung(Property.SMTPSERVER,
-          (String) smtp_server.getValue());
-      Integer port = (Integer) smtp_port.getValue();
-      if (port != null)
-      {
-        Einstellungen.setEinstellung(Property.SMTPPORT, port.toString());
-      }
-      else
-      {
-        Einstellungen.setEinstellung(Property.SMTPPORT, null);
-      }
-      Einstellungen.setEinstellung(Property.SMTPAUTHUSER,
-          (String) smtp_auth_user.getValue());
-      Einstellungen.setSmtpAuthPwd((String) smtp_auth_pwd.getValue());
-      Einstellungen.setEinstellung(Property.SMTPFROMADDRESS,
-          (String) smtp_from_address.getValue());
-      Einstellungen.setEinstellung(Property.SMTPFROMANZEIGENAME,
-          (String) smtp_from_anzeigename.getValue());
-      Einstellungen.setEinstellung(Property.SMTPSSL,
-          (Boolean) smtp_ssl.getValue());
-      Einstellungen.setEinstellung(Property.SMTPSTARTTLS,
-          (Boolean) smtp_starttls.getValue());
-      Einstellungen.setEinstellung(Property.MAILVERZOEGERUNG,
-          (Integer) mailverzoegerung.getValue());
-      Einstellungen.setEinstellung(Property.MAILALWAYSCC,
-          (String) alwaysCcTo.getValue());
-      Einstellungen.setEinstellung(Property.MAILALWAYSBCC,
-          (String) alwaysBccTo.getValue());
+        Einstellungen.setEinstellung(Property.COPYTOIMAPFOLDER,
+            (Boolean) copyToImapFolder.getValue());
+        Einstellungen.setEinstellung(Property.IMAPHOST,
+            (String) imapHost.getValue());
+        port = (Integer) imapPort.getValue();
+        if (port != null)
+        {
+          Einstellungen.setEinstellung(Property.IMAPPORT, port.toString());
+        }
+        else
+        {
+          Einstellungen.setEinstellung(Property.IMAPPORT, null);
+        }
+        Einstellungen.setEinstellung(Property.IMAPAUTHUSER,
+            (String) imapAuthUser.getValue());
+        Einstellungen.setImapAuthPwd(((String) imapAuthPwd.getValue()));
+        Einstellungen.setEinstellung(Property.IMAPSSL,
+            (Boolean) imap_ssl.getValue());
+        Einstellungen.setEinstellung(Property.IMAPSTARTTLS,
+            (Boolean) imap_starttls.getValue());
+        Einstellungen.setEinstellung(Property.IMAPSENTFOLDER,
+            (String) imapSentFolder.getValue());
+        Einstellungen.setEinstellung(Property.MAILSIGNATUR,
+            (String) mailsignatur.getValue());
 
-      Einstellungen.setEinstellung(Property.COPYTOIMAPFOLDER,
-          (Boolean) copyToImapFolder.getValue());
-      Einstellungen.setEinstellung(Property.IMAPHOST,
-          (String) imapHost.getValue());
-      port = (Integer) imapPort.getValue();
-      if (port != null)
-      {
-        Einstellungen.setEinstellung(Property.IMAPPORT, port.toString());
-      }
-      else
-      {
-        Einstellungen.setEinstellung(Property.IMAPPORT, null);
-      }
-      Einstellungen.setEinstellung(Property.IMAPAUTHUSER,
-          (String) imapAuthUser.getValue());
-      Einstellungen.setImapAuthPwd(((String) imapAuthPwd.getValue()));
-      Einstellungen.setEinstellung(Property.IMAPSSL,
-          (Boolean) imap_ssl.getValue());
-      Einstellungen.setEinstellung(Property.IMAPSTARTTLS,
-          (Boolean) imap_starttls.getValue());
-      Einstellungen.setEinstellung(Property.IMAPSENTFOLDER,
-          (String) imapSentFolder.getValue());
-      Einstellungen.setEinstellung(Property.MAILSIGNATUR,
-          (String) mailsignatur.getValue());
-
-      Einstellungen.setEinstellung(Property.ANHANGSPEICHERN,
-          (Boolean) anhangspeichern.getValue());
-
-      DBTransaction.commit();
-
+        Einstellungen.setEinstellung(Property.ANHANGSPEICHERN,
+            (Boolean) anhangspeichern.getValue());
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -3193,24 +3178,21 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
-
-      Einstellungen.setEinstellung(Property.ALTERSGRUPPEN,
-          (String) getAltersgruppen().getValue());
-      Einstellungen.setEinstellung(Property.JUBILAEEN,
-          (String) getJubilaeen().getValue());
-      Einstellungen.setEinstellung(Property.ALTERSJUBILAEEN,
-          (String) getAltersjubilaeen().getValue());
-      Integer jubilaeumStartAlter = (Integer) jubilarStartAlter.getValue();
-      Einstellungen.setEinstellung(Property.JUBILARSTARTALTER,
-          jubilaeumStartAlter);
-      DBTransaction.commit();
-
+      DBTransaction.run(() -> {
+        Einstellungen.setEinstellung(Property.ALTERSGRUPPEN,
+            (String) getAltersgruppen().getValue());
+        Einstellungen.setEinstellung(Property.JUBILAEEN,
+            (String) getJubilaeen().getValue());
+        Einstellungen.setEinstellung(Property.ALTERSJUBILAEEN,
+            (String) getAltersjubilaeen().getValue());
+        Integer jubilaeumStartAlter = (Integer) jubilarStartAlter.getValue();
+        Einstellungen.setEinstellung(Property.JUBILARSTARTALTER,
+            jubilaeumStartAlter);
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
-    catch (RemoteException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
@@ -3271,44 +3253,41 @@ public class EinstellungControl extends AbstractControl
   {
     try
     {
-      DBTransaction.starten();
-
-      Einstellungen.setEinstellung(Property.KONTONUMMERINBUCHUNGSLISTE,
-          (Boolean) kontonummer_in_buchungsliste.getValue());
-      Einstellungen.setEinstellung(
-          Property.WIRTSCHFTSPLAN_IST_NICHT_ABGESCHLOSSEN,
-          (Boolean) getWirtschaftsplanIstAbgeschlossen().getValue());
-      Formular formular = (Formular) formularHintergrund.getValue();
-      if (formular != null)
-      {
-        Einstellungen.setEinstellung(Property.FORMULAR_HINTERGRUND,
-            formular.getID());
-      }
-      else
-      {
-        Einstellungen.setEinstellung(Property.FORMULAR_HINTERGRUND, "");
-      }
-      formular = (Formular) formularVordergrund.getValue();
-      if (formular != null)
-      {
-        Einstellungen.setEinstellung(Property.FORMULAR_VORDERGRUND,
-            formular.getID());
-      }
-      else
-      {
-        Einstellungen.setEinstellung(Property.FORMULAR_VORDERGRUND, "");
-      }
-      Einstellungen.setEinstellung(Property.TABELLEN_HEADER_TRANSPARENT,
-          (Boolean) headerTransparent.getValue());
-      Einstellungen.setEinstellung(Property.TABELLEN_ZELLEN_TRANSPARENT,
-          (Boolean) zellenTransparent.getValue());
-      DBTransaction.commit();
-
+      DBTransaction.run(() -> {
+        Einstellungen.setEinstellung(Property.KONTONUMMERINBUCHUNGSLISTE,
+            (Boolean) kontonummer_in_buchungsliste.getValue());
+        Einstellungen.setEinstellung(
+            Property.WIRTSCHFTSPLAN_IST_NICHT_ABGESCHLOSSEN,
+            (Boolean) getWirtschaftsplanIstAbgeschlossen().getValue());
+        Formular formular = (Formular) formularHintergrund.getValue();
+        if (formular != null)
+        {
+          Einstellungen.setEinstellung(Property.FORMULAR_HINTERGRUND,
+              formular.getID());
+        }
+        else
+        {
+          Einstellungen.setEinstellung(Property.FORMULAR_HINTERGRUND, "");
+        }
+        formular = (Formular) formularVordergrund.getValue();
+        if (formular != null)
+        {
+          Einstellungen.setEinstellung(Property.FORMULAR_VORDERGRUND,
+              formular.getID());
+        }
+        else
+        {
+          Einstellungen.setEinstellung(Property.FORMULAR_VORDERGRUND, "");
+        }
+        Einstellungen.setEinstellung(Property.TABELLEN_HEADER_TRANSPARENT,
+            (Boolean) headerTransparent.getValue());
+        Einstellungen.setEinstellung(Property.TABELLEN_ZELLEN_TRANSPARENT,
+            (Boolean) zellenTransparent.getValue());
+      });
       GUI.getStatusBar().setSuccessText("Einstellungen gespeichert");
     }
-    catch (IOException | ApplicationException e)
+    catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Speichern fehlgeschlagen", e);
       GUI.getStatusBar().setErrorText(e.getMessage());
     }

@@ -289,67 +289,57 @@ public class JahresabschlussDetailControl extends KontensaldoControl
   {
     try
     {
-      DBTransaction.starten();
-      Jahresabschluss ja = getJahresabschluss();
-      ja.setVon(getDatumvon().getDate());
-      ja.setBis(getDatumbis().getDate());
-      ja.setDatum((Date) getDatum().getValue());
-      ja.setName((String) getName().getValue());
-      ja.store();
-      if (afaberechnung != null && (Boolean) getAfaberechnung().getValue())
-      {
-        new AfaUtil(new Geschaeftsjahr(ja.getVon()), ja);
-        reloadList();
-      }
-      if ((Boolean) Einstellungen.getEinstellung(Property.MITTELVERWENDUNG))
-      {
-        MittelverwendungControl mvcontrol = new MittelverwendungControl(null);
-        mvcontrol.getMittelverwendungFlowList(ja.getVon(), ja.getBis());
-        ja.setVerwendungsrueckstand(mvcontrol.getRueckstandVorjahrNeu());
-        ja.setZwanghafteWeitergabe(mvcontrol.getZwanghafteWeitergabeNeu());
+      DBTransaction.run(() -> {
+        Jahresabschluss ja = getJahresabschluss();
+        ja.setVon(getDatumvon().getDate());
+        ja.setBis(getDatumbis().getDate());
+        ja.setDatum((Date) getDatum().getValue());
+        ja.setName((String) getName().getValue());
         ja.store();
-      }
-      if ((Boolean) getAnfangsbestaende().getValue())
-      {
-        ArrayList<PseudoDBObject> zeilen = getList();
-        for (PseudoDBObject z : zeilen)
+        if (afaberechnung != null && (Boolean) getAfaberechnung().getValue())
         {
-          String ktonr = (String) z.getAttribute(KONTO_NUMMER);
-          if (ktonr != null && ktonr.length() > 0)
+          new AfaUtil(new Geschaeftsjahr(ja.getVon()), ja);
+          reloadList();
+        }
+        if ((Boolean) Einstellungen.getEinstellung(Property.MITTELVERWENDUNG))
+        {
+          MittelverwendungControl mvcontrol = new MittelverwendungControl(null);
+          mvcontrol.getMittelverwendungFlowList(ja.getVon(), ja.getBis());
+          ja.setVerwendungsrueckstand(mvcontrol.getRueckstandVorjahrNeu());
+          ja.setZwanghafteWeitergabe(mvcontrol.getZwanghafteWeitergabeNeu());
+          ja.store();
+        }
+        if ((Boolean) getAnfangsbestaende().getValue())
+        {
+          ArrayList<PseudoDBObject> zeilen = getList();
+          for (PseudoDBObject z : zeilen)
           {
-            BigDecimal endbestand = (BigDecimal) z.getAttribute(ENDBESTAND);
-            Anfangsbestand anf = (Anfangsbestand) Einstellungen.getDBService()
-                .createObject(Anfangsbestand.class, null);
-            String konto = z.getInteger(KONTO_ID).toString();
-            anf.setBetrag(endbestand);
-            anf.setDatum(Datum.addTage(ja.getBis(), 1));
-            anf.setKontoId(konto);
-            anf.store();
+            String ktonr = (String) z.getAttribute(KONTO_NUMMER);
+            if (ktonr != null && ktonr.length() > 0)
+            {
+              BigDecimal endbestand = (BigDecimal) z.getAttribute(ENDBESTAND);
+              Anfangsbestand anf = (Anfangsbestand) Einstellungen.getDBService()
+                  .createObject(Anfangsbestand.class, null);
+              String konto = z.getInteger(KONTO_ID).toString();
+              anf.setBetrag(endbestand);
+              anf.setDatum(Datum.addTage(ja.getBis(), 1));
+              anf.setKontoId(konto);
+              anf.store();
+            }
           }
         }
-      }
-      DBTransaction.commit();
+      });
       GUI.getStatusBar().setSuccessText("Jahresabschluss gespeichert");
-    }
-
-    catch (RemoteException e)
-    {
-      DBTransaction.rollback();
-      String fehler = "Fehler beim speichern des Jahresabschlusses";
-      Logger.error(fehler, e);
-      GUI.getStatusBar().setErrorText(fehler);
-    }
-    catch (ParseException e)
-    {
-      DBTransaction.rollback();
-      String fehler = "Fehler beim speichern des Jahresabschlusses";
-      Logger.error(fehler, e);
-      GUI.getStatusBar().setErrorText(fehler);
     }
     catch (ApplicationException e)
     {
-      DBTransaction.rollback();
       GUI.getStatusBar().setErrorText(e.getMessage());
+    }
+    catch (Exception e)
+    {
+      String fehler = "Fehler beim speichern des Jahresabschlusses";
+      Logger.error(fehler, e);
+      GUI.getStatusBar().setErrorText(fehler);
     }
   }
 

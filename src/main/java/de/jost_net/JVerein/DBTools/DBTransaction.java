@@ -20,6 +20,8 @@ package de.jost_net.JVerein.DBTools;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.locks.ReentrantLock;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.rmi.Version;
@@ -29,31 +31,28 @@ import de.willuhn.util.ApplicationException;
 
 public class DBTransaction
 {
-  private static DBObject transactionObjekt;
+  private DBObject transactionObject;
 
-  private static final List<Runnable> afterCommit = new ArrayList<>();
+  private static final ThreadLocal<DBTransaction> CURRENT = new ThreadLocal<>();
 
-  private static final List<Runnable> afterRollback = new ArrayList<>();
+  private final ReentrantLock lock = new ReentrantLock(true);
 
-  public static synchronized void starten() throws ApplicationException
+  private volatile boolean completed = false;
+
+  private volatile boolean rollbackOnly = false;
+
+  private final List<Runnable> afterCommit = new ArrayList<>();
+
+  private final List<Runnable> afterRollback = new ArrayList<>();
+
+  private DBTransaction() throws ApplicationException
   {
-    if (transactionObjekt != null)
-    {
-      Logger.info("Datenbank Transaktion läuft bereits");
-      return;
-    }
     try
     {
-      if (transactionObjekt == null)
-      {
-        transactionObjekt = Einstellungen.getDBService()
-            .createObject(Version.class, null);
-      }
+      transactionObject = Einstellungen.getDBService()
+          .createObject(Version.class, null);
 
-      transactionObjekt.transactionBegin();
-
-      afterCommit.clear();
-      afterRollback.clear();
+      transactionObject.transactionBegin();
     }
     catch (RemoteException ex)
     {
@@ -62,101 +61,305 @@ public class DBTransaction
     }
   }
 
+  /**
+   * Liefert die aktuelle Transaktion des Threads.
+   *
+   * @return aktuelle Transaktion oder null.
+   */
+  public static DBTransaction getCurrentTransaction()
+  {
+    return CURRENT.get();
+  }
+
+  /**
+   * Führt einen Codeblock innerhalb einer Transaktion aus.
+   *
+   * @param runnable
+   *          auszuführender Code
+   * @throws Exception
+   *           bei einem Fehler
+   */
+  public static void run(ThrowingRunnable runnable) throws Exception
+  {
+    call(() -> {
+      runnable.run();
+      return null;
+    });
+  }
+
+  /**
+   * Führt einen Codeblock innerhalb einer Transaktion aus.
+   *
+   * @param callable
+   *          auszuführender Code
+   * @return Ergebnis des Codeblocks
+   * @throws Exception
+   *           bei einem Fehler
+   */
+  public static <T> T call(Callable<T> callable) throws Exception
+  {
+    DBTransaction current = CURRENT.get();
+
+    // Bereits innerhalb einer Transaktion: Bestehende Transaktion verwenden.
+    if (current != null)
+    {
+      try
+      {
+        return callable.call();
+      }
+      catch (Exception | Error ex)
+      {
+        current.rollbackOnly = true;
+        throw ex;
+      }
+    }
+
+    DBTransaction transaction = new DBTransaction();
+    CURRENT.set(transaction);
+
+    try
+    {
+      T result = callable.call();
+
+      if (transaction.rollbackOnly)
+      {
+        throw new IllegalStateException(
+            "Die Transaktion wurde als fehlgeschlagen markiert.");
+      }
+
+      transaction.commit();
+
+      return result;
+    }
+    catch (Exception | Error ex)
+    {
+      transaction.rollback(ex);
+      throw ex;
+    }
+    finally
+    {
+      CURRENT.remove();
+    }
+  }
+
+  /**
+   * Führt einen Codeblock mit diesem Transaktionskontext aus.
+   *
+   * Kann auch in einem anderen Thread aufgerufen werden.
+   *
+   * @param runnable
+   *          auszuführender Code
+   * @throws Exception
+   *           bei einem Fehler
+   */
+  public void runInContext(ThrowingRunnable runnable) throws Exception
+  {
+    DBTransaction previous = CURRENT.get();
+
+    if (previous != null && previous != this)
+    {
+      throw new IllegalStateException(
+          "Ein anderer Transaktionskontext ist bereits aktiv.");
+    }
+
+    lock.lock();
+
+    try
+    {
+      if (completed)
+      {
+        throw new IllegalStateException(
+            "Die Transaktion ist bereits abgeschlossen.");
+      }
+
+      CURRENT.set(this);
+
+      try
+      {
+        runnable.run();
+      }
+      catch (Exception | Error ex)
+      {
+        rollbackOnly = true;
+        throw ex;
+      }
+    }
+    finally
+    {
+      if (previous == null)
+        CURRENT.remove();
+      else
+        CURRENT.set(previous);
+
+      lock.unlock();
+    }
+  }
+
+  /**
+   * Führt einen Commit aus.
+   */
+  private void commit() throws ApplicationException
+  {
+    List<Runnable> callbacks;
+
+    lock.lock();
+
+    try
+    {
+      if (completed)
+        return;
+
+      if (rollbackOnly)
+      {
+        throw new IllegalStateException(
+            "Die Transaktion wurde zum Rollback vorgemerkt.");
+      }
+
+      try
+      {
+        transactionObject.transactionCommit();
+        completed = true;
+
+        callbacks = new ArrayList<>(afterCommit);
+
+        afterCommit.clear();
+        afterRollback.clear();
+      }
+      catch (RemoteException ex)
+      {
+        throw new ApplicationException(
+            "Datenbank Transaktion kann nicht abgeschlossen werden!", ex);
+      }
+    }
+    finally
+    {
+      lock.unlock();
+    }
+
+    // Erst nach Freigabe des Locks ausführen
+    fuehreCallbacksAus(callbacks);
+  }
+
+  /**
+   * Führt ein Rollback aus.
+   *
+   * @param originalException
+   *          ursprünglicher Fehler
+   */
+  private void rollback(Throwable originalException)
+  {
+    List<Runnable> callbacks = null;
+
+    lock.lock();
+
+    try
+    {
+      if (completed)
+        return;
+
+      try
+      {
+        transactionObject.transactionRollback();
+        completed = true;
+
+        callbacks = new ArrayList<>(afterRollback);
+
+        afterCommit.clear();
+        afterRollback.clear();
+      }
+      catch (RemoteException ex)
+      {
+        Logger.error("Datenbankänderungen können nicht zurückgenommen werden!",
+            ex);
+
+        originalException.addSuppressed(ex);
+      }
+    }
+    finally
+    {
+      lock.unlock();
+    }
+
+    if (callbacks != null)
+      fuehreCallbacksAus(callbacks);
+  }
+
   public static void afterCommit(Runnable action)
   {
-    if (transactionObjekt == null)
-    {
+    DBTransaction current = CURRENT.get();
+
+    if (current == null)
       throw new IllegalStateException("Keine aktive Datenbanktransaktion");
+
+    current.lock.lock();
+    try
+    {
+      if (current.completed || current.rollbackOnly)
+        throw new IllegalStateException("Transaktion nicht mehr verwendbar");
+
+      current.afterCommit.add(action);
     }
-    afterCommit.add(action);
+    finally
+    {
+      current.lock.unlock();
+    }
   }
 
   public static void afterRollback(Runnable action)
   {
-    if (transactionObjekt == null)
-    {
+    DBTransaction current = CURRENT.get();
+
+    if (current == null)
       throw new IllegalStateException("Keine aktive Datenbanktransaktion");
-    }
-    afterRollback.add(action);
-  }
 
-  public static synchronized void commit() throws ApplicationException
-  {
-    if (transactionObjekt == null)
-    {
-      Logger.warn("Commit! Keine Datenbank Transaktion gestartet!");
-      return;
-    }
-
+    current.lock.lock();
     try
     {
-      transactionObjekt.transactionCommit();
-      fuehreCallbacksAus(afterCommit);
-    }
-    catch (RemoteException ex)
-    {
-      Logger.error("Datenbank Commit fehlgeschlagen. Rollback wird versucht.",
-          ex);
+      if (current.completed)
+        throw new IllegalStateException("Transaktion bereits abgeschlossen");
 
-      try
-      {
-        transactionObjekt.transactionRollback();
-        transactionObjekt = null;
-      }
-      catch (RemoteException rollbackException)
-      {
-        ex.addSuppressed(rollbackException);
-      }
-
-      throw new ApplicationException(
-          "Datenbank Transaktion kann nicht abgeschlossen werden!", ex);
+      current.afterRollback.add(action);
     }
     finally
     {
-      transactionObjekt = null;
-      afterCommit.clear();
-      afterRollback.clear();
+      current.lock.unlock();
     }
   }
 
-  public static synchronized void rollback()
+  private void fuehreCallbacksAus(List<Runnable> callbacks)
   {
-    if (transactionObjekt == null)
-    {
-      Logger.warn("Rollback! Keine Datenbank Transaktion gestartet!");
-      return;
-    }
+    DBTransaction previous = CURRENT.get();
+
+    if (previous == this)
+      CURRENT.remove();
 
     try
     {
-      transactionObjekt.transactionRollback();
-      fuehreCallbacksAus(afterRollback);
-    }
-    catch (RemoteException ex)
-    {
-      Logger.error("Datenbankänderungen können nicht zurückgenommen werden!",
-          ex);
+      for (Runnable callback : callbacks)
+      {
+        try
+        {
+          callback.run();
+        }
+        catch (Exception e)
+        {
+          Logger.error("Fehler beim Ausführen eines Transaktions-Callbacks", e);
+        }
+      }
     }
     finally
     {
-      transactionObjekt = null;
-      afterCommit.clear();
-      afterRollback.clear();
+      if (previous == this)
+        CURRENT.set(this);
     }
   }
 
-  private static void fuehreCallbacksAus(List<Runnable> callbacks)
+  /**
+   * Ausführbarer Codeblock, der Exceptions werfen darf.
+   */
+  @FunctionalInterface
+  public interface ThrowingRunnable
   {
-    for (Runnable callback : new ArrayList<>(callbacks))
-    {
-      try
-      {
-        callback.run();
-      }
-      catch (Exception e)
-      {
-        Logger.error("Fehler beim Ausführen eines Transaktions-Callbacks", e);
-      }
-    }
+    void run() throws Exception;
   }
 }

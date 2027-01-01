@@ -132,33 +132,29 @@ public class AbrechnungSEPA extends SEPASupport
   {
     try
     {
-      DBTransaction.starten();
-      Abrechnungslauf abrl = doAbrechnungSEPA(param, monitor, task);
+      DBTransaction.run(() -> {
+        Abrechnungslauf abrl = doAbrechnungSEPA(param, monitor, task);
 
-      // Aufrufer zeigt die Vorschau und wirft bei Abbruch eine Exception
-      if (callback != null)
-      {
-        callback.confirm(abrl);
-      }
+        // Aufrufer zeigt die Vorschau und wirft bei Abbruch eine Exception
+        if (callback != null)
+        {
+          callback.confirm(abrl);
+        }
 
-      monitor.setStatusText("Erstelle Ausgaben");
-      erstelleAusgaben(param, monitor, abrl);
-
+        monitor.setStatusText("Erstelle Ausgaben");
+        erstelleAusgaben(param, monitor, abrl);
+      });
       monitor.setPercentComplete(100);
       monitor.setStatus(ProgressMonitor.STATUS_DONE);
       monitor.setStatusText("Abrechnung durchgeführt" + param.getText());
-
-      DBTransaction.commit();
     }
     catch (ApplicationException | OperationCanceledException e)
     {
-      DBTransaction.rollback();
       loescheHibiscusAuftrag(monitor);
       throw e;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       loescheHibiscusAuftrag(monitor);
       Logger.error("Fehler beim Abrechnungslauf", e);
       throw new ApplicationException(

@@ -170,15 +170,13 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
     {
       // Alle vorhandenn erferenzen des Objects impliziet löschen, damit dort im
       // deleteCheck geprüft werden kann
-      DBTransaction.starten();
-      for (AbstractBelegReferenz ref : getReferenzes())
-      {
-        ref.delete(vonDbBereinigen);
-      }
-
-      super.delete();
-      DBTransaction.commit();
-
+      DBTransaction.run(() -> {
+        for (AbstractBelegReferenz ref : getReferenzes())
+        {
+          ref.delete(vonDbBereinigen);
+        }
+        super.delete();
+      });
       if (getUUID() != null)
       {
         QueryMessage qm = new QueryMessage(getUUID(), null);
@@ -196,8 +194,13 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
     }
     catch (ApplicationException | RemoteException e)
     {
-      DBTransaction.rollback();
       throw e;
+    }
+    catch (Exception e)
+    {
+      Logger.error("Fehler beim Beleg-Löschen", e);
+      throw new ApplicationException(
+          "Fehler beim Beleg-Löschen: " + e.getMessage());
     }
   }
 
@@ -389,77 +392,82 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   public void erzeugeBelegnummer()
       throws NumberFormatException, RemoteException, ApplicationException
   {
-    Property prop = null;
-    String zaehler = null;
-    String nummer = "";
     try
     {
-      if (getBelegArt() == null)
-      {
-        throw new ApplicationException("Beleg-Art ist nicht gesetzt");
-      }
-      switch (getBelegArt())
-      {
-        case BUCHUNG:
-          prop = Property.BELEG_ZAEHLER_BUCHUNG;
-          zaehler = Einstellungen.getEinstellung(prop).toString();
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_BUCHUNG);
-          break;
-        case SONSTIGES:
-          prop = Property.BELEG_ZAEHLER_SONSTIGES;
-          zaehler = Einstellungen.getEinstellung(prop).toString();
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_SONSTIGES);
-          break;
-        case MITGLIED:
-          prop = Property.BELEG_ZAEHLER_MITGLIED;
-          zaehler = Einstellungen.getEinstellung(prop).toString();
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_MITGLIED);
-          break;
-        case KONTO:
-          prop = Property.BELEG_ZAEHLER_KONTO;
-          zaehler = Einstellungen.getEinstellung(prop).toString();
-          nummer = (String) Einstellungen
-              .getEinstellung(Property.BELEGNUMMER_KONTO);
-          break;
-      }
-      setBelegzaehler(zaehler);
+      DBTransaction.run(() -> {
+        Property prop = null;
+        String zaehler = null;
+        String nummer = "";
 
-      transactionBegin();
+        if (getBelegArt() == null)
+        {
+          throw new ApplicationException("Beleg-Art ist nicht gesetzt");
+        }
+        switch (getBelegArt())
+        {
+          case BUCHUNG:
+            prop = Property.BELEG_ZAEHLER_BUCHUNG;
+            zaehler = Einstellungen.getEinstellung(prop).toString();
+            nummer = (String) Einstellungen
+                .getEinstellung(Property.BELEGNUMMER_BUCHUNG);
+            break;
+          case SONSTIGES:
+            prop = Property.BELEG_ZAEHLER_SONSTIGES;
+            zaehler = Einstellungen.getEinstellung(prop).toString();
+            nummer = (String) Einstellungen
+                .getEinstellung(Property.BELEGNUMMER_SONSTIGES);
+            break;
+          case MITGLIED:
+            prop = Property.BELEG_ZAEHLER_MITGLIED;
+            zaehler = Einstellungen.getEinstellung(prop).toString();
+            nummer = (String) Einstellungen
+                .getEinstellung(Property.BELEGNUMMER_MITGLIED);
+            break;
+          case KONTO:
+            prop = Property.BELEG_ZAEHLER_KONTO;
+            zaehler = Einstellungen.getEinstellung(prop).toString();
+            nummer = (String) Einstellungen
+                .getEinstellung(Property.BELEGNUMMER_KONTO);
+            break;
+        }
+        setBelegzaehler(zaehler);
 
-      // Belegnummernummer erstellen
-      Map<String, Object> map = new AllgemeineMap().getMap(null);
-      map = new BelegMap().getMap(this, map);
+        // Belegnummernummer erstellen
+        Map<String, Object> map = new AllgemeineMap().getMap(null);
+        map = new BelegMap().getMap(this, map);
 
-      nummer = VelocityTool.eval(map, nummer);
+        nummer = VelocityTool.eval(map, nummer);
 
-      if (nummer.length() > 50)
-      {
-        throw new ApplicationException(
-            "Belegnummer zu lang, maximal 50 Zeichen erlaubt!");
-      }
+        if (nummer.length() > 50)
+        {
+          throw new ApplicationException(
+              "Belegnummer zu lang, maximal 50 Zeichen erlaubt!");
+        }
 
-      // Prüfen, ob es schon einen Beleg mit dieser Nummer gibt
-      DBIterator<?> it = getList();
-      it.addFilter("belegnummer = ?", nummer);
-      if (it.hasNext())
-      {
-        throw new ApplicationException(
-            "Beleg mit dieser Nummer existiert bereits. Belegnummer in Einstellungen korrigieren!");
-      }
-      setBelegnummer(nummer);
+        // Prüfen, ob es schon einen Beleg mit dieser Nummer gibt
+        DBIterator<?> it = getList();
+        it.addFilter("belegnummer = ?", nummer);
+        if (it.hasNext())
+        {
+          throw new ApplicationException(
+              "Beleg mit dieser Nummer existiert bereits. Belegnummer in Einstellungen korrigieren!");
+        }
+        setBelegnummer(nummer);
 
-      // Belegnummer hochzählen
-      Einstellungen.setEinstellung(prop, Integer.parseInt(zaehler) + 1);
+        // Belegnummer hochzählen
+        Einstellungen.setEinstellung(prop, Integer.parseInt(zaehler) + 1);
 
-      transactionCommit();
+      });
     }
-    catch (ApplicationException e)
+    catch (NumberFormatException | RemoteException | ApplicationException e)
     {
-      transactionRollback();
       throw e;
+    }
+    catch (Exception e)
+    {
+      Logger.error("Fehler beim erstellen der Belegnummer", e);
+      throw new ApplicationException(
+          "Fehler beim erstellen der Belegnummer: " + e.getMessage());
     }
   }
 

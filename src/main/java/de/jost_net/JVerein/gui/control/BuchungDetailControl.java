@@ -495,105 +495,99 @@ public class BuchungDetailControl extends VorZurueckControl implements Savable
       }
       try
       {
-        DBTransaction.starten();
-        String b = "";
-        String message = "";
-        Sollbuchung sollb = null;
-        if (event.data instanceof Mitglied)
-        {
-          Mitglied mitglied = (Mitglied) event.data;
-
-          sollb = (Sollbuchung) Einstellungen.getDBService()
-              .createObject(Sollbuchung.class, null);
-          sollb.setBetrag((BigDecimal) getBetrag().getValue());
-          sollb.setDatum((Date) getDatum().getValue());
-          sollb.setMitglied(mitglied);
-          sollb.setZahler(mitglied);
-          sollb.setZahlungsweg(Zahlungsweg.ÜBERWEISUNG);
-          sollb.setZweck1((String) getZweck().getValue());
-          sollb.store();
-
-          SollbuchungPosition sbp = (SollbuchungPosition) Einstellungen
-              .getDBService().createObject(SollbuchungPosition.class, null);
-          sbp.setBetrag(sollb.getBetrag());
-          sbp.setBuchungsartId(getSelectedBuchungsArtId());
-          sbp.setBuchungsklasseId(getSelectedBuchungsKlasseId());
-          if (steuer != null)
+        String mes = DBTransaction.call(() -> {
+          String b = "";
+          String message = "";
+          Sollbuchung sollb = null;
+          if (event.data instanceof Mitglied)
           {
-            sbp.setSteuer((Steuer) getSteuer().getValue());
-          }
-          sbp.setDatum(sollb.getDatum());
-          sbp.setZweck(sollb.getZweck1());
-          sbp.setSollbuchung(sollb.getID());
-          sbp.store();
-          message = "Sollbuchung erzeugt und zugeordnet.";
-          sollbuchungDialog.setData(sollb);
-        }
+            Mitglied mitglied = (Mitglied) event.data;
 
-        if (event.data instanceof Sollbuchung)
-        {
-          sollb = (Sollbuchung) event.data;
-          String name = (String) getName().getValue();
-          String zweck1 = (String) getZweck().getValue();
-          BigDecimal betrag = (BigDecimal) getBetrag().getValue();
-          if ((name == null || name.length() == 0)
-              && (zweck1 == null || zweck1.length() == 0) && betrag == null)
-          {
-            getName().setValue(
-                Adressaufbereitung.getNameVorname(sollb.getMitglied()));
-            getZweck().setValue(sollb.getZweck1());
-            getBetrag().setValue(sollb.getBetrag());
+            sollb = (Sollbuchung) Einstellungen.getDBService()
+                .createObject(Sollbuchung.class, null);
+            sollb.setBetrag((BigDecimal) getBetrag().getValue());
+            sollb.setDatum((Date) getDatum().getValue());
+            sollb.setMitglied(mitglied);
+            sollb.setZahler(mitglied);
+            sollb.setZahlungsweg(Zahlungsweg.ÜBERWEISUNG);
+            sollb.setZweck1((String) getZweck().getValue());
+            sollb.store();
+
+            SollbuchungPosition sbp = (SollbuchungPosition) Einstellungen
+                .getDBService().createObject(SollbuchungPosition.class, null);
+            sbp.setBetrag(sollb.getBetrag());
+            sbp.setBuchungsartId(getSelectedBuchungsArtId());
+            sbp.setBuchungsklasseId(getSelectedBuchungsKlasseId());
+            if (steuer != null)
+            {
+              sbp.setSteuer((Steuer) getSteuer().getValue());
+            }
+            sbp.setDatum(sollb.getDatum());
+            sbp.setZweck(sollb.getZweck1());
+            sbp.setSollbuchung(sollb.getID());
+            sbp.store();
+            message = "Sollbuchung erzeugt und zugeordnet.";
+            sollbuchungDialog.setData(sollb);
           }
-          List<SollbuchungPosition> sbpList = sollb
-              .getSollbuchungPositionList();
-          if (sbpList.size() > 0)
+
+          if (event.data instanceof Sollbuchung)
           {
-            if (getBuchungsart().getValue() == null)
+            sollb = (Sollbuchung) event.data;
+            String name = (String) getName().getValue();
+            String zweck1 = (String) getZweck().getValue();
+            BigDecimal betrag = (BigDecimal) getBetrag().getValue();
+            if ((name == null || name.length() == 0)
+                && (zweck1 == null || zweck1.length() == 0) && betrag == null)
             {
-              getBuchungsart().setValue(sbpList.get(0).getBuchungsart());
+              getName().setValue(
+                  Adressaufbereitung.getNameVorname(sollb.getMitglied()));
+              getZweck().setValue(sollb.getZweck1());
+              getBetrag().setValue(sollb.getBetrag());
             }
-            if (buchungsklasse != null
-                && getBuchungsklasse().getValue() == null)
+            List<SollbuchungPosition> sbpList = sollb
+                .getSollbuchungPositionList();
+            if (sbpList.size() > 0)
             {
-              getBuchungsklasse().setValue(sbpList.get(0).getBuchungsklasse());
+              if (getBuchungsart().getValue() == null)
+              {
+                getBuchungsart().setValue(sbpList.get(0).getBuchungsart());
+              }
+              if (buchungsklasse != null
+                  && getBuchungsklasse().getValue() == null)
+              {
+                getBuchungsklasse()
+                    .setValue(sbpList.get(0).getBuchungsklasse());
+              }
+              if (steuer != null && getSteuer().getValue() == null)
+              {
+                getSteuer().setValue(sbpList.get(0).getSteuer());
+              }
             }
-            if (steuer != null && getSteuer().getValue() == null)
-            {
-              getSteuer().setValue(sbpList.get(0).getSteuer());
-            }
+            message = "Sollbuchung zugeordnet.";
           }
-          message = "Sollbuchung zugeordnet.";
-        }
-        if (sollb != null)
-        {
-          b = Adressaufbereitung.getNameVorname(sollb.getMitglied()) + ", "
-              + new JVDateFormatTTMMJJJJ().format(sollb.getDatum()) + ", "
-              + Einstellungen.BIGDECIMALFORMAT.format(sollb.getBetrag());
-        }
-        getSollbuchungInput().setText(b);
-        DBTransaction.commit();
-        GUI.getStatusBar().setSuccessText(message);
+          if (sollb != null)
+          {
+            b = Adressaufbereitung.getNameVorname(sollb.getMitglied()) + ", "
+                + new JVDateFormatTTMMJJJJ().format(sollb.getDatum()) + ", "
+                + Einstellungen.BIGDECIMALFORMAT.format(sollb.getBetrag());
+          }
+          getSollbuchungInput().setText(b);
+
+          return message;
+        });
+        GUI.getStatusBar().setSuccessText(mes);
       }
       catch (ApplicationException ae)
       {
-        DBTransaction.rollback();
         String error = ae.getMessage();
         Logger.error(error, ae);
         GUI.getStatusBar().setErrorText(error);
       }
-      catch (RemoteException er)
+      catch (Exception er)
       {
-        DBTransaction.rollback();
         String error = "Fehler bei Zuordnung der Sollbuchung";
         Logger.error(error, er);
         GUI.getStatusBar().setErrorText(error);
-      }
-      catch (Exception e)
-      {
-        DBTransaction.rollback();
-        Logger.error("Fehler bei der Zuordnung der Sollbuchung", e);
-        GUI.getStatusBar()
-            .setErrorText("Fehler bei der Zuordnung der Sollbuchung");
       }
     }
   }

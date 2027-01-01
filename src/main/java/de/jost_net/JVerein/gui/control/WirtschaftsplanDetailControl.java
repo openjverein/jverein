@@ -491,62 +491,57 @@ public class WirtschaftsplanDetailControl extends VorZurueckControl
       DBService service = Einstellungen.getDBService();
       Wirtschaftsplan wirtschaftsplan = (Wirtschaftsplan) prepareStore();
 
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
 
-      checkDate();
+        checkDate();
 
-      wirtschaftsplan.store();
+        wirtschaftsplan.store();
 
-      if (!wirtschaftsplan.isNewObject())
-      {
-        DBIterator<WirtschaftsplanItem> iterator = service
-            .createList(WirtschaftsplanItem.class);
-        iterator.addFilter("wirtschaftsplan = ?", wirtschaftsplan.getID());
-        while (iterator.hasNext())
+        if (!wirtschaftsplan.isNewObject())
         {
-          iterator.next().delete(); // Löschen alter Einträge, wird später neu
-                                    // angelegt
+          DBIterator<WirtschaftsplanItem> iterator = service
+              .createList(WirtschaftsplanItem.class);
+          iterator.addFilter("wirtschaftsplan = ?", wirtschaftsplan.getID());
+          while (iterator.hasNext())
+          {
+            iterator.next().delete(); // Löschen alter Einträge, wird später neu
+                                      // angelegt
+          }
         }
-      }
 
-      for (WirtschaftsplanNode rootNode : rootNodesEinnahmen)
-      {
-        storeNodes(rootNode.getChildren(), wirtschaftsplan.getID(),
-            WirtschaftsplanImpl.EINNAHME);
-      }
-      for (WirtschaftsplanNode rootNode : rootNodesAusgaben)
-      {
-        storeNodes(rootNode.getChildren(), wirtschaftsplan.getID(),
-            WirtschaftsplanImpl.AUSGABE);
-      }
-      if (ruecklagen != null)
-      {
-        @SuppressWarnings("unchecked")
-        List<WirtschaftsplanNode> rootNodesRuecklagen = (List<WirtschaftsplanNode>) ruecklagen
-            .getItems();
-        for (WirtschaftsplanNode rootNode : rootNodesRuecklagen)
+        for (WirtschaftsplanNode rootNode : rootNodesEinnahmen)
         {
           storeNodes(rootNode.getChildren(), wirtschaftsplan.getID(),
-              WirtschaftsplanImpl.RUECKLAGE);
+              WirtschaftsplanImpl.EINNAHME);
         }
-      }
+        for (WirtschaftsplanNode rootNode : rootNodesAusgaben)
+        {
+          storeNodes(rootNode.getChildren(), wirtschaftsplan.getID(),
+              WirtschaftsplanImpl.AUSGABE);
+        }
+        if (ruecklagen != null)
+        {
+          @SuppressWarnings("unchecked")
+          List<WirtschaftsplanNode> rootNodesRuecklagen = (List<WirtschaftsplanNode>) ruecklagen
+              .getItems();
+          for (WirtschaftsplanNode rootNode : rootNodesRuecklagen)
+          {
+            storeNodes(rootNode.getChildren(), wirtschaftsplan.getID(),
+                WirtschaftsplanImpl.RUECKLAGE);
+          }
+        }
 
-      DBTransaction.commit();
-
+      });
       tableChanged = false;
 
       view.reload();
     }
     catch (ApplicationException e)
     {
-      DBTransaction.rollback();
-
       throw e;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
-
       String fehler = "Fehler beim Speichern des Wirtschaftsplans";
       Logger.error(fehler, e);
       throw new ApplicationException(fehler);

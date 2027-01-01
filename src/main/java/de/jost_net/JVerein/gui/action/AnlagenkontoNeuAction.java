@@ -42,53 +42,49 @@ public class AnlagenkontoNeuAction implements Action
       throw new ApplicationException("Keine Buchung ausgewählt");
     }
     Buchung buchung = (Buchung) context;
-    Konto konto = null;
     try
     {
-      DBTransaction.starten();
       AnlagenkontoNeuDialog d = new AnlagenkontoNeuDialog(
           AnlagenkontoNeuDialog.POSITION_CENTER, buchung);
-      konto = (Konto) d.open();
+      Konto konto = (Konto) d.open();
 
-      if (konto != null && !konto.isNewObject())
-      {
-        // Anfangsbestand von 0 für das Anlagegut erstellen.
-        Anfangsbestand anf = (Anfangsbestand) Einstellungen.getDBService()
-            .createObject(Anfangsbestand.class, null);
-        anf.setKonto(konto);
-        anf.setDatum(buchung.getDatum());
-        anf.setBetrag(BigDecimal.ZERO);
-        anf.store();
+      DBTransaction.run(() -> {
+        if (konto != null && !konto.isNewObject())
+        {
+          // Anfangsbestand von 0 für das Anlagegut erstellen.
+          Anfangsbestand anf = (Anfangsbestand) Einstellungen.getDBService()
+              .createObject(Anfangsbestand.class, null);
+          anf.setKonto(konto);
+          anf.setDatum(buchung.getDatum());
+          anf.setBetrag(BigDecimal.ZERO);
+          anf.store();
 
-        // Buchung auf das Anlagenkonto erstellen, betrag = -betrag der
-        // Ausgangsbuchung.
-        Buchung bu = (Buchung) Einstellungen.getDBService()
-            .createObject(Buchung.class, null);
-        bu.setKonto(konto);
-        bu.setName(buchung.getName());
-        // Als Betrag müssen wir den Nettobetrag nehmen.
-        bu.setBetrag(buchung.getNetto().negate());
-        bu.setZweck(buchung.getZweck());
-        bu.setDatum(buchung.getDatum());
-        if (buchung.getBuchungsart() != null)
-          bu.setBuchungsartId(buchung.getBuchungsartId());
-        if (buchung.getProjekt() != null)
-          bu.setProjektID(buchung.getProjektID());
-        bu.setKommentar(buchung.getKommentar());
-        bu.store();
-        DBTransaction.commit();
-        GUI.startView(new KontoDetailView(), konto);
-      }
-      DBTransaction.rollback();
+          // Buchung auf das Anlagenkonto erstellen, betrag = -betrag der
+          // Ausgangsbuchung.
+          Buchung bu = (Buchung) Einstellungen.getDBService()
+              .createObject(Buchung.class, null);
+          bu.setKonto(konto);
+          bu.setName(buchung.getName());
+          // Als Betrag müssen wir den Nettobetrag nehmen.
+          bu.setBetrag(buchung.getNetto().negate());
+          bu.setZweck(buchung.getZweck());
+          bu.setDatum(buchung.getDatum());
+          if (buchung.getBuchungsart() != null)
+            bu.setBuchungsartId(buchung.getBuchungsartId());
+          if (buchung.getProjekt() != null)
+            bu.setProjektID(buchung.getProjektID());
+          bu.setKommentar(buchung.getKommentar());
+          bu.store();
+        }
+      });
+      GUI.startView(new KontoDetailView(), konto);
     }
     catch (OperationCanceledException oce)
     {
-      DBTransaction.rollback();
       throw oce;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       GUI.getStatusBar().setErrorText(
           "Fehler bei der Erstellung des Anlagenkontos: " + e.getMessage());
     }

@@ -162,32 +162,32 @@ public class BelegPart implements Part
 
       for (String filename : filenames)
       {
-        DBTransaction.starten();
-        Beleg document = Einstellungen.getDBService().createObject(Beleg.class,
-            null);
-        File file = new File(filename);
+        try
+        {
+          Beleg document = Einstellungen.getDBService()
+              .createObject(Beleg.class, null);
+          DBTransaction.run(() -> {
+            File file = new File(filename);
 
-        document.setBemerkung(file.getName());
-        document.setDatum(new Date());
+            document.setBemerkung(file.getName());
+            document.setDatum(new Date());
 
-        document.setFile(file);
-        document.setBelegArt(getCurrentObject().getBelegArt());
-        document.store();
-        getCurrentObject().addBeleg(document);
-
-        DBTransaction.commit();
-        docsList.addItem(document);
+            document.setFile(file);
+            document.setBelegArt(getCurrentObject().getBelegArt());
+            document.store();
+            getCurrentObject().addBeleg(document);
+          });
+          docsList.addItem(document);
+        }
+        catch (Exception e)
+        {
+          GUI.getStatusBar().setErrorText(
+              "Fehler beim Hinzufügen der Datei: " + e.getMessage());
+        }
       }
     }
-    catch (RemoteException e)
+    catch (ApplicationException | RemoteException e)
     {
-      DBTransaction.rollback();
-      GUI.getStatusBar()
-          .setErrorText("Fehler beim Hinzufügen der Datei: " + e.getMessage());
-    }
-    catch (ApplicationException e)
-    {
-      DBTransaction.rollback();
       GUI.getStatusBar().setErrorText(e.getMessage());
     }
   }

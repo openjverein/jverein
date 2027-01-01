@@ -61,137 +61,136 @@ public class FormularImporterXML implements Importer
 
     final ClassLoader loader = Application.getPluginLoader()
         .getManifest(JVereinPlugin.class).getClassLoader();
-    Reader reader = null;
     try
     {
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
 
-      reader = new XmlReader(new FileInputStream(file), (type, id, values) -> {
-        AbstractDBObject object = (AbstractDBObject) Einstellungen
-            .getDBService().createObject(
-                (Class<AbstractDBObject>) loader.loadClass(type), null);
-        object.setID(id); // ID setzen, sie muss vor dem Speichern wieder
-                          // entfernt werden um nichts zu überschreiben
+        Reader reader = new XmlReader(new FileInputStream(file),
+            (type, id, values) -> {
+              AbstractDBObject object = (AbstractDBObject) Einstellungen
+                  .getDBService().createObject(
+                      (Class<AbstractDBObject>) loader.loadClass(type), null);
+              object.setID(id); // ID setzen, sie muss vor dem Speichern wieder
+                                // entfernt werden um nichts zu überschreiben
 
-        Iterator<?> i = values.keySet().iterator();
-        while (i.hasNext())
-        {
-          String name = (String) i.next();
-          HashMap<String, String> fieldMap = foreignMap.get(type);
-          if (fieldMap != null && fieldMap.get(name) != null)
-          {
-            if (idMap.get(fieldMap.get(name)) == null)
-            {
-              throw new ApplicationException(
-                  "Kein Object der referenzierten Klasse " + fieldMap.get(name)
-                      + " gefunden.");
-            }
-            String foreignId = idMap.get(fieldMap.get(name))
-                .get(values.get(name).toString());
-            if (foreignId == null)
-            {
-              throw new ApplicationException(
-                  "Kein Object der referenzierten Klasse " + fieldMap.get(name)
-                      + " mit id " + values.get(name).toString()
-                      + " gefunden.");
-            }
-            object.setAttribute(name, foreignId);
-          }
-          else
-          {
-            object.setAttribute(name, values.get(name));
-          }
-        }
-        return object;
-      });
-
-      if (monitor != null)
-      {
-        monitor.setStatusText("Lese Datei ein");
-      }
-
-      int created = 0;
-
-      AbstractDBObject object = null;
-      while ((object = (AbstractDBObject) reader.read()) != null)
-      {
-        if (monitor != null)
-        {
-          Object name = BeanUtil.toString(object);
-          if (name != null && monitor != null)
-          {
-            monitor.log("Importiere " + name.toString());
-          }
-          if (created > 0 && created % 10 == 0 && monitor != null) // nur
-          {
-            // geschaetzt
-            monitor.addPercentComplete(1);
-          }
-        }
-
+              Iterator<?> i = values.keySet().iterator();
+              while (i.hasNext())
+              {
+                String name = (String) i.next();
+                HashMap<String, String> fieldMap = foreignMap.get(type);
+                if (fieldMap != null && fieldMap.get(name) != null)
+                {
+                  if (idMap.get(fieldMap.get(name)) == null)
+                  {
+                    throw new ApplicationException(
+                        "Kein Object der referenzierten Klasse "
+                            + fieldMap.get(name) + " gefunden.");
+                  }
+                  String foreignId = idMap.get(fieldMap.get(name))
+                      .get(values.get(name).toString());
+                  if (foreignId == null)
+                  {
+                    throw new ApplicationException(
+                        "Kein Object der referenzierten Klasse "
+                            + fieldMap.get(name) + " mit id "
+                            + values.get(name).toString() + " gefunden.");
+                  }
+                  object.setAttribute(name, foreignId);
+                }
+                else
+                {
+                  object.setAttribute(name, values.get(name));
+                }
+              }
+              return object;
+            });
         try
         {
-          String idAlt = object.getID();
-          object.setID(null);
-          object.store();
-          HashMap<String, String> map = idMap
-              .getOrDefault(object.getClass().getName(), new HashMap<>());
-          map.put(idAlt, object.getID());
-          idMap.put(object.getClass().getName(), map);
 
-          created++;
-        }
-        catch (ApplicationException ae)
-        {
           if (monitor != null)
           {
-            monitor.log("  " + ae.getMessage());
+            monitor.setStatusText("Lese Datei ein");
           }
-          throw ae;
-        }
-        catch (Exception e)
-        {
-          Logger.error("unable to import line", e);
+
+          int created = 0;
+
+          AbstractDBObject object = null;
+          while ((object = (AbstractDBObject) reader.read()) != null)
+          {
+            if (monitor != null)
+            {
+              Object name = BeanUtil.toString(object);
+              if (name != null && monitor != null)
+              {
+                monitor.log("Importiere " + name.toString());
+              }
+              if (created > 0 && created % 10 == 0 && monitor != null) // nur
+              {
+                // geschaetzt
+                monitor.addPercentComplete(1);
+              }
+            }
+
+            try
+            {
+              String idAlt = object.getID();
+              object.setID(null);
+              object.store();
+              HashMap<String, String> map = idMap
+                  .getOrDefault(object.getClass().getName(), new HashMap<>());
+              map.put(idAlt, object.getID());
+              idMap.put(object.getClass().getName(), map);
+
+              created++;
+            }
+            catch (ApplicationException ae)
+            {
+              if (monitor != null)
+              {
+                monitor.log("  " + ae.getMessage());
+              }
+              throw ae;
+            }
+            catch (Exception e)
+            {
+              Logger.error("unable to import line", e);
+              if (monitor != null)
+              {
+                monitor.log(
+                    "Fehler beim Import des Datensatzes: " + e.getMessage());
+              }
+              throw e;
+            }
+          }
           if (monitor != null)
           {
             monitor
-                .log("Fehler beim Import des Datensatzes: " + e.getMessage());
+                .setStatusText(created + " Datensätze erfolgreich importiert");
+            monitor.setPercentComplete(100);
           }
-          throw e;
         }
-      }
-      DBTransaction.commit();
-      if (monitor != null)
-      {
-        monitor.setStatusText(created + " Datensätze erfolgreich importiert");
-        monitor.setPercentComplete(100);
-      }
+        finally
+        {
+          try
+          {
+            reader.close();
+          }
+          catch (IOException e)
+          {
+            Logger.error("Fehler beim Schließen des Readers", e);
+          }
+        }
+      });
     }
     catch (OperationCanceledException oce)
     {
-      DBTransaction.rollback();
       Logger.warn("operation cancelled");
       throw new ApplicationException("Import abgebrochen");
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("error while reading file", e);
       throw new ApplicationException("Fehler beim Import der XML-Datei");
-    }
-    finally
-    {
-      if (reader != null)
-      {
-        try
-        {
-          reader.close();
-        }
-        catch (IOException e)
-        {
-          Logger.error("error while closing inputstream", e);
-        }
-      }
     }
   }
 

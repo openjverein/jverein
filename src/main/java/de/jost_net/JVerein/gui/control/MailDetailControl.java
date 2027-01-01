@@ -410,22 +410,20 @@ public class MailDetailControl extends VorZurueckControl
 
       try
       {
-        DBTransaction.starten();
-        doStore();
-        sendeMail();
-        getMail().setVersand(new Timestamp(new Date().getTime()));
-        getMail().store();
-        updateInputs();
-        DBTransaction.commit();
+        DBTransaction.run(() -> {
+          doStore();
+          sendeMail();
+          getMail().setVersand(new Timestamp(new Date().getTime()));
+          getMail().store();
+          updateInputs();
+        });
       }
       catch (ApplicationException ae)
       {
-        DBTransaction.rollback();
         throw ae;
       }
       catch (Exception e)
       {
-        DBTransaction.rollback();
         Logger.error(e.getMessage());
         throw new ApplicationException("Fehler beim Senden der Mail");
       }
@@ -690,18 +688,14 @@ public class MailDetailControl extends VorZurueckControl
   {
     try
     {
-      DBTransaction.starten();
-      doStore();
-      DBTransaction.commit();
+      DBTransaction.run(() -> doStore());
     }
     catch (ApplicationException ae)
     {
-      DBTransaction.rollback();
       throw ae;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error(e.getMessage());
       throw new ApplicationException("Fehler beim Senden der Mail");
     }

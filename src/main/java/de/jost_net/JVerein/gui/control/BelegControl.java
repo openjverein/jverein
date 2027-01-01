@@ -103,24 +103,22 @@ public class BelegControl extends FilterControl
         throw new OperationCanceledException();
       }
 
-      DBTransaction.starten();
+      DBTransaction.run(() -> {
+        for (String filename : filenames)
+        {
+          Beleg document = Einstellungen.getDBService()
+              .createObject(Beleg.class, null);
+          File file = new File(filename);
 
-      for (String filename : filenames)
-      {
-        Beleg document = Einstellungen.getDBService().createObject(Beleg.class,
-            null);
-        File file = new File(filename);
+          document.setBemerkung(file.getName());
+          document.setDatum(new Date());
+          document.setBelegArt(belegArt);
+          document.setFile(file);
+          document.store();
 
-        document.setBemerkung(file.getName());
-        document.setDatum(new Date());
-        document.setBelegArt(belegArt);
-        document.setFile(file);
-        document.store();
-
-        getTablePart().addItem(document);
-
-        DBTransaction.commit();
-      }
+          getTablePart().addItem(document);
+        }
+      });
     }
     catch (OperationCanceledException e)
     {
@@ -128,9 +126,9 @@ public class BelegControl extends FilterControl
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       GUI.getStatusBar()
           .setErrorText("Fehler beim Hinzufügen der Datei:" + e.getMessage());
+      Logger.error("Fehler beim Hinzufügen der Datei", e);
     }
   }
 

@@ -39,6 +39,7 @@ import de.willuhn.jameica.hbci.rmi.SepaSammelLastschrift;
 import de.willuhn.jameica.hbci.rmi.SepaSammelTransfer;
 import de.willuhn.jameica.hbci.rmi.SepaSammelUeberweisung;
 import de.willuhn.jameica.system.Application;
+import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 /**
@@ -187,8 +188,7 @@ public class AbrechnungslaufUtil
       return hinweis + "Der Abrechnungslauf enthält Buchungen denen eine "
           + "Spendenbescheinigung zugeordnet ist.\n"
           + "Sie können nur zusammen gelöscht werden.\n"
-          + "Abrechnungslauf und Spendenbescheinigungen " + auch
-          + "löschen?";
+          + "Abrechnungslauf und Spendenbescheinigungen " + auch + "löschen?";
     }
     else if (spendenbescheinigung && rechnung)
     {
@@ -280,71 +280,76 @@ public class AbrechnungslaufUtil
 
     try
     {
-      DBTransaction.starten();
-      DBIterator<Buchung> it = Einstellungen.getDBService()
-          .createList(Buchung.class);
-      it.addFilter("abrechnungslauf = ?", new Object[] { abrl.getID() });
-      while (it.hasNext())
-      {
-        Buchung bu = it.next();
-        if (bu.getSpendenbescheinigung() != null)
-          bu.getSpendenbescheinigung().delete();
-        try
+      DBTransaction.run(() -> {
+        DBIterator<Buchung> it = Einstellungen.getDBService()
+            .createList(Buchung.class);
+        it.addFilter("abrechnungslauf = ?", new Object[] { abrl.getID() });
+        while (it.hasNext())
         {
-          bu.delete();
+          Buchung bu = it.next();
+          if (bu.getSpendenbescheinigung() != null)
+            bu.getSpendenbescheinigung().delete();
+          try
+          {
+            bu.delete();
+          }
+          catch (RemoteException ignore)
+          {
+            // Ignorieren, da die Exception auftritt, wenn die Buchung bereits
+            // gelöscht wurde, z. B. bei Splitbuchungen.
+          }
         }
-        catch (RemoteException ignore)
+        DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
+            .createList(Sollbuchung.class);
+        sollbIt.addFilter(Sollbuchung.ABRECHNUNGSLAUF + " = ?",
+            new Object[] { abrl.getID() });
+        while (sollbIt.hasNext())
         {
-          // Ignorieren, da die Exception auftritt, wenn die Buchung bereits
-          // gelöscht wurde, z. B. bei Splitbuchungen.
+          Sollbuchung sollb = sollbIt.next();
+          if (sollb.getRechnung() != null)
+            sollb.getRechnung().delete();
+          sollb.delete();
         }
-      }
-      DBIterator<Sollbuchung> sollbIt = Einstellungen.getDBService()
-          .createList(Sollbuchung.class);
-      sollbIt.addFilter(Sollbuchung.ABRECHNUNGSLAUF + " = ?",
-          new Object[] { abrl.getID() });
-      while (sollbIt.hasNext())
-      {
-        Sollbuchung sollb = sollbIt.next();
-        if (sollb.getRechnung() != null)
-          sollb.getRechnung().delete();
-        sollb.delete();
-      }
-      it = Einstellungen.getDBService()
-          .createList(ZusatzbetragAbrechnungslauf.class);
-      it.addFilter("abrechnungslauf = ?", abrl.getID());
-      while (it.hasNext())
-      {
-        ZusatzbetragAbrechnungslauf za = (ZusatzbetragAbrechnungslauf) it
-            .next();
-        Zusatzbetrag z = (Zusatzbetrag) Einstellungen.getDBService()
-            .createObject(Zusatzbetrag.class, za.getZusatzbetrag().getID());
-        try
+        it = Einstellungen.getDBService()
+            .createList(ZusatzbetragAbrechnungslauf.class);
+        it.addFilter("abrechnungslauf = ?", abrl.getID());
+        while (it.hasNext())
         {
-          z.vorherigeFaelligkeit();
+          ZusatzbetragAbrechnungslauf za = (ZusatzbetragAbrechnungslauf) it
+              .next();
+          Zusatzbetrag z = (Zusatzbetrag) Einstellungen.getDBService()
+              .createObject(Zusatzbetrag.class, za.getZusatzbetrag().getID());
+          try
+          {
+            z.vorherigeFaelligkeit();
+          }
+          catch (RemoteException e)
+          {
+            // Ignorieren, da die Exeption auftritt wenn das Fälligkeitsdatum
+            // nicht weiter zurückgesetzt werden kann
+          }
+          z.setAusfuehrung(za.getLetzteAusfuehrung());
+          z.store();
         }
-        catch (RemoteException e)
+        it = Einstellungen.getDBService().createList(Lastschrift.class);
+        it.addFilter("abrechnungslauf = ?", abrl.getID());
+        while (it.hasNext())
         {
-          // Ignorieren, da die Exeption auftritt wenn das Fälligkeitsdatum
-          // nicht weiter zurückgesetzt werden kann
+          Lastschrift la = (Lastschrift) it.next();
+          la.delete();
         }
-        z.setAusfuehrung(za.getLetzteAusfuehrung());
-        z.store();
-      }
-      it = Einstellungen.getDBService().createList(Lastschrift.class);
-      it.addFilter("abrechnungslauf = ?", abrl.getID());
-      while (it.hasNext())
-      {
-        Lastschrift la = (Lastschrift) it.next();
-        la.delete();
-      }
-      abrl.delete();
-      DBTransaction.commit();
+        abrl.delete();
+      });
+    }
+    catch (ApplicationException e)
+    {
+      throw e;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
-      throw e;
+      Logger.error("Fehler beim Löschen des Abrechnungslaufs", e);
+      throw new ApplicationException(
+          "Fehler beim Löschen des Abrechnungslaufs");
     }
   }
 

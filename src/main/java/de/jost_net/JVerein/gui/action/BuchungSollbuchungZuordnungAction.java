@@ -62,15 +62,19 @@ public class BuchungSollbuchungZuordnungAction implements Action
     }
     try
     {
-      Buchung[] buchungen = null;
+      Buchung[] buchungen;
       if (context instanceof Buchung)
       {
         buchungen = new Buchung[1];
         buchungen[0] = (Buchung) context;
       }
-      if (context instanceof Buchung[])
+      else if (context instanceof Buchung[])
       {
         buchungen = (Buchung[]) context;
+      }
+      else
+      {
+        return;
       }
       if (buchungen.length == 0)
       {
@@ -81,73 +85,72 @@ public class BuchungSollbuchungZuordnungAction implements Action
         return;
       }
 
-      DBTransaction.starten();
       SollbuchungAuswahlDialog mkaz = new SollbuchungAuswahlDialog(buchungen[0],
           true);
       Object open = mkaz.open();
 
       if (!mkaz.getAbort())
       {
-        // Sollbuchung entfernen
-        if (open == null)
-        {
-          zuordnungLoeschen(buchungen);
-        }
-        else if (open instanceof Mitglied)
-        {
-          zuordnungMitglied(buchungen, (Mitglied) open);
-        }
-        else if (open instanceof Sollbuchung)
-        {
-          if (buchungen.length == 1)
-          {
-            zuordnungBuchungZuSollbuchung(buchungen[0], (Sollbuchung) open);
-          }
-          else
-          {
-            zuordnungBuchungenZuSollbuchung(buchungen, (Sollbuchung) open);
-          }
-        }
-        else if (open instanceof Sollbuchung[])
-        {
-          if (buchungen.length == 1)
-          {
-            zuordnungBuchungZuSollbuchungen(buchungen[0], (Sollbuchung[]) open);
-          }
-          else
-          {
-            throw new ApplicationException(
-                "Mehrere Buchungen mehreren Sollbuchungen zuordnen ist nicht möglich!");
-          }
-        }
+        DBTransaction.run(() -> {
 
-        if (open == null)
-        {
-          GUI.getStatusBar()
-              .setSuccessText("Sollbuchung von Buchung(en) gelöst");
-        }
-        else
-        {
-          GUI.getStatusBar().setSuccessText("Sollbuchung zugeordnet");
-        }
-        control.refreshBuchungsList();
+          // Sollbuchung entfernen
+          if (open == null)
+          {
+            zuordnungLoeschen(buchungen);
+          }
+          else if (open instanceof Mitglied)
+          {
+            zuordnungMitglied(buchungen, (Mitglied) open);
+          }
+          else if (open instanceof Sollbuchung)
+          {
+            if (buchungen.length == 1)
+            {
+              zuordnungBuchungZuSollbuchung(buchungen[0], (Sollbuchung) open);
+            }
+            else
+            {
+              zuordnungBuchungenZuSollbuchung(buchungen, (Sollbuchung) open);
+            }
+          }
+          else if (open instanceof Sollbuchung[])
+          {
+            if (buchungen.length == 1)
+            {
+              zuordnungBuchungZuSollbuchungen(buchungen[0],
+                  (Sollbuchung[]) open);
+            }
+            else
+            {
+              throw new ApplicationException(
+                  "Mehrere Buchungen mehreren Sollbuchungen zuordnen ist nicht möglich!");
+            }
+          }
+
+          if (open == null)
+          {
+            GUI.getStatusBar()
+                .setSuccessText("Sollbuchung von Buchung(en) gelöst");
+          }
+          else
+          {
+            GUI.getStatusBar().setSuccessText("Sollbuchung zugeordnet");
+          }
+          control.refreshBuchungsList();
+        });
       }
-      DBTransaction.commit();
     }
     catch (OperationCanceledException oce)
     {
-      DBTransaction.rollback();
       throw oce;
     }
     catch (ApplicationException ae)
     {
-      DBTransaction.rollback();
       GUI.getStatusBar().setErrorText(
           "Fehler bei der Zuordnung der Sollbuchung: " + ae.getMessage());
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       Logger.error("Fehler bei der Zuordnung der Sollbuchung", e);
       GUI.getStatusBar()
           .setErrorText("Fehler bei der Zuordnung der Sollbuchung");

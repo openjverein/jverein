@@ -375,18 +375,17 @@ public class ArbeitseinsatzAbrechnungControl extends AbstractAbrechnungControl
       {
         try
         {
-          DBTransaction.starten();
-          for (Zusatzbetrag zb : list)
-          {
-            zb.store();
-          }
-          DBTransaction.commit();
+          DBTransaction.run(() -> {
+            for (Zusatzbetrag zb : list)
+            {
+              zb.store();
+            }
+          });
           GUI.getStatusBar()
               .setSuccessText("Zusatzbeträge erfolgreich generiert");
         }
         catch (Exception e)
         {
-          DBTransaction.rollback();
           Logger.error("Fehler beim Zusatzbeträge generieren", e);
           GUI.getStatusBar().setErrorText(e.getMessage());
           throw new ApplicationException(e);

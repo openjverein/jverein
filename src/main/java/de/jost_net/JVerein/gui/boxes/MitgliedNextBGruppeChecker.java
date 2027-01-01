@@ -25,6 +25,7 @@ import de.willuhn.jameica.gui.parts.ButtonArea;
 import org.eclipse.swt.widgets.Composite;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.keys.ArtBeitragsart;
 import de.jost_net.JVerein.rmi.Beitragsgruppe;
@@ -217,24 +218,20 @@ public class MitgliedNextBGruppeChecker extends AbstractBox
           .getAttribute(MitgliedNextBGruppe.VIEW_NAME_VORNAME);
       if (fragen("Soll Beitragsgruppe geändert werden für " + name))
       {
-        startTransaktion();
-
-        aenderBeitragsGruppe(mitgliedBeitraege);
-
-        commitTransaktion();
+        DBTransaction.run(() -> {
+          aenderBeitragsGruppe(mitgliedBeitraege);
+        });
       }
-    }
-    catch (RemoteException ex)
-    {
-      rollbackTransaktion();
-      Logger.error("Ein Mitglied kann nicht geändert werden", ex);
-      throw new ApplicationException("Änderung kann nicht durchgeführt werden",
-          ex);
     }
     catch (ApplicationException ex)
     {
-      rollbackTransaktion();
       throw ex;
+    }
+    catch (Exception ex)
+    {
+      Logger.error("Ein Mitglied kann nicht geändert werden", ex);
+      throw new ApplicationException("Änderung kann nicht durchgeführt werden",
+          ex);
     }
   }
 
@@ -244,29 +241,25 @@ public class MitgliedNextBGruppeChecker extends AbstractBox
     {
       if (fragen("Sollen alle gezeigten Mitglieder geändert werden ?"))
       {
-        startTransaktion();
-
-        @SuppressWarnings("unchecked")
-        List<MitgliedNextBGruppe> liste = aenderungsListenPart.getItems();
-        for (MitgliedNextBGruppe mitgliedBeitraege : liste)
-        {
-          aenderBeitragsGruppe(mitgliedBeitraege);
-        }
-
-        commitTransaktion();
+        DBTransaction.run(() -> {
+          @SuppressWarnings("unchecked")
+          List<MitgliedNextBGruppe> liste = aenderungsListenPart.getItems();
+          for (MitgliedNextBGruppe mitgliedBeitraege : liste)
+          {
+            aenderBeitragsGruppe(mitgliedBeitraege);
+          }
+        });
       }
-    }
-    catch (RemoteException ex)
-    {
-      rollbackTransaktion();
-      Logger.error("Mitglieder können nicht geändert werden", ex);
-      throw new ApplicationException("Änderung kann nicht durchgeführt werden",
-          ex);
     }
     catch (ApplicationException ex)
     {
-      rollbackTransaktion();
       throw ex;
+    }
+    catch (Exception ex)
+    {
+      Logger.error("Mitglieder können nicht geändert werden", ex);
+      throw new ApplicationException("Änderung kann nicht durchgeführt werden",
+          ex);
     }
   }
 
@@ -309,55 +302,5 @@ public class MitgliedNextBGruppeChecker extends AbstractBox
     aenderungsListenPart.removeItem(mitgliedBeitraege);
     if (aenderungsListenPart.size() == 0)
       this.isAktiv = false;
-  }
-
-  private void startTransaktion() throws ApplicationException
-  {
-    try
-    {
-      transaktionObjekt = Einstellungen.getDBService()
-          .createObject(MitgliedNextBGruppe.class, null);
-      transaktionObjekt.transactionBegin();
-    }
-    catch (RemoteException ex)
-    {
-      throw new ApplicationException("Transaktion kann nicht gestartet werden",
-          ex);
-    }
-  }
-
-  private void commitTransaktion() throws ApplicationException
-  {
-    try
-    {
-      if (null != transaktionObjekt)
-      {
-        transaktionObjekt.transactionCommit();
-        transaktionObjekt = null;
-      }
-    }
-    catch (RemoteException ex)
-    {
-      throw new ApplicationException("Transaktion kann nicht commmited werden",
-          ex);
-    }
-
-  }
-
-  private void rollbackTransaktion() throws ApplicationException
-  {
-    try
-    {
-      if (null != transaktionObjekt)
-      {
-        transaktionObjekt.transactionRollback();
-        transaktionObjekt = null;
-      }
-    }
-    catch (RemoteException ex)
-    {
-      throw new ApplicationException(
-          "Transaktion kann nicht zurück gerollt werden", ex);
-    }
   }
 }

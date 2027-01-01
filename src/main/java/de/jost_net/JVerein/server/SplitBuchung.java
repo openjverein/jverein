@@ -34,6 +34,7 @@ import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.willuhn.datasource.BeanUtil;
 import de.willuhn.datasource.rmi.DBIterator;
+import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class SplitBuchung
@@ -200,64 +201,64 @@ public class SplitBuchung
   public void aufloesen(boolean restore)
       throws RemoteException, ApplicationException
   {
-    DBTransaction.starten();
     Buchung hauptbuchung = getMaster();
     try
     {
-      Set<Beleg> belegSet = new HashSet<>();
-      for (Buchung b : splitbuchungen)
-      {
-        if (b.getSplitTyp() != null && b.getSplitTyp() == SplitbuchungTyp.HAUPT)
+      DBTransaction.run(() -> {
+        Set<Beleg> belegSet = new HashSet<>();
+        for (Buchung b : splitbuchungen)
         {
-          b.setSplitId(null);
-          b.setSplitTyp(null);
-          b.store();
-        }
-        else
-        {
-          try
+          if (b.getSplitTyp() != null
+              && b.getSplitTyp() == SplitbuchungTyp.HAUPT)
           {
-            DBIterator<Beleg> belege = b.getBelegList();
-            while (belege.hasNext())
+            b.setSplitId(null);
+            b.setSplitTyp(null);
+            b.store();
+          }
+          else
+          {
+            try
             {
-              Beleg beleg = belege.next();
-              // Contains geht bei RemoteObject nicht, muss über BeanUtil
-              // gemacht werden
-              boolean found = false;
-              for (Beleg bel : belegSet)
+              DBIterator<Beleg> belege = b.getBelegList();
+              while (belege.hasNext())
               {
-                if (BeanUtil.equals(bel, beleg))
+                Beleg beleg = belege.next();
+                // Contains geht bei RemoteObject nicht, muss über BeanUtil
+                // gemacht werden
+                boolean found = false;
+                for (Beleg bel : belegSet)
                 {
-                  found = true;
-                  break;
+                  if (BeanUtil.equals(bel, beleg))
+                  {
+                    found = true;
+                    break;
+                  }
+                }
+                if (!found)
+                {
+                  belegSet.add(beleg);
                 }
               }
-              if (!found)
-              {
-                belegSet.add(beleg);
-              }
+              b.delete();
             }
-            b.delete();
-          }
-          catch (ApplicationException ex)
-          {
-            throw new ApplicationException(
-                ex.getMessage() + " Bei Buchung Nr. " + b.getID());
+            catch (ApplicationException ex)
+            {
+              throw new ApplicationException(
+                  ex.getMessage() + " Bei Buchung Nr. " + b.getID());
+            }
           }
         }
-      }
-      // Alle Beleg der Splitbuchungen der alten Hauptbuchung zuordnen
-      for (Beleg beleg : belegSet)
-      {
-        hauptbuchung.addBeleg(beleg);
-      }
+        // Alle Beleg der Splitbuchungen der alten Hauptbuchung zuordnen
+        for (Beleg beleg : belegSet)
+        {
+          hauptbuchung.addBeleg(beleg);
+        }
 
-      DBTransaction.commit();
+      });
       splitbuchungen.clear();
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       if (restore)
       {
         // Splitbuchung neu aufbauen
@@ -273,7 +274,16 @@ public class SplitBuchung
           addBuchung(buchung);
         }
       }
-      throw e;
+      if (e instanceof ApplicationException)
+      {
+        throw (ApplicationException) e;
+      }
+      else
+      {
+        Logger.error("Fehler beim auflösen der Splitbuchung", e);
+        throw new ApplicationException(
+            "Fehler beim auflösen der Splitbuchung: " + e.getMessage());
+      }
     }
   }
 
@@ -418,113 +428,118 @@ public class SplitBuchung
    */
   public void store() throws RemoteException, ApplicationException
   {
-    DBTransaction.starten();
     try
     {
-      prepareStore();
+      DBTransaction.run(() -> {
+        prepareStore();
 
-      // Belege von der Hauptbuchung entfernen
-      Buchung haupt = getMaster();
-      DBIterator<Beleg> belege = haupt.getBelegList();
-      while (belege.hasNext())
-      {
-        haupt.removeBeleg(belege.next());
-      }
-
-      for (Buchung b : getBuchungen())
-      {
-        if (b.isToDelete())
+        // Belege von der Hauptbuchung entfernen
+        Buchung haupt = getMaster();
+        DBIterator<Beleg> belege = haupt.getBelegList();
+        while (belege.hasNext())
         {
-          b.delete();
+          haupt.removeBeleg(belege.next());
         }
-        else
-        {
-          b.store();
-          if (SplitbuchungTyp.SPLIT == b.getSplitTyp())
-          {
-            // Alle Belege der Hauptbuchung der Splitbuchung zuordnen
-            belege.begin();
-            while (belege.hasNext())
-            {
-              b.addBeleg(belege.next());
-            }
-          }
-        }
-      }
-      if (hauptBuchungen != null && hauptBuchungen.length > 1)
-      {
-        Buchung hauptBuchung = hauptBuchungen[0];
 
-        // ggf. Zweck und Kommentar übertragen
-        HashMap<Buchung, Boolean> zweckeVonHauptbuchung = new HashMap<>();
-        HashMap<Buchung, Boolean> kommentareVonHauptbuchung = new HashMap<>();
-        Boolean zweckVonHauptbuchung = false;
-        Boolean kommentarVonHauptbuchung = false;
         for (Buchung b : getBuchungen())
         {
-          zweckVonHauptbuchung = false;
-          kommentarVonHauptbuchung = false;
-          if (!b.isToDelete() && (b.getSplitTyp() == SplitbuchungTyp.SPLIT))
+          if (b.isToDelete())
           {
-            if (hauptBuchung.getZweck() != null
-                && hauptBuchung.getZweck().equals(b.getZweck()))
-            {
-              zweckVonHauptbuchung = true;
-            }
-            zweckeVonHauptbuchung.put(b, zweckVonHauptbuchung);
-            if (hauptBuchung.getKommentar() != null
-                && hauptBuchung.getKommentar().equals(b.getKommentar()))
-            {
-              kommentarVonHauptbuchung = true;
-            }
-            kommentareVonHauptbuchung.put(b, kommentarVonHauptbuchung);
+            b.delete();
           }
-        }
-
-        // Diese Splittung auf alle andern Buchungen übertragen
-        Buchung split = null;
-        for (Buchung master : hauptBuchungen)
-        {
-          master.setSplitTyp(SplitbuchungTyp.HAUPT);
-          master.setSplitId(Long.valueOf(master.getID()));
-
-          // Belege von der Hauptbuchung entfernen
-          belege = master.getBelegList();
-          while (belege.hasNext())
+          else
           {
-            master.removeBeleg(belege.next());
-          }
-
-          master.store();
-
-          createGegenbuchung(master).store();
-
-          for (Buchung b : getBuchungen())
-          {
-            if (!b.isToDelete() && (b.getSplitTyp() == SplitbuchungTyp.SPLIT))
+            b.store();
+            if (SplitbuchungTyp.SPLIT == b.getSplitTyp())
             {
-              split = createSplitBuchung(master, b, zweckeVonHauptbuchung,
-                  kommentareVonHauptbuchung);
-              split.store();
-
               // Alle Belege der Hauptbuchung der Splitbuchung zuordnen
               belege.begin();
               while (belege.hasNext())
               {
-                split.addBeleg(belege.next());
+                b.addBeleg(belege.next());
               }
             }
           }
         }
-        hauptBuchungen = null;
-        splitbuchungen.clear();
-      }
-      DBTransaction.commit();
+        if (hauptBuchungen != null && hauptBuchungen.length > 1)
+        {
+          Buchung hauptBuchung = hauptBuchungen[0];
+
+          // ggf. Zweck und Kommentar übertragen
+          HashMap<Buchung, Boolean> zweckeVonHauptbuchung = new HashMap<>();
+          HashMap<Buchung, Boolean> kommentareVonHauptbuchung = new HashMap<>();
+          Boolean zweckVonHauptbuchung = false;
+          Boolean kommentarVonHauptbuchung = false;
+          for (Buchung b : getBuchungen())
+          {
+            zweckVonHauptbuchung = false;
+            kommentarVonHauptbuchung = false;
+            if (!b.isToDelete() && (b.getSplitTyp() == SplitbuchungTyp.SPLIT))
+            {
+              if (hauptBuchung.getZweck() != null
+                  && hauptBuchung.getZweck().equals(b.getZweck()))
+              {
+                zweckVonHauptbuchung = true;
+              }
+              zweckeVonHauptbuchung.put(b, zweckVonHauptbuchung);
+              if (hauptBuchung.getKommentar() != null
+                  && hauptBuchung.getKommentar().equals(b.getKommentar()))
+              {
+                kommentarVonHauptbuchung = true;
+              }
+              kommentareVonHauptbuchung.put(b, kommentarVonHauptbuchung);
+            }
+          }
+
+          // Diese Splittung auf alle andern Buchungen übertragen
+          Buchung split = null;
+          for (Buchung master : hauptBuchungen)
+          {
+            master.setSplitTyp(SplitbuchungTyp.HAUPT);
+            master.setSplitId(Long.valueOf(master.getID()));
+
+            // Belege von der Hauptbuchung entfernen
+            belege = master.getBelegList();
+            while (belege.hasNext())
+            {
+              master.removeBeleg(belege.next());
+            }
+
+            master.store();
+
+            createGegenbuchung(master).store();
+
+            for (Buchung b : getBuchungen())
+            {
+              if (!b.isToDelete() && (b.getSplitTyp() == SplitbuchungTyp.SPLIT))
+              {
+                split = createSplitBuchung(master, b, zweckeVonHauptbuchung,
+                    kommentareVonHauptbuchung);
+                split.store();
+
+                // Alle Belege der Hauptbuchung der Splitbuchung zuordnen
+                belege.begin();
+                while (belege.hasNext())
+                {
+                  split.addBeleg(belege.next());
+                }
+              }
+            }
+          }
+          hauptBuchungen = null;
+          splitbuchungen.clear();
+        }
+      });
+    }
+    catch (RemoteException | ApplicationException e)
+    {
+      throw e;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
-      throw e;
+      Logger.error("Fehler beim Speichern der Splitbuchung", e);
+      throw new ApplicationException(
+          "Fehler beim Speichern der Splitbuchung: " + e.getMessage());
     }
   }
 

@@ -81,130 +81,132 @@ public class KontenrahmenImportXMLv2 implements Importer
 
     try
     {
-      DBTransaction.starten();
-      // Element "buchungsklassen" holen
-      IXMLElement buchungsklassen = root.getFirstChildNamed("buchungsklassen");
-      @SuppressWarnings("rawtypes")
-      Enumeration enubu = buchungsklassen.enumerateChildren();
-      while (enubu.hasMoreElements())
-      {
-        IXMLElement element = (IXMLElement) enubu.nextElement();
-        Buchungsklasse bukl = (Buchungsklasse) Einstellungen.getDBService()
-            .createObject(Buchungsklasse.class, null);
-        bukl.setBezeichnung(element.getAttribute("bezeichnung", ""));
-        bukl.setNummer(element.getAttribute("nummer", ""));
-        bukl.store();
-      }
-      HashMap<BigDecimal, HashMap<String, Integer>> steuerMap = new HashMap<>();
-
-      // Element "buchungsklassen" holen
-      IXMLElement buchungsarten = root.getFirstChildNamed("buchungsarten");
-      @SuppressWarnings("rawtypes")
-      Enumeration enubua = buchungsarten.enumerateChildren();
-      while (enubua.hasMoreElements())
-      {
-        IXMLElement buaelement = (IXMLElement) enubua.nextElement();
-        Buchungsart buchungsart = (Buchungsart) Einstellungen.getDBService()
-            .createObject(Buchungsart.class, null);
-        buchungsart.setArt(buaelement.getAttribute("art", 0));
-        buchungsart.setBezeichnung(buaelement.getAttribute("bezeichnung", ""));
-        buchungsart.setNummer(buaelement.getAttribute("nummer", ""));
-        String spende = buaelement.getAttribute("spende", "false");
-        if (spende.equalsIgnoreCase("true"))
-          buchungsart.setSpende(true);
-        else
-          buchungsart.setSpende(false);
-        String buklanr = buaelement.getAttribute("buchungsklasse", "");
-        if (buklanr != null && !buklanr.isEmpty())
+      DBTransaction.run(() -> {
+        // Element "buchungsklassen" holen
+        IXMLElement buchungsklassen = root
+            .getFirstChildNamed("buchungsklassen");
+        @SuppressWarnings("rawtypes")
+        Enumeration enubu = buchungsklassen.enumerateChildren();
+        while (enubu.hasMoreElements())
         {
-          DBIterator<Buchungsklasse> bklait = Einstellungen.getDBService()
-              .createList(Buchungsklasse.class);
-          bklait.addFilter("nummer = ?", buklanr);
-          Buchungsklasse bkla = bklait.next();
-          buchungsart.setBuchungsklasseId(Long.valueOf(bkla.getID()));
+          IXMLElement element = (IXMLElement) enubu.nextElement();
+          Buchungsklasse bukl = (Buchungsklasse) Einstellungen.getDBService()
+              .createObject(Buchungsklasse.class, null);
+          bukl.setBezeichnung(element.getAttribute("bezeichnung", ""));
+          bukl.setNummer(element.getAttribute("nummer", ""));
+          bukl.store();
         }
-        buchungsart.setStatus(buaelement.getAttribute("status", 0));
-        String abschreibung = buaelement.getAttribute("abschreibung", "false");
-        if (abschreibung.equalsIgnoreCase("true"))
-          buchungsart.setAbschreibung(true);
-        else
-          buchungsart.setAbschreibung(false);
-        buchungsart.store();
-      }
+        HashMap<BigDecimal, HashMap<String, Integer>> steuerMap = new HashMap<>();
 
-      // Wir durchlaufen das ganze nochmal und erstellen die Steuern und
-      // ordnen diese zu.
-      enubua = buchungsarten.enumerateChildren();
-      while (enubua.hasMoreElements())
-      {
-        IXMLElement buaelement = (IXMLElement) enubua.nextElement();
-
-        BigDecimal steuersatz = new BigDecimal(
-            buaelement.getAttribute("steuersatz", "0.00"));
-        if (steuersatz.signum() != 0)
+        // Element "buchungsklassen" holen
+        IXMLElement buchungsarten = root.getFirstChildNamed("buchungsarten");
+        @SuppressWarnings("rawtypes")
+        Enumeration enubua = buchungsarten.enumerateChildren();
+        while (enubua.hasMoreElements())
         {
-          // Die bereits ertellte Buchungsart zu diesem Eintrag holen
-          DBIterator<Buchungsart> buait = Einstellungen.getDBService()
-              .createList(Buchungsart.class);
-          buait.addFilter("nummer = ?", buaelement.getAttribute("nummer", 0));
-          Buchungsart buchungsart = buait.next();
-
-          String steuerBuchungsart = buaelement
-              .getAttribute("steuer_buchungsart", "");
-          HashMap<String, Integer> steuerEntry = steuerMap
-              .getOrDefault(steuersatz, new HashMap<>());
-          if (steuerEntry.get(steuerBuchungsart) != null)
-          {
-            // Bereits erstellte Steuer verwenden
-            buchungsart.setSteuerId(steuerEntry.get(steuerBuchungsart));
-          }
+          IXMLElement buaelement = (IXMLElement) enubua.nextElement();
+          Buchungsart buchungsart = (Buchungsart) Einstellungen.getDBService()
+              .createObject(Buchungsart.class, null);
+          buchungsart.setArt(buaelement.getAttribute("art", 0));
+          buchungsart
+              .setBezeichnung(buaelement.getAttribute("bezeichnung", ""));
+          buchungsart.setNummer(buaelement.getAttribute("nummer", ""));
+          String spende = buaelement.getAttribute("spende", "false");
+          if (spende.equalsIgnoreCase("true"))
+            buchungsart.setSpende(true);
           else
+            buchungsart.setSpende(false);
+          String buklanr = buaelement.getAttribute("buchungsklasse", "");
+          if (buklanr != null && !buklanr.isEmpty())
           {
-            // Neue Steuer erstellen
-            Steuer steuer = Einstellungen.getDBService()
-                .createObject(Steuer.class, null);
-            steuer.setAktiv(true);
-
-            // Die Steuer-Buchungsart holen
-            DBIterator<Buchungsart> stbuait = Einstellungen.getDBService()
-                .createList(Buchungsart.class);
-            stbuait.addFilter("nummer = ?", steuerBuchungsart);
-            Buchungsart stBuchungsart = stbuait.next();
-
-            steuer.setBuchungsartId(Long.parseLong(stBuchungsart.getID()));
-            String name = "";
-            switch (buchungsart.getArt())
-            {
-              case ArtBuchungsart.AUSGABE:
-                name = "Vorsteuer ";
-                break;
-              case ArtBuchungsart.EINNAHME:
-                name = "Umsatzsteuer ";
-                break;
-              case ArtBuchungsart.UMBUCHUNG:
-                name = "Steuer ";
-                break;
-            }
-            name += steuersatz + "%";
-            steuer.setName(name);
-            steuer.setSatz(steuersatz);
-            steuer.store();
-            buchungsart.setSteuer(steuer);
-
-            steuerEntry.put(steuerBuchungsart,
-                Integer.parseInt(steuer.getID()));
-            steuerMap.put(steuersatz, steuerEntry);
+            DBIterator<Buchungsklasse> bklait = Einstellungen.getDBService()
+                .createList(Buchungsklasse.class);
+            bklait.addFilter("nummer = ?", buklanr);
+            Buchungsklasse bkla = bklait.next();
+            buchungsart.setBuchungsklasseId(Long.valueOf(bkla.getID()));
           }
+          buchungsart.setStatus(buaelement.getAttribute("status", 0));
+          String abschreibung = buaelement.getAttribute("abschreibung",
+              "false");
+          if (abschreibung.equalsIgnoreCase("true"))
+            buchungsart.setAbschreibung(true);
+          else
+            buchungsart.setAbschreibung(false);
           buchungsart.store();
         }
-      }
+
+        // Wir durchlaufen das ganze nochmal und erstellen die Steuern und
+        // ordnen diese zu.
+        enubua = buchungsarten.enumerateChildren();
+        while (enubua.hasMoreElements())
+        {
+          IXMLElement buaelement = (IXMLElement) enubua.nextElement();
+
+          BigDecimal steuersatz = new BigDecimal(
+              buaelement.getAttribute("steuersatz", "0.00"));
+          if (steuersatz.signum() != 0)
+          {
+            // Die bereits ertellte Buchungsart zu diesem Eintrag holen
+            DBIterator<Buchungsart> buait = Einstellungen.getDBService()
+                .createList(Buchungsart.class);
+            buait.addFilter("nummer = ?", buaelement.getAttribute("nummer", 0));
+            Buchungsart buchungsart = buait.next();
+
+            String steuerBuchungsart = buaelement
+                .getAttribute("steuer_buchungsart", "");
+            HashMap<String, Integer> steuerEntry = steuerMap
+                .getOrDefault(steuersatz, new HashMap<>());
+            if (steuerEntry.get(steuerBuchungsart) != null)
+            {
+              // Bereits erstellte Steuer verwenden
+              buchungsart.setSteuerId(steuerEntry.get(steuerBuchungsart));
+            }
+            else
+            {
+              // Neue Steuer erstellen
+              Steuer steuer = Einstellungen.getDBService()
+                  .createObject(Steuer.class, null);
+              steuer.setAktiv(true);
+
+              // Die Steuer-Buchungsart holen
+              DBIterator<Buchungsart> stbuait = Einstellungen.getDBService()
+                  .createList(Buchungsart.class);
+              stbuait.addFilter("nummer = ?", steuerBuchungsart);
+              Buchungsart stBuchungsart = stbuait.next();
+
+              steuer.setBuchungsartId(Long.parseLong(stBuchungsart.getID()));
+              String name = "";
+              switch (buchungsart.getArt())
+              {
+                case ArtBuchungsart.AUSGABE:
+                  name = "Vorsteuer ";
+                  break;
+                case ArtBuchungsart.EINNAHME:
+                  name = "Umsatzsteuer ";
+                  break;
+                case ArtBuchungsart.UMBUCHUNG:
+                  name = "Steuer ";
+                  break;
+              }
+              name += steuersatz + "%";
+              steuer.setName(name);
+              steuer.setSatz(steuersatz);
+              steuer.store();
+              buchungsart.setSteuer(steuer);
+
+              steuerEntry.put(steuerBuchungsart,
+                  Integer.parseInt(steuer.getID()));
+              steuerMap.put(steuersatz, steuerEntry);
+            }
+            buchungsart.store();
+          }
+        }
+      });
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       throw new ApplicationException("Fehler beim Import: " + e.getMessage());
     }
-    DBTransaction.commit();
   }
 
   @Override

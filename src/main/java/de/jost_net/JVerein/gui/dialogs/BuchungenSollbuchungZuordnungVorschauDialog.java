@@ -18,7 +18,6 @@
 
 package de.jost_net.JVerein.gui.dialogs;
 
-import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -169,34 +168,31 @@ public class BuchungenSollbuchungZuordnungVorschauDialog
   {
     try
     {
-      DBTransaction.starten();
-      for (Object item : buchungList.getItems())
-      {
-        PseudoDBObject o = (PseudoDBObject) item;
-        Buchung b = (Buchung) o.getAttribute("buchung");
-        Sollbuchung s = (Sollbuchung) o.getAttribute("sollbuchung");
+      DBTransaction.run(() -> {
+        for (Object item : buchungList.getItems())
+        {
+          PseudoDBObject o = (PseudoDBObject) item;
+          Buchung b = (Buchung) o.getAttribute("buchung");
+          Sollbuchung s = (Sollbuchung) o.getAttribute("sollbuchung");
 
-        SplitbuchungUtil.autoSplit(b, s, true);
-      }
+          SplitbuchungUtil.autoSplit(b, s, true);
+        }
 
-      GUI.getCurrentView().reload();
-      GUI.getStatusBar().setSuccessText(buchungList.getItems().size()
-          + " Buchungen wurden erfolgreich zugeordnet.");
-
-      DBTransaction.commit();
+        GUI.getCurrentView().reload();
+        GUI.getStatusBar().setSuccessText(buchungList.getItems().size()
+            + " Buchungen wurden erfolgreich zugeordnet.");
+      });
       close();
-    }
-    catch (RemoteException e)
-    {
-      DBTransaction.rollback();
-      Logger.error("error while assignment", e);
-      throw new ApplicationException(
-          "Fehler bei der Durchführung der Zuordnung", e);
     }
     catch (ApplicationException e)
     {
-      DBTransaction.rollback();
       throw e;
+    }
+    catch (Exception e)
+    {
+      Logger.error("error while assignment", e);
+      throw new ApplicationException(
+          "Fehler bei der Durchführung der Zuordnung", e);
     }
   }
 
