@@ -66,16 +66,6 @@ public class DBTransaction
   }
 
   /**
-   * Liefert die aktuelle Transaktion des Threads.
-   *
-   * @return aktuelle Transaktion oder null.
-   */
-  public static DBTransaction getCurrentTransaction()
-  {
-    return CURRENT.get();
-  }
-
-  /**
    * Führt einen Codeblock innerhalb einer Transaktion aus.
    *
    * @param runnable
@@ -102,110 +92,63 @@ public class DBTransaction
    */
   public static <T> T call(Callable<T> callable) throws Exception
   {
-    DBTransaction current = CURRENT.get();
-
-    // Bereits innerhalb einer Transaktion: Bestehende Transaktion verwenden.
-    if (current != null)
-    {
-      try
-      {
-        return callable.call();
-      }
-      catch (Exception | Error ex)
-      {
-        current.rollbackOnly = true;
-        throw ex;
-      }
-    }
-
     DBTransaction transaction;
+    boolean outermost;
 
-    // Globale Prüfung und Erzeugung atomar durchführen.
     synchronized (GLOBAL_LOCK)
     {
       if (ACTIVE != null)
       {
-        throw new IllegalStateException(
-            "Es läuft bereits eine andere Datenbanktransaktion.");
+        transaction = ACTIVE;
+        outermost = false;
       }
-
-      // Erst nach erfolgreichem transactionBegin wird ACTIVE gesetzt.
-      transaction = new DBTransaction();
-      ACTIVE = transaction;
-    }
-
-    CURRENT.set(transaction);
-
-    try
-    {
-      T result = callable.call();
-
-      if (transaction.rollbackOnly)
+      else
       {
-        throw new IllegalStateException(
-            "Die Transaktion wurde als fehlgeschlagen markiert.");
-      }
-
-      transaction.commit();
-
-      return result;
-    }
-    catch (Exception | Error ex)
-    {
-      transaction.rollback(ex);
-      throw ex;
-    }
-    finally
-    {
-      CURRENT.remove();
-
-      synchronized (GLOBAL_LOCK)
-      {
-        if (ACTIVE == transaction)
-          ACTIVE = null;
+        transaction = new DBTransaction();
+        ACTIVE = transaction;
+        outermost = true;
       }
     }
-  }
 
-  /**
-   * Führt einen Codeblock mit diesem Transaktionskontext aus.
-   *
-   * Kann auch in einem anderen Thread aufgerufen werden.
-   *
-   * @param runnable
-   *          auszuführender Code
-   * @throws Exception
-   *           bei einem Fehler
-   */
-  public void runInContext(ThrowingRunnable runnable) throws Exception
-  {
     DBTransaction previous = CURRENT.get();
 
-    if (previous != null && previous != this)
-    {
-      throw new IllegalStateException(
-          "Ein anderer Transaktionskontext ist bereits aktiv.");
-    }
-
-    lock.lock();
-
     try
     {
-      if (completed)
+      if (transaction.completed)
       {
         throw new IllegalStateException(
             "Die Transaktion ist bereits abgeschlossen.");
       }
 
-      CURRENT.set(this);
+      CURRENT.set(transaction);
 
       try
       {
-        runnable.run();
+        T result = callable.call();
+
+        if (outermost)
+        {
+          if (transaction.rollbackOnly)
+          {
+            throw new IllegalStateException(
+                "Die Transaktion wurde als fehlgeschlagen markiert.");
+          }
+
+          transaction.commit();
+        }
+
+        return result;
       }
       catch (Exception | Error ex)
       {
-        rollbackOnly = true;
+        if (outermost)
+        {
+          transaction.rollback(ex);
+        }
+        else
+        {
+          transaction.rollbackOnly = true;
+        }
         throw ex;
       }
     }
@@ -216,7 +159,14 @@ public class DBTransaction
       else
         CURRENT.set(previous);
 
-      lock.unlock();
+      if (outermost)
+      {
+        synchronized (GLOBAL_LOCK)
+        {
+          if (ACTIVE == transaction)
+            ACTIVE = null;
+        }
+      }
     }
   }
 
@@ -309,20 +259,25 @@ public class DBTransaction
       fuehreCallbacksAus(callbacks);
   }
 
+  /**
+   * Registriert ein Callback, das nach einem erfolgreichen Commit ausgeführt wird.
+   */
   public static void afterCommit(Runnable action)
   {
-    DBTransaction current = CURRENT.get();
+    DBTransaction current;
+    synchronized (GLOBAL_LOCK)
+    {
+      current = ACTIVE;
+    }
 
     if (current == null)
-      throw new IllegalStateException("Keine aktive Datenbanktransaktion");
+      return;
 
     current.lock.lock();
     try
     {
-      if (current.completed || current.rollbackOnly)
-        throw new IllegalStateException("Transaktion nicht mehr verwendbar");
-
-      current.afterCommit.add(action);
+      if (!current.completed && !current.rollbackOnly)
+        current.afterCommit.add(action);
     }
     finally
     {
@@ -332,18 +287,20 @@ public class DBTransaction
 
   public static void afterRollback(Runnable action)
   {
-    DBTransaction current = CURRENT.get();
+    DBTransaction current;
+    synchronized (GLOBAL_LOCK)
+    {
+      current = ACTIVE;
+    }
 
     if (current == null)
-      throw new IllegalStateException("Keine aktive Datenbanktransaktion");
+      return;
 
     current.lock.lock();
     try
     {
-      if (current.completed)
-        throw new IllegalStateException("Transaktion bereits abgeschlossen");
-
-      current.afterRollback.add(action);
+      if (!current.completed)
+        current.afterRollback.add(action);
     }
     finally
     {

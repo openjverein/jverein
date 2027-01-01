@@ -4,10 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Timestamp;
 import java.util.Date;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -318,21 +314,19 @@ class DBTransactionTest extends AbstractH2Test
   }
 
   @Test
-  @DisplayName("afterCommit ohne Transaktion wird abgelehnt")
+  @DisplayName("afterCommit ohne Transaktion ist ein No-op")
   void afterCommitOhneTransaktion()
   {
-    assertThrows(IllegalStateException.class,
-        () -> DBTransaction.afterCommit(() -> {
-        }));
+    assertDoesNotThrow(() -> DBTransaction.afterCommit(() -> fail(
+        "Callback außerhalb einer Transaktion darf nicht ausgeführt werden")));
   }
 
   @Test
-  @DisplayName("afterRollback ohne Transaktion wird abgelehnt")
+  @DisplayName("afterRollback ohne Transaktion ist ein No-op")
   void afterRollbackOhneTransaktion()
   {
-    assertThrows(IllegalStateException.class,
-        () -> DBTransaction.afterRollback(() -> {
-        }));
+    assertDoesNotThrow(() -> DBTransaction.afterRollback(() -> fail(
+        "Callback außerhalb einer Transaktion darf nicht ausgeführt werden")));
   }
 
   // ------------------------------------------------------------
@@ -376,41 +370,25 @@ class DBTransactionTest extends AbstractH2Test
         .run(() -> assertNotNull(DBTransaction.getCurrentTransaction())));
   }
 
-  @Test
-  @DisplayName("Abgeschlossene Transaktion kann nicht erneut verwendet werden")
-  void runInContextNachCommitWirdAbgelehnt() throws Exception
-  {
-    AtomicReference<DBTransaction> reference = new AtomicReference<>();
-
-    DBTransaction
-        .run(() -> reference.set(DBTransaction.getCurrentTransaction()));
-
-    assertThrows(IllegalStateException.class,
-        () -> reference.get().runInContext(() -> fail(
-            "Abgeschlossene Transaktion darf nicht verwendet werden")));
-  } // ------------------------------------------------------------
-  // runInContext und ThreadLocal
+  // ------------------------------------------------------------
+  // Nebenläufigkeit
   // ------------------------------------------------------------
 
   @Test
-  @DisplayName("runInContext übernimmt Transaktion und stellt ThreadLocal wieder her")
-  void runInContextUebernimmtTransaktion() throws Exception
+  @DisplayName("Verschachtelte Transaktion in anderem Thread wird verwendet")
+  void verschachtelteTransaktionInAnderemThread() throws Exception
   {
-    AtomicReference<DBTransaction> result = new AtomicReference<>();
-    AtomicReference<DBTransaction> after = new AtomicReference<>();
     AtomicReference<Throwable> error = new AtomicReference<>();
+    AtomicReference<DBTransaction> outer = new AtomicReference<>();
+    AtomicReference<DBTransaction> inner = new AtomicReference<>();
 
     DBTransaction.run(() -> {
-      DBTransaction transaction = DBTransaction.getCurrentTransaction();
-
+      outer.set(DBTransaction.getCurrentTransaction());
       Thread worker = new Thread(() -> {
         try
         {
-          transaction.runInContext(() -> {
-            result.set(DBTransaction.getCurrentTransaction());
-          });
-
-          after.set(DBTransaction.getCurrentTransaction());
+          DBTransaction.run(() -> inner
+              .set(DBTransaction.getCurrentTransaction()));
         }
         catch (Throwable ex)
         {
@@ -423,207 +401,8 @@ class DBTransactionTest extends AbstractH2Test
 
       assertFalse(worker.isAlive(), "Worker-Thread hängt");
       assertNull(error.get());
-      assertSame(transaction, result.get());
-      assertNull(after.get());
-
-      assertSame(transaction, DBTransaction.getCurrentTransaction());
+      assertSame(outer.get(), inner.get());
     });
   }
 
-  @Test
-  @DisplayName("Exception in runInContext führt zum Rollback")
-  void runInContextFehlerFuehrtZuRollback() throws Exception
-  {
-    AtomicReference<Mail> reference = new AtomicReference<>();
-
-    assertThrows(IllegalStateException.class, () -> {
-      DBTransaction.run(() -> {
-        DBTransaction transaction = DBTransaction.getCurrentTransaction();
-
-        Mail mail = erstelleMail("Worker-Fehler");
-        mail.store();
-        reference.set(mail);
-
-        AtomicReference<Throwable> error = new AtomicReference<>();
-
-        Thread worker = new Thread(() -> {
-          try
-          {
-            transaction.runInContext(() -> {
-              throw new Exception("Worker-Fehler");
-            });
-          }
-          catch (Throwable ex)
-          {
-            error.set(ex);
-          }
-        });
-
-        worker.start();
-        worker.join(TimeUnit.SECONDS.toMillis(TIMEOUT));
-
-        assertFalse(worker.isAlive(), "Worker-Thread hängt");
-        assertInstanceOf(Exception.class, error.get());
-      });
-    });
-
-    assertNull(ladeMail(reference.get()));
-  }
-
-  // ------------------------------------------------------------
-  // Nebenläufigkeit
-  // ------------------------------------------------------------
-
-  @Test
-  @DisplayName("Parallele eigenständige Transaktion wird abgewiesen")
-  void paralleleTransaktionWirdAbgewiesen() throws Exception
-  {
-    AtomicReference<Throwable> error = new AtomicReference<>();
-
-    DBTransaction.run(() -> {
-      Thread worker = new Thread(() -> {
-        try
-        {
-          DBTransaction.run(
-              () -> fail("Zweite Transaktion hätte abgewiesen werden müssen"));
-        }
-        catch (Throwable ex)
-        {
-          error.set(ex);
-        }
-      });
-
-      worker.start();
-      worker.join(TimeUnit.SECONDS.toMillis(TIMEOUT));
-
-      assertFalse(worker.isAlive(), "Worker-Thread hängt");
-    });
-
-    assertInstanceOf(IllegalStateException.class, error.get());
-  }
-
-  @Test
-  @DisplayName("Zwei Worker verwenden dieselbe Transaktion nacheinander")
-  void zweiWorkerVerwendenDieselbeTransaktion() throws Exception
-  {
-    ExecutorService executor = Executors.newFixedThreadPool(2);
-
-    CountDownLatch firstEntered = new CountDownLatch(1);
-    CountDownLatch releaseFirst = new CountDownLatch(1);
-    CountDownLatch secondEntered = new CountDownLatch(1);
-
-    try
-    {
-      DBTransaction.run(() -> {
-        DBTransaction transaction = DBTransaction.getCurrentTransaction();
-
-        Future<?> first = executor.submit(() -> {
-          try
-          {
-            transaction.runInContext(() -> {
-              firstEntered.countDown();
-
-              if (!releaseFirst.await(TIMEOUT, TimeUnit.SECONDS))
-                throw new IllegalStateException("Timeout Worker 1");
-            });
-          }
-          catch (Exception e)
-          {
-            throw new RuntimeException(e);
-          }
-        });
-
-        assertTrue(firstEntered.await(TIMEOUT, TimeUnit.SECONDS));
-
-        Future<?> second = executor.submit(() -> {
-          try
-          {
-            transaction.runInContext(secondEntered::countDown);
-          }
-          catch (Exception e)
-          {
-            throw new RuntimeException(e);
-          }
-        });
-
-        assertFalse(secondEntered.await(200, TimeUnit.MILLISECONDS));
-
-        releaseFirst.countDown();
-
-        first.get(TIMEOUT, TimeUnit.SECONDS);
-        second.get(TIMEOUT, TimeUnit.SECONDS);
-
-        assertEquals(0, secondEntered.getCount());
-      });
-    }
-    finally
-    {
-      releaseFirst.countDown();
-      executor.shutdownNow();
-      assertTrue(executor.awaitTermination(TIMEOUT, TimeUnit.SECONDS));
-    }
-  }
-
-  @Test
-  @DisplayName("Commit wartet auf laufenden runInContext")
-  void commitWartetAufRunInContext() throws Exception
-  {
-    ExecutorService executor = Executors.newFixedThreadPool(2);
-
-    CountDownLatch workerEntered = new CountDownLatch(1);
-    CountDownLatch releaseWorker = new CountDownLatch(1);
-    CountDownLatch commitCallback = new CountDownLatch(1);
-
-    try
-    {
-      Future<?> outer = executor.submit(() -> {
-        try
-        {
-          DBTransaction.run(() -> {
-            DBTransaction transaction = DBTransaction.getCurrentTransaction();
-
-            DBTransaction.afterCommit(commitCallback::countDown);
-
-            Future<?> worker = executor.submit(() -> {
-              try
-              {
-                transaction.runInContext(() -> {
-                  workerEntered.countDown();
-
-                  if (!releaseWorker.await(TIMEOUT, TimeUnit.SECONDS))
-                    throw new IllegalStateException("Timeout Worker");
-                });
-              }
-              catch (Exception e)
-              {
-                throw new RuntimeException(e);
-              }
-            });
-
-            if (!workerEntered.await(TIMEOUT, TimeUnit.SECONDS))
-              throw new IllegalStateException("Worker nicht gestartet");
-
-            releaseWorker.countDown();
-
-            worker.get(TIMEOUT, TimeUnit.SECONDS);
-          });
-        }
-        catch (Exception e)
-        {
-          throw new RuntimeException(e);
-        }
-      });
-
-      outer.get(TIMEOUT, TimeUnit.SECONDS);
-
-      assertEquals(0, commitCallback.getCount());
-    }
-    finally
-    {
-      releaseWorker.countDown();
-      executor.shutdownNow();
-
-      assertTrue(executor.awaitTermination(TIMEOUT, TimeUnit.SECONDS));
-    }
-  }
 }
