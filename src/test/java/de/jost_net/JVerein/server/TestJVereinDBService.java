@@ -10,7 +10,7 @@ public class TestJVereinDBService extends JVereinDBServiceImpl
 
   public TestJVereinDBService() throws RemoteException
   {
-    super(TestDBSupportH2Impl.class.getName());
+    super(new TestDBSupportH2Impl());
   }
 
   @Override
