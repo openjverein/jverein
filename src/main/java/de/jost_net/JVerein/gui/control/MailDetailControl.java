@@ -410,17 +410,7 @@ public class MailDetailControl extends VorZurueckControl
 
       try
       {
-        DBTransaction.run(() -> {
-          doStore();
-          sendeMail();
-          getMail().setVersand(new Timestamp(new Date().getTime()));
-          getMail().store();
-          updateInputs();
-        });
-      }
-      catch (ApplicationException ae)
-      {
-        throw ae;
+        sendeMail();
       }
       catch (Exception e)
       {
@@ -483,8 +473,10 @@ public class MailDetailControl extends VorZurueckControl
     }
     final String txt = text;
     final String betr = getBetreffString();
-    TreeSet<MailAnhang> anhang = new TreeSet<>(
+    final List<MailEmpfaenger> empfaenger = getMail().getEmpfaenger();
+    final TreeSet<MailAnhang> anhang = new TreeSet<>(
         (List<MailAnhang>) getMail().getAnhang());
+
     BackgroundTask t = new BackgroundTask()
     {
 
@@ -495,38 +487,57 @@ public class MailDetailControl extends VorZurueckControl
       {
         try
         {
-          MailSender sender = new MailSender(
-              (String) Einstellungen.getEinstellung(Property.SMTPSERVER),
-              (String) Einstellungen.getEinstellung(Property.SMTPPORT),
-              (String) Einstellungen.getEinstellung(Property.SMTPAUTHUSER),
-              Einstellungen.getSmtpAuthPwd(),
-              (String) Einstellungen.getEinstellung(Property.SMTPFROMADDRESS),
-              (String) Einstellungen
-                  .getEinstellung(Property.SMTPFROMANZEIGENAME),
-              (String) Einstellungen.getEinstellung(Property.MAILALWAYSBCC),
-              (String) Einstellungen.getEinstellung(Property.MAILALWAYSCC),
-              (Boolean) Einstellungen.getEinstellung(Property.SMTPSSL),
-              (Boolean) Einstellungen.getEinstellung(Property.SMTPSTARTTLS),
-              (Integer) Einstellungen.getEinstellung(Property.MAILVERZOEGERUNG),
-              Einstellungen.getImapCopyData());
+          int sentCount = DBTransaction.call(() -> {
+            int count = 0;
+            GUI.getDisplay().syncExec(() -> {
+              try
+              {
+                doStore();
+              }
+              catch (ApplicationException e)
+              {
+                throw new RuntimeException(e);
+              }
+            });
 
-          monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
-          monitor.setPercentComplete(0);
-          int zae = 0;
-          int sentCount = 0;
+            MailSender sender = new MailSender(
+                (String) Einstellungen.getEinstellung(Property.SMTPSERVER),
+                (String) Einstellungen.getEinstellung(Property.SMTPPORT),
+                (String) Einstellungen.getEinstellung(Property.SMTPAUTHUSER),
+                Einstellungen.getSmtpAuthPwd(),
+                (String) Einstellungen.getEinstellung(Property.SMTPFROMADDRESS),
+                (String) Einstellungen
+                    .getEinstellung(Property.SMTPFROMANZEIGENAME),
+                (String) Einstellungen
+                    .getEinstellung(Property.MAILALWAYSBCC),
+                (String) Einstellungen.getEinstellung(Property.MAILALWAYSCC),
+                (Boolean) Einstellungen.getEinstellung(Property.SMTPSSL),
+                (Boolean) Einstellungen.getEinstellung(Property.SMTPSTARTTLS),
+                (Integer) Einstellungen
+                    .getEinstellung(Property.MAILVERZOEGERUNG),
+                Einstellungen.getImapCopyData());
 
-          for (final MailEmpfaenger empf : getMail().getEmpfaenger())
-          {
-            if (isInterrupted())
+            monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
+            monitor.setPercentComplete(0);
+            int zae = 0;
+
+            for (MailEmpfaenger empf : empfaenger)
             {
-              monitor.setStatus(ProgressMonitor.STATUS_ERROR);
-              monitor.setStatusText("Mailversand abgebrochen");
-              monitor.setPercentComplete(100);
-              return;
-            }
-            try
-            {
-              if (empf.getVersand() == null)
+              if (isInterrupted())
+              {
+                monitor.setStatus(ProgressMonitor.STATUS_ERROR);
+                monitor.setStatusText("Mailversand abgebrochen");
+                monitor.setPercentComplete(100);
+                return count;
+              }
+
+              if (empf.getVersand() != null)
+              {
+                monitor.log(empf.getEmail() + " - übersprungen");
+                continue;
+              }
+
+              try
               {
                 Map<String, Object> map = new MitgliedMap().getMap(
                     empf.getMitglied(), new AllgemeineMap().getMap(null));
@@ -535,48 +546,66 @@ public class MailDetailControl extends VorZurueckControl
 
                 String betreffParsed = VelocityTool.eval(map, betr);
                 String textParsed = VelocityTool.eval(map, txt);
-                try
-                {
-                  sender.sendMail(empf.getEmail(), betreffParsed, textParsed,
-                      anhang);
-                }
-                // Wenn eine ApplicationException geworfen wurde, wurde die
-                // Mails erfolgreich versendet, erst danach trat ein Fehler auf.
-                catch (ApplicationException ae)
-                {
-                  Logger.error("Fehler: ", ae);
-                  monitor.log(
-                      empf.getEmail() + " - " + ae.getMessage().split("\n")[0]);
-                }
-                sentCount++;
-                monitor.log(empf.getEmail() + " - versendet");
-                // Nachricht wurde erfolgreich versendet; speicher Versand-Datum
-                // persistent.
-                empf.setVersand(new Timestamp(new Date().getTime()));
-                empf.setMail(getMail());
-                empf.store();
+                sender.sendMail(empf.getEmail(), betreffParsed, textParsed,
+                    anhang);
               }
-              else
+              catch (ApplicationException ae)
               {
-                monitor.log(empf.getEmail() + " - übersprungen");
+                Logger.error("Fehler: ", ae);
+                monitor.log(empf.getEmail() + " - "
+                    + ae.getMessage().split("\n")[0]);
               }
+              catch (Exception e)
+              {
+                Logger.error("Fehler beim Mailversand", e);
+                monitor.log(empf.getEmail() + " - " + e.getMessage());
+                zae++;
+                continue;
+              }
+
+              Timestamp versand = new Timestamp(new Date().getTime());
+              empf.setVersand(versand);
+              empf.setMail(getMail());
+              empf.store();
+              count++;
+              monitor.log(empf.getEmail() + " - versendet");
+
+              zae++;
+              double proz = (double) zae
+                  / (double) empfaenger.size() * 100d;
+              monitor.setPercentComplete((int) proz);
             }
-            catch (Exception e)
+
+            if (count > 0)
             {
-              Logger.error("Fehler beim Mailversand", e);
-              monitor.log(empf.getEmail() + " - " + e.getMessage());
+              getMail().setVersand(
+                  new Timestamp(new Date().getTime()));
+              getMail().store();
             }
-            zae++;
-            double proz = (double) zae
-                / (double) getMail().getEmpfaenger().size() * 100d;
-            monitor.setPercentComplete((int) proz);
+            return count;
+          });
+
+          if (isInterrupted())
+          {
+            return;
           }
           monitor.setPercentComplete(100);
           monitor.setStatus(ProgressMonitor.STATUS_DONE);
           monitor.setStatusText(
-              String.format("Anzahl verschickter Mails: %d", sentCount));
+              String.format("Anzahl verschickter Mails: %d",
+                  sentCount));
           GUI.getStatusBar().setSuccessText(
-              "Mail" + (sentCount > 1 ? "s" : "") + " verschickt");
+              "Mail" + (sentCount > 1 ? "s" : "") + " versendet");
+          GUI.getDisplay().asyncExec(() -> {
+            try
+            {
+              updateInputs();
+            }
+            catch (RemoteException e)
+            {
+              Logger.error("Fehler beim Aktualisieren der Versandansicht", e);
+            }
+          });
         }
         catch (ApplicationException ae)
         {
