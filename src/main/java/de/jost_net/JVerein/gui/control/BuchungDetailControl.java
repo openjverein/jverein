@@ -495,7 +495,7 @@ public class BuchungDetailControl extends VorZurueckControl implements Savable
       }
       try
       {
-        String mes = DBTransaction.call(() -> {
+        DBTransaction.run(() -> {
           String b = "";
           String message = "";
           Sollbuchung sollb = null;
@@ -573,9 +573,8 @@ public class BuchungDetailControl extends VorZurueckControl implements Savable
           }
           getSollbuchungInput().setText(b);
 
-          return message;
+          GUI.getStatusBar().setSuccessText(message);
         });
-        GUI.getStatusBar().setSuccessText(mes);
       }
       catch (ApplicationException ae)
       {

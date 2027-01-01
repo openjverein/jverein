@@ -101,7 +101,7 @@ public class BelegZuordnenAction implements Action
                 monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
                 monitor.setStatusText("Starte Belege zuordnen.");
 
-                int anzahl = DBTransaction.call(() -> {
+                DBTransaction.run(() -> {
                   int count = 0;
                   for (Beleg b : belege)
                   {
@@ -123,11 +123,10 @@ public class BelegZuordnenAction implements Action
                       }
                     }
                   }
-                  return count;
+                  monitor.setPercentComplete(100);
+                  monitor.setStatus(ProgressMonitor.STATUS_DONE);
+                  monitor.setStatusText(count + " Belege zugeordnet.");
                 });
-                monitor.setPercentComplete(100);
-                monitor.setStatus(ProgressMonitor.STATUS_DONE);
-                monitor.setStatusText(anzahl + " Belege zugeordnet.");
               }
               catch (OperationCanceledException oce)
               {

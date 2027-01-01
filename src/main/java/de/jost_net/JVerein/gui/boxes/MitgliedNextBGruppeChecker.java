@@ -54,8 +54,6 @@ public class MitgliedNextBGruppeChecker extends AbstractBox
 
   private JVereinTablePart aenderungsListenPart;
 
-  private DBObject transaktionObjekt;
-
   public MitgliedNextBGruppeChecker()
   {
     try
