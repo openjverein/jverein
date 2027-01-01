@@ -17,10 +17,11 @@ package de.jost_net.JVerein.rmi;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import de.jost_net.JVerein.io.IBankverbindung;
+import de.jost_net.JVerein.server.IBetrag;
 import de.jost_net.JVerein.server.IMitglied;
 
 public interface Ueberweisung
-    extends JVereinDBObject, IBankverbindung, IMitglied
+    extends JVereinDBObject, IBankverbindung, IMitglied, IBetrag
 {
 
   public Abrechnungslauf getAbrechnungslauf() throws RemoteException;
@@ -31,8 +32,6 @@ public interface Ueberweisung
 
   public void setVerwendungszweck(String verwendungszweck)
       throws RemoteException;
-
-  public BigDecimal getBetrag() throws RemoteException;
 
   public void setBetrag(BigDecimal betrag) throws RemoteException;
 
