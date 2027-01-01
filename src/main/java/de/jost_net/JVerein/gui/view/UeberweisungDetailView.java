@@ -43,6 +43,7 @@ public class UeberweisungDetailView extends AbstractView
     left.addInput(control.getIBAN());
     left.addInput(control.getBIC());
     left.addInput(control.getBetrag());
+    left.addInput(control.getFaelligkeit());
 
     ButtonAreaRtoL buttons = new ButtonAreaRtoL();
     buttons.addButton(new HelpButton(DokumentationUtil.UEBERWEISUNG));

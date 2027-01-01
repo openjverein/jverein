@@ -891,7 +891,7 @@ public class DbBereinigenControl extends AbstractControl
     }
     catch (Exception e)
     {
-      String fehler = "Fehler beim Löschen von Lastschriften.";
+      String fehler = "Fehler beim Löschen von Überweisungen.";
       monitor.setStatusText(fehler);
     }
   }

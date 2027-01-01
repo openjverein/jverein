@@ -21,26 +21,25 @@ import de.jost_net.JVerein.gui.input.BICInput;
 import de.jost_net.JVerein.gui.input.BigDecimalInput;
 import de.jost_net.JVerein.gui.input.IBANInput;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
-import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Ueberweisung;
+import de.jost_net.JVerein.util.Datum;
 import de.willuhn.jameica.gui.AbstractView;
-import de.willuhn.jameica.gui.input.Input;
 import de.willuhn.jameica.gui.input.TextInput;
-import de.willuhn.util.ApplicationException;
 
 public class UeberweisungDetailControl extends VorZurueckControl
-    implements Savable
 {
 
   private TextInput mitglied;
 
   private BigDecimalInput betrag;
 
-  private Input vzweck;
+  private TextInput vzweck;
 
   private BICInput bic;
 
   private IBANInput iban;
+
+  private TextInput faelligkeit;
 
   private Ueberweisung ueberweisung;
 
@@ -76,7 +75,7 @@ public class UeberweisungDetailControl extends VorZurueckControl
     return mitglied;
   }
 
-  public Input getVZweck() throws RemoteException
+  public TextInput getVZweck() throws RemoteException
   {
     if (vzweck != null)
     {
@@ -126,17 +125,16 @@ public class UeberweisungDetailControl extends VorZurueckControl
     return betrag;
   }
 
-  @Override
-  public JVereinDBObject prepareStore()
-      throws RemoteException, ApplicationException
+  public TextInput getFaelligkeit() throws RemoteException
   {
-    return null;
+    if (faelligkeit != null)
+    {
+      return faelligkeit;
+    }
+    faelligkeit = new TextInput(Datum
+        .formatDate(getUeberweisung().getAbrechnungslauf().getFaelligkeit()));
+    faelligkeit.setName("Fälligkeit");
+    faelligkeit.setEnabled(false);
+    return faelligkeit;
   }
-
-  @Override
-  public void handleStore() throws ApplicationException
-  {
-    // Überweisung ist nicht änderbar
-  }
-
 }
