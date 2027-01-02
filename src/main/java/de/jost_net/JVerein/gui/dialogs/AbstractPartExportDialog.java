@@ -74,6 +74,22 @@ public abstract class AbstractPartExportDialog extends AbstractDialog<Boolean>
 
   protected AbstractPartExportDialogControl control = null;
 
+  protected boolean hasAdditionalOptions()
+  {
+    return false;
+  }
+
+  protected void addAdditionalOptions(TabGroup tabOptionen)
+      throws RemoteException, ApplicationException
+  {
+    // Keine zusätzlichen Optionen.
+  }
+
+  protected void resetAdditionalOptions()
+  {
+    // Keine zusätzlichen Optionen.
+  }
+
   public AbstractPartExportDialog(String settingPrefix, ExportArt art,
       String title, String subtitle, String filename, String dialogTitel,
       IJVereinPart part, boolean supportTable2, int dialogOptions)
@@ -211,7 +227,7 @@ public abstract class AbstractPartExportDialog extends AbstractDialog<Boolean>
     tabFont.addButtonArea(sbuttons);
 
     // Optionen, Aktuell nur für Exportparameter
-    if (dialogOptions != 0)
+    if (dialogOptions != 0 || hasAdditionalOptions())
     {
       TabGroup tabOptionen = new TabGroup(folder, "Optionen", true, 2);
       if ((dialogOptions & OPTION_FILTER_PARAMS) != 0)
@@ -226,9 +242,15 @@ public abstract class AbstractPartExportDialog extends AbstractDialog<Boolean>
       {
         tabOptionen.addInput(control.getWirtschaftsplanIstAnzeigen());
       }
+      addAdditionalOptions(tabOptionen);
       ButtonArea obuttons = new ButtonArea();
-      obuttons.addButton("Reset", c -> control.resetOptionen(), null, false,
-          "edit-undo.png");
+      obuttons.addButton("Reset", c -> {
+        if (dialogOptions != 0)
+        {
+          control.resetOptionen();
+        }
+        resetAdditionalOptions();
+      }, null, false, "edit-undo.png");
       tabOptionen.addButtonArea(obuttons);
     }
   }
