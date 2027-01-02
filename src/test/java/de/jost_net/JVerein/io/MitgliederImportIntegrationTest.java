@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -524,7 +525,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
   void nichtMitgliedDarfKeineVollzahlerIdHaben() throws Exception
   {
     importFehler(csv("""
-        id;name;vorname;adresstyp;beitragsgruppe;voll_zahlerid
+        id;name;vorname;mitgliedstyp;beitragsgruppe;voll_zahlerid
         -1;Mustermann;Max;1;Vollzahler;
         ;Mustermann;Anna;2;Angehoeriger;-1"""),
         "Zeile 3: Für Nicht-Mitglieder ist keine Vollzahler Id erlaubt: -1");
@@ -539,7 +540,7 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
     int vorher = anzahlMitglieder();
 
     importFehler(csv("""
-        id;name;vorname;adresstyp;beitragsgruppe;voll_zahlerid
+        id;name;vorname;mitgliedstyp;beitragsgruppe;voll_zahlerid
         -1;Mustermann;Max;1;Vollzahler;
         ;Mustermann;Anna;2;Angehoeriger;-1"""),
         "Zeile 3: Für Nicht-Mitglieder ist keine Vollzahler Id erlaubt: -1");
@@ -986,6 +987,83 @@ class MitgliederImportIntegrationTest extends AbstractH2Test
 
     assertEquals(0, anzahlEigenschaften(anna, eigenschaft));
     verify(monitor, never()).log(anyString());
+  }
+
+  // ---- Mitgliedstyp ----
+
+  @Test
+  void mitgliedstypWirdOhneHinweisGelesen() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;mitgliedstyp;beitragsgruppe
+        Mustermann;Anna;2;
+        Mustermann;Max;;Vollzahler"""));
+
+    assertEquals("2", getMitgliedMitVorname("Anna").getMitgliedstyp().getID());
+    assertEquals(Mitgliedstyp.MITGLIED,
+        getMitgliedMitVorname("Max").getMitgliedstyp().getID());
+    verify(monitor, never()).log(anyString());
+  }
+
+  @Test
+  void alterNameAdresstypGiltWeiter() throws Exception
+  {
+    importieren(csv("""
+        name;vorname;adresstyp
+        Mustermann;Anna;2"""));
+
+    assertEquals("2", getMitgliedMitVorname("Anna").getMitgliedstyp().getID());
+    verify(monitor).log("Hinweis: Die Spalte adresstyp heißt jetzt "
+        + "mitgliedstyp. Der alte Name wird noch angenommen");
+    verify(monitor, times(1)).log(anyString());
+  }
+
+  @Test
+  void alterNameAdresstypGiltAuchBeiDerVollzahlerPruefung() throws Exception
+  {
+    importFehler(csv("""
+        id;name;vorname;adresstyp;beitragsgruppe;voll_zahlerid
+        -1;Mustermann;Max;1;Vollzahler;
+        ;Mustermann;Anna;2;Angehoeriger;-1"""),
+        "Zeile 3: Für Nicht-Mitglieder ist keine Vollzahler Id erlaubt: -1");
+  }
+
+  @Test
+  void beideNamenDesMitgliedstypsBrechenImportAb() throws Exception
+  {
+    importFehler(csv("""
+        name;vorname;adresstyp;mitgliedstyp
+        Mustermann;Anna;1;2"""),
+        "Die Datei enthält mitgliedstyp und den alten Namen adresstyp.");
+
+    assertEquals(0, anzahlMitglieder());
+  }
+
+  @Test
+  void unbekannterMitgliedstypBrichtImportAb() throws Exception
+  {
+    importFehler(csv("""
+        name;vorname;mitgliedstyp
+        Mustermann;Anna;99"""), "Zeile 2: Mitgliedstyp nicht vorhanden: 99");
+  }
+
+  // ---- Unbekannte Spalten ----
+
+  @Test
+  void unbekannteSpaltenWerdenGenannt() throws Exception
+  {
+    createFelddefinition("zusatz", Datentyp.ZEICHENFOLGE);
+
+    importieren(csv("""
+        Name;vorname;beitragsgruppe;e-mail;zusatzfeld_zusatz;zusatzfeld_fehlt
+        Mustermann;Anna;Vollzahler;anna@example.org;a;b"""));
+
+    assertEquals(1, anzahlMitglieder());
+    verify(monitor)
+        .log("Unbekannte Spalte, wird nicht importiert: e-mail");
+    verify(monitor)
+        .log("Unbekannte Spalte, wird nicht importiert: zusatzfeld_fehlt");
+    verify(monitor, times(2)).log(anyString());
   }
 
   // ---- Zusatzfelder ----

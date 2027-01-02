@@ -357,6 +357,7 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
   @Override
   public void store() throws RemoteException, ApplicationException
   {
+    hashUpdateAllowed = false;
     if (!isNewObject())
     {
       // wenn nicht vorhanden, erstellen wir den Hash, nur wenn sonst nichts
@@ -375,13 +376,13 @@ public class BelegImpl extends AbstractJVereinDBObject implements Beleg
               e);
         }
       }
-      hashUpdateAllowed = false;
     }
     else if (getBelegnummer() == null)
     {
       erzeugeBelegnummer();
     }
     super.store();
+    hashUpdateAllowed = false;
   }
 
   @Override

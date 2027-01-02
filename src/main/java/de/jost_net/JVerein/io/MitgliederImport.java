@@ -58,7 +58,6 @@ import de.willuhn.util.ProgressMonitor;
 
 public class MitgliederImport implements Importer
 {
-
   @Override
   public void doImport(Object context, IOFormat format, File file,
       String encoding, ProgressMonitor monitor) throws Exception
@@ -85,13 +84,13 @@ public class MitgliederImport implements Importer
 
       try
       {
-        results.findColumn("id");
+        results.findColumn(Spalte.ID.getName());
         boolean showDialog = false;
         String id = null;
         Integer intId = null;
         while (results.next())
         {
-          id = results.getString("id");
+          id = Spalte.ID.getString(results);
           if (id != null && !id.isBlank())
           {
             try
@@ -184,6 +183,10 @@ public class MitgliederImport implements Importer
         }
       }
 
+      meldeUnbekannteSpalten(results.getMetaData(), zusfeldList,
+          eigenschaftList, sekundaerList, monitor);
+      Spalte typSpalte = getMitgliedstypSpalte(results, monitor);
+
       DBTransaction.starten();
       int anz = 0;
       int zeilen = results.getFetchSize();
@@ -204,7 +207,7 @@ public class MitgliederImport implements Importer
         Integer integerId = null;
         try
         {
-          tmpId = results.getString("id");
+          tmpId = Spalte.ID.getString(results);
         }
         catch (SQLException ignore)
         {
@@ -249,7 +252,7 @@ public class MitgliederImport implements Importer
         }
         try
         {
-          String mitgliedstyp = results.getString("adresstyp");
+          String mitgliedstyp = typSpalte.getString(results);
           if (mitgliedstyp != null && mitgliedstyp.length() != 0)
           {
             try
@@ -261,7 +264,7 @@ public class MitgliederImport implements Importer
             catch (ObjectNotFoundException e)
             {
               throw new ApplicationException("Zeile " + anz
-                  + ": Adresstyp nicht vorhanden: " + mitgliedstyp);
+                  + ": Mitgliedstyp nicht vorhanden: " + mitgliedstyp);
             }
           }
           else
@@ -271,14 +274,14 @@ public class MitgliederImport implements Importer
         {
           if (id == null)
           {
-            // Wenn Adresstyp nicht vorhanden speichern wir es als Mitglied
+            // Wenn Mitgliedstyp nicht vorhanden speichern wir es als Mitglied
             m.setMitgliedstyp(Long.valueOf(Mitgliedstyp.MITGLIED));
           }
         }
 
         try
         {
-          String personenart = results.getString("personenart");
+          String personenart = Spalte.PERSONENART.getString(results);
           if (personenart != null && personenart.length() != 0)
           {
             m.setPersonenart(personenart);
@@ -298,7 +301,8 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String adressierungszusatz = results.getString("adressierungszusatz");
+          String adressierungszusatz = Spalte.ADRESSIERUNGSZUSATZ
+              .getString(results);
           m.setAdressierungszusatz(adressierungszusatz);
         }
         catch (SQLException e)
@@ -314,17 +318,18 @@ public class MitgliederImport implements Importer
         {
           try
           {
-            String eintritt = results.getString("eintritt");
+            String eintritt = Spalte.EINTRITT.getString(results);
             if (eintritt != null && eintritt.length() != 0)
             {
-              m.setEintritt(parseDatum(eintritt, "eintritt", anz, monitor));
+              m.setEintritt(parseDatum(eintritt, Spalte.EINTRITT.getName(), anz,
+                  monitor));
             }
             else if ((Boolean) Einstellungen
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
             {
               throw new ApplicationException(
                   "Zeile " + anz + ": Mitglied muss ein Eintrittsdatum haben!"
-                      + Pflichtfeld.EINTRITT.getHinweis());
+                      + Spalte.EINTRITT.getHinweis());
             }
 
           }
@@ -334,21 +339,22 @@ public class MitgliederImport implements Importer
                 .getEinstellung(Property.EINTRITTSDATUMPFLICHT))
             {
               throw spalteFehlt("Mitglied muss ein Eintrittsdatum haben!",
-                  Pflichtfeld.EINTRITT);
+                  Spalte.EINTRITT);
             }
           }
         }
 
         try
         {
-          String austritt = results.getString("austritt");
+          String austritt = Spalte.AUSTRITT.getString(results);
           if (austritt != null && austritt.length() != 0)
           {
-            Date austrittsdatum = parseDatum(austritt, "austritt", anz, monitor);
+            Date austrittsdatum = parseDatum(austritt,
+                Spalte.AUSTRITT.getName(), anz, monitor);
             if (m.getEintritt() != null
                 && austrittsdatum.before(m.getEintritt()))
-              throw new ApplicationException("Zeile " + anz
-                  + ": Austritt kann nicht vor Eintritt liegen");
+              throw new ApplicationException(
+                  "Zeile " + anz + ": Austritt kann nicht vor Eintritt liegen");
             m.setAustritt(austrittsdatum);
           }
         }
@@ -359,7 +365,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String anrede = results.getString("anrede");
+          String anrede = Spalte.ANREDE.getString(results);
           m.setAnrede(anrede);
         }
         catch (SQLException e)
@@ -376,7 +382,7 @@ public class MitgliederImport implements Importer
           // Beitragsgruppe nur bei Mitgliedern möglich
           if (m.getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED))
           {
-            String beitragsgruppe = results.getString("beitragsgruppe");
+            String beitragsgruppe = Spalte.BEITRAGSGRUPPE.getString(results);
             DBIterator<Beitragsgruppe> it = Einstellungen.getDBService()
                 .createList(Beitragsgruppe.class);
             it.addFilter("bezeichnung = ?", beitragsgruppe);
@@ -399,8 +405,7 @@ public class MitgliederImport implements Importer
         {
           if (id == null)
           {
-            throw spalteFehlt("Beitragsgruppe fehlt.",
-                Pflichtfeld.BEITRAGSGRUPPE);
+            throw spalteFehlt("Beitragsgruppe fehlt.", Spalte.BEITRAGSGRUPPE);
           }
         }
 
@@ -438,10 +443,9 @@ public class MitgliederImport implements Importer
           if ((Boolean) Einstellungen
               .getEinstellung(Property.INDIVIDUELLEBEITRAEGE))
           {
-            String individuellerBeitrag = results
-                .getString("individuellerbeitrag");
-            if (individuellerBeitrag != null
-                && !individuellerBeitrag.isBlank())
+            String individuellerBeitrag = Spalte.INDIVIDUELLERBEITRAG
+                .getString(results);
+            if (individuellerBeitrag != null && !individuellerBeitrag.isBlank())
             {
               individuellerBeitrag = individuellerBeitrag.replace(",", ".");
               m.setIndividuellerBeitrag(new BigDecimal(individuellerBeitrag)
@@ -460,11 +464,11 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String zahlungsweg = results.getString("zahlungsweg");
+          String zahlungsweg = Spalte.ZAHLUNGSWEG.getString(results);
           if (zahlungsweg != null && zahlungsweg.length() != 0)
           {
-            if (Zahlungsweg
-                .get(ganzzahl(zahlungsweg, "zahlungsweg", anz)) == null)
+            if (Zahlungsweg.get(ganzzahl(zahlungsweg,
+                Spalte.ZAHLUNGSWEG.getName(), anz)) == null)
             {
               throw new ApplicationException(
                   "Zeile " + anz + ": Zahlungsweg ungültig: " + zahlungsweg);
@@ -492,7 +496,8 @@ public class MitgliederImport implements Importer
           if ((Integer) Einstellungen.getEinstellung(
               Property.BEITRAGSMODEL) == Beitragsmodel.MONATLICH12631.getKey())
           {
-            String zahlungsrhythmus = results.getString("zahlungsrhythmus");
+            String zahlungsrhythmus = Spalte.ZAHLUNGSRHYTHMUS
+                .getString(results);
             if (zahlungsrhythmus != null && zahlungsrhythmus.length() != 0)
             {
               try
@@ -546,11 +551,11 @@ public class MitgliederImport implements Importer
           if ((Integer) Einstellungen.getEinstellung(
               Property.BEITRAGSMODEL) == Beitragsmodel.FLEXIBEL.getKey())
           {
-            String zahlungstermin = results.getString("zahlungstermin");
+            String zahlungstermin = Spalte.ZAHLUNGSTERMIN.getString(results);
             if (zahlungstermin != null && zahlungstermin.length() != 0)
             {
-              if (Zahlungstermin.getByKey(
-                  ganzzahl(zahlungstermin, "zahlungstermin", anz)) == null)
+              if (Zahlungstermin.getByKey(ganzzahl(zahlungstermin,
+                  Spalte.ZAHLUNGSTERMIN.getName(), anz)) == null)
               {
                 throw new ApplicationException("Zeile " + anz
                     + ": Ungültiger Zahlungstermin: " + zahlungstermin);
@@ -574,15 +579,16 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String mandatdatum = results.getString("mandatdatum");
+          String mandatdatum = Spalte.MANDATDATUM.getString(results);
           if (mandatdatum != null && mandatdatum.length() != 0)
           {
-            m.setMandatDatum(parseDatum(mandatdatum, "mandatdatum", anz, monitor));
+            m.setMandatDatum(parseDatum(mandatdatum,
+                Spalte.MANDATDATUM.getName(), anz, monitor));
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
             throw new ApplicationException("Zeile " + anz
-                + ": Mandatdatum fehlt" + Pflichtfeld.MANDATDATUM.getHinweis());
+                + ": Mandatdatum fehlt" + Spalte.MANDATDATUM.getHinweis());
           }
         }
         catch (SQLException e)
@@ -590,16 +596,17 @@ public class MitgliederImport implements Importer
           // Nur bei Zahlungsweg Lastschrift pflicht
           if (id == null && m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            throw spalteFehlt("Mandatdatum fehlt.", Pflichtfeld.MANDATDATUM);
+            throw spalteFehlt("Mandatdatum fehlt.", Spalte.MANDATDATUM);
           }
         }
 
         try
         {
-          String mandatversion = results.getString("mandatversion");
+          String mandatversion = Spalte.MANDATVERSION.getString(results);
           if (mandatversion != null && mandatversion.length() != 0)
           {
-            m.setMandatVersion(ganzzahl(mandatversion, "mandatversion", anz));
+            m.setMandatVersion(
+                ganzzahl(mandatversion, Spalte.MANDATVERSION.getName(), anz));
           }
           else
           {
@@ -622,7 +629,7 @@ public class MitgliederImport implements Importer
         {
           try
           {
-            String mandatid = results.getString("mandatid");
+            String mandatid = Spalte.MANDATID.getString(results);
             if (mandatid != null && mandatid.length() != 0)
             {
               m.setMandatID(mandatid);
@@ -630,7 +637,7 @@ public class MitgliederImport implements Importer
             else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
               throw new ApplicationException("Zeile " + anz + ": MandatId fehlt"
-                  + Pflichtfeld.MANDATID.getHinweis());
+                  + Spalte.MANDATID.getHinweis());
             }
           }
           catch (SQLException e)
@@ -639,14 +646,14 @@ public class MitgliederImport implements Importer
             if (id == null
                 && m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
-              throw spalteFehlt("MandatId fehlt.", Pflichtfeld.MANDATID);
+              throw spalteFehlt("MandatId fehlt.", Spalte.MANDATID);
             }
           }
         }
 
         try
         {
-          String iban = results.getString("iban");
+          String iban = Spalte.IBAN.getString(results);
           if (iban != null && iban.length() != 0)
           {
             try
@@ -670,8 +677,8 @@ public class MitgliederImport implements Importer
           }
           else if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
           {
-            throw new ApplicationException("Zeile " + anz + ": IBAN fehlt"
-                + Pflichtfeld.IBAN.getHinweis());
+            throw new ApplicationException(
+                "Zeile " + anz + ": IBAN fehlt" + Spalte.IBAN.getHinweis());
           }
         }
         catch (SQLException e)
@@ -681,14 +688,14 @@ public class MitgliederImport implements Importer
             m.setIban("");
             if (m.getZahlungsweg() == Zahlungsweg.BASISLASTSCHRIFT)
             {
-              throw spalteFehlt("IBAN fehlt.", Pflichtfeld.IBAN);
+              throw spalteFehlt("IBAN fehlt.", Spalte.IBAN);
             }
           }
         }
 
         try
         {
-          String bic = results.getString("bic");
+          String bic = Spalte.BIC.getString(results);
           if (bic != null && bic.length() != 0)
           {
             m.setBic(bic);
@@ -720,7 +727,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String email = results.getString("email");
+          String email = Spalte.EMAIL.getString(results);
           if (email != null && email.length() != 0)
           {
             try
@@ -751,8 +758,8 @@ public class MitgliederImport implements Importer
         {
           try
           {
-            String externemitgliedsnummer = results
-                .getString("externemitgliedsnummer");
+            String externemitgliedsnummer = Spalte.EXTERNEMITGLIEDSNUMMER
+                .getString(results);
             if (externemitgliedsnummer != null
                 && externemitgliedsnummer.length() != 0)
             {
@@ -762,13 +769,13 @@ public class MitgliederImport implements Importer
             {
               throw new ApplicationException(
                   "Zeile " + anz + ": Externe Mitgliedsnummer fehlt"
-                      + Pflichtfeld.EXTERNEMITGLIEDSNUMMER.getHinweis());
+                      + Spalte.EXTERNEMITGLIEDSNUMMER.getHinweis());
             }
           }
           catch (SQLException e)
           {
             throw spalteFehlt("Externe Mitgliedsnummer fehlt.",
-                Pflichtfeld.EXTERNEMITGLIEDSNUMMER);
+                Spalte.EXTERNEMITGLIEDSNUMMER);
           }
         }
         else
@@ -781,11 +788,11 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String geburtsdatum = results.getString("geburtsdatum");
+          String geburtsdatum = Spalte.GEBURTSDATUM.getString(results);
           if (geburtsdatum != null && geburtsdatum.length() != 0)
           {
-            Date geburt = parseDatum(geburtsdatum, "geburtsdatum", anz,
-                monitor);
+            Date geburt = parseDatum(geburtsdatum,
+                Spalte.GEBURTSDATUM.getName(), anz, monitor);
             if (geburt.after(new Date()))
             {
               throw new ApplicationException(
@@ -802,9 +809,8 @@ public class MitgliederImport implements Importer
                   && m.getPersonenart().equalsIgnoreCase("n") && !m
                       .getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)))
           {
-            throw new ApplicationException(
-                "Zeile " + anz + ": Geburtsdatum fehlt"
-                    + Pflichtfeld.GEBURTSDATUM.getHinweis());
+            throw new ApplicationException("Zeile " + anz
+                + ": Geburtsdatum fehlt" + Spalte.GEBURTSDATUM.getHinweis());
           }
         }
         catch (SQLException e)
@@ -819,13 +825,13 @@ public class MitgliederImport implements Importer
                   && m.getPersonenart().equalsIgnoreCase("n") && !m
                       .getMitgliedstyp().getID().equals(Mitgliedstyp.MITGLIED)))
           {
-            throw spalteFehlt("Geburtsdatum fehlt.", Pflichtfeld.GEBURTSDATUM);
+            throw spalteFehlt("Geburtsdatum fehlt.", Spalte.GEBURTSDATUM);
           }
         }
 
         try
         {
-          String geschlecht = results.getString("geschlecht");
+          String geschlecht = Spalte.GESCHLECHT.getString(results);
           if (geschlecht != null && geschlecht.length() != 0)
           {
             if (!geschlecht.toLowerCase().equals("m")
@@ -848,7 +854,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String ktoiname = results.getString("kontoinhaber");
+          String ktoiname = Spalte.KONTOINHABER.getString(results);
           if (ktoiname != null && ktoiname.length() != 0)
           {
             m.setKontoinhaber(ktoiname);
@@ -865,11 +871,11 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String kuendigung = results.getString("kuendigung");
+          String kuendigung = Spalte.KUENDIGUNG.getString(results);
           if (kuendigung != null && kuendigung.length() != 0)
           {
-            Date datum = datumOderWarnung(kuendigung, "kuendigung", anz,
-                monitor);
+            Date datum = datumOderWarnung(kuendigung,
+                Spalte.KUENDIGUNG.getName(), anz, monitor);
             if (datum != null)
             {
               m.setKuendigung(datum);
@@ -883,10 +889,11 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String sterbetag = results.getString("sterbetag");
+          String sterbetag = Spalte.STERBETAG.getString(results);
           if (sterbetag != null && sterbetag.length() != 0)
           {
-            Date datum = datumOderWarnung(sterbetag, "sterbetag", anz, monitor);
+            Date datum = datumOderWarnung(sterbetag, Spalte.STERBETAG.getName(),
+                anz, monitor);
             if (datum != null)
             {
               m.setSterbetag(datum);
@@ -900,28 +907,28 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String name = results.getString("name");
+          String name = Spalte.NAME.getString(results);
           if (name != null && name.length() != 0)
           {
             m.setName(name);
           }
           else
           {
-            throw new ApplicationException("Zeile " + anz + ": Name fehlt"
-                + Pflichtfeld.NAME.getHinweis());
+            throw new ApplicationException(
+                "Zeile " + anz + ": Name fehlt" + Spalte.NAME.getHinweis());
           }
         }
         catch (SQLException e)
         {
           if (id == null)
           {
-            throw spalteFehlt("Name fehlt.", Pflichtfeld.NAME);
+            throw spalteFehlt("Name fehlt.", Spalte.NAME);
           }
         }
 
         try
         {
-          String ort = results.getString("ort");
+          String ort = Spalte.ORT.getString(results);
           m.setOrt(ort);
         }
         catch (SQLException e)
@@ -935,7 +942,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String plz = results.getString("plz");
+          String plz = Spalte.PLZ.getString(results);
           m.setPlz(plz);
         }
         catch (SQLException e)
@@ -949,7 +956,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String staat = results.getString("staat");
+          String staat = Spalte.STAAT.getString(results);
           if (staat != null && staat.length() != 0)
           {
             if (Staat.getByKey(staat.toUpperCase()) != null)
@@ -978,7 +985,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String strasse = results.getString("strasse");
+          String strasse = Spalte.STRASSE.getString(results);
           m.setStrasse(strasse);
         }
         catch (SQLException e)
@@ -992,7 +999,8 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String telefondienstlich = results.getString("telefondienstlich");
+          String telefondienstlich = Spalte.TELEFONDIENSTLICH
+              .getString(results);
           if (telefondienstlich != null && telefondienstlich.length() != 0)
           {
             m.setTelefondienstlich(telefondienstlich);
@@ -1009,7 +1017,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String telefonprivat = results.getString("telefonprivat");
+          String telefonprivat = Spalte.TELEFONPRIVAT.getString(results);
           if (telefonprivat != null && telefonprivat.length() != 0)
           {
             m.setTelefonprivat(telefonprivat);
@@ -1026,7 +1034,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String handy = results.getString("handy");
+          String handy = Spalte.HANDY.getString(results);
           if (handy != null && handy.length() != 0)
           {
             m.setHandy(handy);
@@ -1043,7 +1051,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String titel = results.getString("titel");
+          String titel = Spalte.TITEL.getString(results);
           if (titel != null && titel.length() != 0)
           {
             m.setTitel(titel);
@@ -1060,7 +1068,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String vermerk1 = results.getString("vermerk1");
+          String vermerk1 = Spalte.VERMERK1.getString(results);
           if (vermerk1 != null && vermerk1.length() != 0)
           {
             m.setVermerk1(vermerk1);
@@ -1077,7 +1085,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String vermerk2 = results.getString("vermerk2");
+          String vermerk2 = Spalte.VERMERK2.getString(results);
           if (vermerk2 != null && vermerk2.length() != 0)
           {
             m.setVermerk2(vermerk2);
@@ -1094,7 +1102,7 @@ public class MitgliederImport implements Importer
 
         try
         {
-          String vorname = results.getString("vorname");
+          String vorname = Spalte.VORNAME.getString(results);
           if (vorname != null && vorname.length() != 0)
           {
             m.setVorname(vorname);
@@ -1102,14 +1110,14 @@ public class MitgliederImport implements Importer
           else if (m.getPersonenart().equalsIgnoreCase("n"))
           {
             throw new ApplicationException("Zeile " + anz + ": Vorname fehlt"
-                + Pflichtfeld.VORNAME.getHinweis());
+                + Spalte.VORNAME.getHinweis());
           }
         }
         catch (SQLException e)
         {
           if (id == null && m.getPersonenart().equalsIgnoreCase("n"))
           {
-            throw spalteFehlt("Vorname fehlt.", Pflichtfeld.VORNAME);
+            throw spalteFehlt("Vorname fehlt.", Spalte.VORNAME);
           }
         }
 
@@ -1171,8 +1179,8 @@ public class MitgliederImport implements Importer
             switch (f.getDatentyp())
             {
               case Datentyp.DATUM:
-                zusatzfeld.setFeldDatum(
-                    parseDatum(inhalt, "zusatzfeld_" + f.getName(), anz, monitor));
+                zusatzfeld.setFeldDatum(parseDatum(inhalt,
+                    "zusatzfeld_" + f.getName(), anz, monitor));
                 break;
               case Datentyp.GANZZAHL:
                 try
@@ -1327,7 +1335,8 @@ public class MitgliederImport implements Importer
       {
         anz = zeile;
         results.absolute(zeile - 1);
-        String abweichenderZahler = results.getString("abweichende_zahlerid");
+        String abweichenderZahler = Spalte.ABWEICHENDE_ZAHLERID
+            .getString(results);
         try
         {
           Integer intId = Integer.parseInt(abweichenderZahler);
@@ -1389,46 +1398,93 @@ public class MitgliederImport implements Importer
     }
   }
 
-  private enum Pflichtfeld
+  /**
+   * Alle festen Spalten, die der Import auswertet. Der Name in Kleinschreibung
+   * ist der Name der Spalte in der Datei, umbenennen ändert also das Format der
+   * Datei. Spalten, die Pflicht sein können, haben einen Hinweis für die
+   * Fehlermeldung. Ob der Wert im Einzelfall fehlen darf, prüft der Import.
+   */
+  private enum Spalte
   {
-    NAME("name", "Pflichtfeld"),
-    VORNAME("vorname", "Pflichtfeld bei natürlichen Personen"),
-    BEITRAGSGRUPPE("beitragsgruppe", "Pflichtfeld bei Mitgliedern"),
-    EINTRITT("eintritt", "Pflichtfeld laut Einstellungen"),
-    GEBURTSDATUM("geburtsdatum", "Pflichtfeld laut Einstellungen"),
-    EXTERNEMITGLIEDSNUMMER("externemitgliedsnummer",
-        "Pflichtfeld laut Einstellungen"),
-    IBAN("iban", "Pflichtfeld bei Basislastschrift"),
-    MANDATID("mandatid", "Pflichtfeld bei Basislastschrift"),
-    MANDATDATUM("mandatdatum", "Pflichtfeld bei Basislastschrift");
-
-    private final String spalte;
+    ABWEICHENDE_ZAHLERID,
+    ADRESSIERUNGSZUSATZ,
+    /** Alter Name von MITGLIEDSTYP, wird weiter angenommen */
+    ADRESSTYP,
+    ANREDE,
+    AUSTRITT,
+    BEITRAGSGRUPPE("Pflichtfeld bei Mitgliedern"),
+    BIC,
+    EINTRITT("Pflichtfeld laut Einstellungen"),
+    EMAIL,
+    EXTERNEMITGLIEDSNUMMER("Pflichtfeld laut Einstellungen"),
+    GEBURTSDATUM("Pflichtfeld laut Einstellungen"),
+    GESCHLECHT,
+    HANDY,
+    IBAN("Pflichtfeld bei Basislastschrift"),
+    ID,
+    INDIVIDUELLERBEITRAG,
+    KONTOINHABER,
+    KUENDIGUNG,
+    MANDATDATUM("Pflichtfeld bei Basislastschrift"),
+    MANDATID("Pflichtfeld bei Basislastschrift"),
+    MANDATVERSION,
+    MITGLIEDSTYP,
+    NAME("Pflichtfeld"),
+    ORT,
+    PERSONENART,
+    PLZ,
+    STAAT,
+    STERBETAG,
+    STRASSE,
+    TELEFONDIENSTLICH,
+    TELEFONPRIVAT,
+    TITEL,
+    VERMERK1,
+    VERMERK2,
+    VOLL_ZAHLERID,
+    VORNAME("Pflichtfeld bei natürlichen Personen"),
+    ZAHLUNGSRHYTHMUS,
+    ZAHLUNGSTERMIN,
+    ZAHLUNGSWEG;
 
     private final String hinweis;
 
-    Pflichtfeld(String spalte, String hinweis)
+    Spalte()
     {
-      this.spalte = spalte;
+      this(null);
+    }
+
+    Spalte(String hinweis)
+    {
       this.hinweis = hinweis;
     }
 
-    String getSpalte()
+    /** Name der Spalte in der Datei. */
+    String getName()
     {
-      return spalte;
+      return name().toLowerCase(Locale.ROOT);
     }
 
-    /** Hinweis in Klammern zum Anhängen an eine Fehlermeldung. */
+    /** Inhalt der Spalte in der aktuellen Zeile. */
+    String getString(ResultSet results) throws SQLException
+    {
+      return results.getString(getName());
+    }
+
+    /**
+     * Hinweis in Klammern zum Anhängen an eine Fehlermeldung, leer wenn die
+     * Spalte nie Pflicht ist.
+     */
     String getHinweis()
     {
-      return " (" + hinweis + ")";
+      return hinweis == null ? "" : " (" + hinweis + ")";
     }
   }
 
-  private static ApplicationException spalteFehlt(String meldung,
-      Pflichtfeld feld)
+  private static ApplicationException spalteFehlt(String meldung, Spalte spalte)
   {
     return new ApplicationException(
-        meldung + " Pflichtspalte fehlt in der Datei: " + feld.getSpalte());
+        meldung + " Pflichtspalte fehlt in der Datei: " + spalte.getName());
   }
 
   private static int ganzzahl(String wert, String spalte, int zeile)
@@ -1442,6 +1498,73 @@ public class MitgliederImport implements Importer
     {
       throw new ApplicationException(
           "Zeile " + zeile + ": " + spalte + " ist keine ganze Zahl: " + wert);
+    }
+  }
+
+  /**
+   * Liefert die Spalte mit dem Mitgliedstyp. Der alte Name adresstyp gilt
+   * weiter, sonst würden Nicht-Mitglieder aus alten Dateien zu Mitgliedern.
+   */
+  private static Spalte getMitgliedstypSpalte(ResultSet results,
+      ProgressMonitor monitor) throws ApplicationException
+  {
+    try
+    {
+      results.findColumn(Spalte.ADRESSTYP.getName());
+    }
+    catch (SQLException e)
+    {
+      return Spalte.MITGLIEDSTYP;
+    }
+    try
+    {
+      results.findColumn(Spalte.MITGLIEDSTYP.getName());
+    }
+    catch (SQLException e)
+    {
+      monitor.log("Hinweis: Die Spalte adresstyp heißt jetzt mitgliedstyp. "
+          + "Der alte Name wird noch angenommen");
+      return Spalte.ADRESSTYP;
+    }
+    throw new ApplicationException("Die Datei enthält mitgliedstyp und den "
+        + "alten Namen adresstyp. Bitte nur mitgliedstyp verwenden.");
+  }
+
+  /**
+   * Nennt Spalten, deren Inhalt nicht übernommen wird, zum Beispiel wegen eines
+   * Tippfehlers oder weil das Zusatzfeld noch nicht angelegt ist.
+   */
+  private static void meldeUnbekannteSpalten(ResultSetMetaData meta,
+      List<Felddefinition> zusatzfelder, List<Eigenschaft> eigenschaften,
+      List<Beitragsgruppe> sekundaere, ProgressMonitor monitor)
+      throws SQLException, RemoteException
+  {
+    Set<String> bekannt = new HashSet<>();
+    for (Spalte spalte : Spalte.values())
+    {
+      bekannt.add(spalte.getName());
+    }
+    for (Felddefinition f : zusatzfelder)
+    {
+      bekannt.add(("zusatzfeld_" + f.getName()).toLowerCase(Locale.ROOT));
+    }
+    for (Eigenschaft e : eigenschaften)
+    {
+      bekannt
+          .add(("eigenschaft_" + e.getBezeichnung()).toLowerCase(Locale.ROOT));
+    }
+    for (Beitragsgruppe bg : sekundaere)
+    {
+      bekannt
+          .add(("sekundaer_" + bg.getBezeichnung()).toLowerCase(Locale.ROOT));
+    }
+    for (int i = 1; i <= meta.getColumnCount(); i++)
+    {
+      String spalte = meta.getColumnLabel(i);
+      if (!bekannt.contains(spalte.toLowerCase(Locale.ROOT)))
+      {
+        monitor.log("Unbekannte Spalte, wird nicht importiert: " + spalte);
+      }
     }
   }
 
@@ -1586,7 +1709,7 @@ public class MitgliederImport implements Importer
       while (results.next())
       {
         int zeile = results.getRow() + 1;
-        String zahlerId = zelle("voll_zahlerid");
+        String zahlerId = zelle(Spalte.VOLL_ZAHLERID.getName());
         if (istLeer())
         {
           continue;
@@ -1600,7 +1723,7 @@ public class MitgliederImport implements Importer
           pruefeVollzahler(zeile, zahlerId);
           mitVollzahler.add(zeile);
         }
-        if (zelle("abweichende_zahlerid") != null)
+        if (zelle(Spalte.ABWEICHENDE_ZAHLERID.getName()) != null)
         {
           abweichendeZeilen.add(zeile);
         }
@@ -1618,7 +1741,11 @@ public class MitgliederImport implements Importer
     private void pruefeVollzahler(int zeile, String zahlerId)
         throws SQLException, ApplicationException, RemoteException
     {
-      String mitgliedstyp = zelle("adresstyp");
+      String mitgliedstyp = zelle(Spalte.MITGLIEDSTYP.getName());
+      if (mitgliedstyp == null)
+      {
+        mitgliedstyp = zelle(Spalte.ADRESSTYP.getName());
+      }
       if (mitgliedstyp != null && !mitgliedstyp.equals(Mitgliedstyp.MITGLIED))
       {
         throw new ApplicationException("Zeile " + zeile
@@ -1626,7 +1753,7 @@ public class MitgliederImport implements Importer
             + zahlerId);
       }
       // Ohne Spalte beitragsgruppe ändert die Zeile ein vorhandenes Mitglied
-      String beitragsgruppe = zelle("beitragsgruppe");
+      String beitragsgruppe = zelle(Spalte.BEITRAGSGRUPPE.getName());
       if (beitragsgruppe != null && beitragsart(zeile,
           beitragsgruppe) != ArtBeitragsart.FAMILIE_ANGEHOERIGER)
       {
@@ -1672,7 +1799,7 @@ public class MitgliederImport implements Importer
     String getVollzahlerId() throws SQLException, ApplicationException
     {
       int zeile = results.getRow() + 1;
-      String zahlerId = zelle("voll_zahlerid");
+      String zahlerId = zelle(Spalte.VOLL_ZAHLERID.getName());
       if (zahlerId == null)
       {
         return null;
@@ -1708,17 +1835,17 @@ public class MitgliederImport implements Importer
    */
   private static String ergaenzeJahr(String wert, String spalte)
   {
-    switch (spalte)
+    if (spalte.equals(Spalte.GEBURTSDATUM.getName())
+        || spalte.equals(Spalte.MANDATDATUM.getName())
+        || spalte.equals(Spalte.STERBETAG.getName()))
     {
-      case "geburtsdatum":
-      case "mandatdatum":
-      case "sterbetag":
-        return Datum.ergaenzeJahr(wert, 0);
-      case "eintritt":
-        return Datum.ergaenzeJahr(wert, 1);
-      default:
-        return Datum.ergaenzeJahr(wert, 20);
+      return Datum.ergaenzeJahr(wert, 0);
     }
+    if (spalte.equals(Spalte.EINTRITT.getName()))
+    {
+      return Datum.ergaenzeJahr(wert, 1);
+    }
+    return Datum.ergaenzeJahr(wert, 20);
   }
 
   /**
