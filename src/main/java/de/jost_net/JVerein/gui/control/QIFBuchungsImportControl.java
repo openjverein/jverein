@@ -29,6 +29,7 @@ import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.TableItem;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Messaging.QIFImportHeaderMessage;
 import de.jost_net.JVerein.gui.input.BigDecimalInput;
 import de.jost_net.JVerein.gui.input.JVereinKontoInput;
@@ -49,7 +50,6 @@ import de.jost_net.JVerein.server.QIFImportPosImpl;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.willuhn.datasource.GenericIterator;
 import de.willuhn.datasource.GenericObject;
-import de.willuhn.datasource.db.AbstractDBObject;
 import de.willuhn.datasource.db.DBServiceImpl;
 import de.willuhn.datasource.pseudo.PseudoIterator;
 import de.willuhn.datasource.rmi.DBIterator;
@@ -1195,59 +1195,17 @@ public class QIFBuchungsImportControl extends AbstractControl
    */
   private abstract class DlgExecutor implements Runnable
   {
-    private AbstractDBObject transactionObject;
-
     @Override
     public void run()
     {
       try
       {
-        transactionStarten();
-
-        prozess();
-
-        transactionCommit();
+        DBTransaction.run(() -> prozess());
       }
-      catch (RemoteException ex)
+      catch (Exception ex)
       {
-        transactionRollback();
         GUI.getStatusBar().setErrorText(ex.getLocalizedMessage());
       }
-      catch (ApplicationException ex)
-      {
-        transactionRollback();
-        GUI.getStatusBar().setErrorText(ex.getLocalizedMessage());
-      }
-    }
-
-    private void transactionRollback()
-    {
-      try
-      {
-        if (null != transactionObject)
-          transactionObject.transactionRollback();
-        transactionObject = null;
-      }
-      catch (RemoteException ex)
-      {
-        final String meldung = "Transaction kann nicht zurück gerollt werden!!";
-        Logger.error(meldung, ex);
-        GUI.getStatusBar().setErrorText(meldung);
-      }
-    }
-
-    private void transactionCommit() throws RemoteException
-    {
-      if (null != transactionObject)
-        transactionObject.transactionCommit();
-      transactionObject = null;
-    }
-
-    private void transactionStarten() throws RemoteException
-    {
-      transactionObject = (AbstractDBObject) Einstellungen.getDBService()
-          .createObject(Buchung.class, null);
-      transactionObject.transactionBegin();
     }
 
     protected void frageBenutzer(final String titel, final String frage)

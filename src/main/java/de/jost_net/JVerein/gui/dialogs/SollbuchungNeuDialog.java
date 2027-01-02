@@ -235,35 +235,37 @@ public class SollbuchungNeuDialog extends AbstractDialog<Boolean>
   {
     try
     {
-      DBTransaction.starten();
-      // Betrag hier direkt setzen weil er nicht in prepareStore() gesetzt wird
-      // Er ist ja nicht editierbar sondern wird aus den Positionen berechnet
-      sollbuchung
-          .setBetrag((BigDecimal) sollbPosControl.getBetrag().getValue());
-      if (sollbPosControl.getDatum().getValue() == null)
-      {
-        sollbPosControl.getDatum().setValue(sollbControl.getDatum().getValue());
-      }
-      String zweck = (String) sollbPosControl.getZweck().getValue();
-      if (zweck == null || zweck.isEmpty())
-      {
-        sollbPosControl.getZweck()
-            .setValue(sollbControl.getZweck1().getValue());
-      }
-      Mitglied m = (Mitglied) sollbControl.getMitglied().getValue();
-      if (!(Boolean) sollbControl.getMitgliedzahltSelbst().getValue()
-          && m != null && m.getAbweichenderZahler() != null)
-      {
-        sollbControl.getZahler().setValue(m.getAbweichenderZahler());
-      }
-      else
-      {
-        sollbControl.getZahler().setValue(m);
-      }
-      sollbControl.handleStore();
-      sollbuchungPosition.setSollbuchung(sollbuchung.getID());
-      sollbPosControl.handleStore();
-      DBTransaction.commit();
+      DBTransaction.run(() -> {
+        // Betrag hier direkt setzen weil er nicht in prepareStore() gesetzt
+        // wird
+        // Er ist ja nicht editierbar sondern wird aus den Positionen berechnet
+        sollbuchung
+            .setBetrag((BigDecimal) sollbPosControl.getBetrag().getValue());
+        if (sollbPosControl.getDatum().getValue() == null)
+        {
+          sollbPosControl.getDatum()
+              .setValue(sollbControl.getDatum().getValue());
+        }
+        String zweck = (String) sollbPosControl.getZweck().getValue();
+        if (zweck == null || zweck.isEmpty())
+        {
+          sollbPosControl.getZweck()
+              .setValue(sollbControl.getZweck1().getValue());
+        }
+        Mitglied m = (Mitglied) sollbControl.getMitglied().getValue();
+        if (!(Boolean) sollbControl.getMitgliedzahltSelbst().getValue()
+            && m != null && m.getAbweichenderZahler() != null)
+        {
+          sollbControl.getZahler().setValue(m.getAbweichenderZahler());
+        }
+        else
+        {
+          sollbControl.getZahler().setValue(m);
+        }
+        sollbControl.handleStore();
+        sollbuchungPosition.setSollbuchung(sollbuchung.getID());
+        sollbPosControl.handleStore();
+      });
       return true;
     }
     catch (Exception e)
@@ -271,7 +273,6 @@ public class SollbuchungNeuDialog extends AbstractDialog<Boolean>
       String fehler = "Fehler beim speichern der Sollbuchung";
       Logger.error(fehler, e);
       GUI.getStatusBar().setErrorText(fehler + ": " + e.getMessage());
-      DBTransaction.rollback();
       return false;
     }
   }

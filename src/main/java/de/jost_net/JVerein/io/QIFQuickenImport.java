@@ -33,11 +33,10 @@ import java.util.Date;
 import java.util.List;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Messaging.QIFImportHeaderMessage;
 import de.jost_net.JVerein.rmi.QIFImportHead;
 import de.jost_net.JVerein.rmi.QIFImportPos;
-import de.jost_net.JVerein.server.QIFImportHeadImpl;
-import de.willuhn.datasource.db.AbstractDBObject;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
@@ -90,8 +89,6 @@ public class QIFQuickenImport implements Importer
     }
   }
 
-  private AbstractDBObject transactionHolder;
-
   private BufferedReader br = null;
 
   private String dateiName;
@@ -141,24 +138,18 @@ public class QIFQuickenImport implements Importer
   {
     try
     {
-      DBTransactionStart();
+      DBTransaction.run(() -> {
+        initImport(monitor);
 
-      initImport(monitor);
+        monitor.setPercentComplete(10);
+        monitor.setStatusText("Importiere neue Daten...");
+        openReader(file);
+        inhaltEinlesen(monitor);
 
-      monitor.setPercentComplete(10);
-      monitor.setStatusText("Importiere neue Daten...");
-      openReader(file);
-      inhaltEinlesen(monitor);
+        monitor.setStatusText("Importiere beenden...");
 
-      monitor.setStatusText("Importiere beenden...");
-
-      DBTransactionCommit();
+      });
       monitorFertig(monitor);
-    }
-    catch (Exception ex)
-    {
-      DBTransactionRollback();
-      throw ex;
     }
     finally
     {
@@ -741,26 +732,4 @@ public class QIFQuickenImport implements Importer
 
     public boolean isItem(List<String> datenList);
   }
-
-  private void DBTransactionStart() throws RemoteException
-  {
-    transactionHolder = (QIFImportHeadImpl) Einstellungen.getDBService()
-        .createObject(QIFImportHead.class, null);
-    transactionHolder.transactionBegin();
-  }
-
-  private void DBTransactionCommit() throws RemoteException
-  {
-    if (null != transactionHolder)
-      transactionHolder.transactionCommit();
-    transactionHolder = null;
-  }
-
-  private void DBTransactionRollback() throws RemoteException
-  {
-    if (null != transactionHolder)
-      transactionHolder.transactionRollback();
-    transactionHolder = null;
-  }
-
 }

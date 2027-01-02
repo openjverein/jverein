@@ -31,6 +31,7 @@ import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.formatter.Formatter;
 import de.willuhn.jameica.gui.parts.Button;
+import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
 public class BuchungsTextKorrekturControl extends AbstractControl
@@ -117,30 +118,32 @@ public class BuchungsTextKorrekturControl extends AbstractControl
   {
     try
     {
-      int count = 0;
-      DBTransaction.starten();
-
-      for (Object item : buchungsList.getItems())
-      {
-        Buchung b = (Buchung) item;
-        if (b.getJahresabschluss() != null)
+      DBTransaction.run(() -> {
+        int count = 0;
+        for (Object item : buchungsList.getItems())
         {
-          continue;
+          Buchung b = (Buchung) item;
+          if (b.getJahresabschluss() != null)
+          {
+            continue;
+          }
+          String zweck = b.getZweck();
+          zweck = BuchungsZweckKorrektur.getBuchungsZweckKorrektur(zweck, true);
+          b.setZweck(zweck);
+          b.store();
+          count++;
         }
-        String zweck = b.getZweck();
-        zweck = BuchungsZweckKorrektur.getBuchungsZweckKorrektur(zweck, true);
-        b.setZweck(zweck);
-        b.store();
-        count++;
-      }
-
-      DBTransaction.commit();
-      GUI.getStatusBar().setSuccessText(count + " Buchungen korrigiert");
+        GUI.getStatusBar().setSuccessText(count + " Buchungen korrigiert");
+      });
       refreshBuchungen();
     }
-    catch (ApplicationException | RemoteException e)
+    catch (ApplicationException e)
     {
-      DBTransaction.rollback();
+      GUI.getStatusBar().setErrorText(e.getLocalizedMessage());
+    }
+    catch (Exception e)
+    {
+      Logger.error("Fehler beim Korrigieren der Buchungen", e);
       GUI.getStatusBar().setErrorText(e.getLocalizedMessage());
     }
   }

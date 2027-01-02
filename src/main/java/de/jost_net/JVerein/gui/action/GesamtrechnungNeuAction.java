@@ -91,7 +91,7 @@ public class GesamtrechnungNeuAction implements Action
       {
         throw new OperationCanceledException();
       }
-      Formular formular = null;
+      Formular formular;
       if (mitRechnung)
       {
         formular = dialog.getFormularRechnung();
@@ -136,41 +136,43 @@ public class GesamtrechnungNeuAction implements Action
         }
       }
 
-      DBTransaction.starten();
-      Rechnung rechnung = (Rechnung) Einstellungen.getDBService()
-          .createObject(Rechnung.class, null);
-      rechnung.setFormular(formular);
+      BigDecimal betrag = summe;
+      DBTransaction.run(() -> {
+        Rechnung rechnung = (Rechnung) Einstellungen.getDBService()
+            .createObject(Rechnung.class, null);
+        rechnung.setFormular(formular);
 
-      if (sollbuchungsDatum)
-      {
-        // Datum der letzten Sollbuchung finden und als Rechnungsdatum verwenden
-        Date datum = null;
-        for (Sollbuchung sb : sollbs)
+        if (sollbuchungsDatum)
         {
-          Date d = sb.getDatum();
-          if (datum == null || d.after(datum))
+          // Datum der letzten Sollbuchung finden und als Rechnungsdatum
+          // verwenden
+          Date datum = null;
+          for (Sollbuchung sb : sollbs)
           {
-            datum = d;
+            Date d = sb.getDatum();
+            if (datum == null || d.after(datum))
+            {
+              datum = d;
+            }
           }
+          rechnung.setDatum(datum);
         }
-        rechnung.setDatum(datum);
-      }
-      else
-      {
-        rechnung.setDatum(rechnungsdatum);
-      }
-      rechnung.fill(sollbs[0]);
-      rechnung.store();
+        else
+        {
+          rechnung.setDatum(rechnungsdatum);
+        }
+        rechnung.fill(sollbs[0]);
+        rechnung.store();
 
-      for (Sollbuchung sollb : sollbs)
-      {
-        sollb.setRechnung(rechnung);
-        sollb.updateForced();
-      }
-      rechnung.setBetrag(summe);
-      rechnung.store();
+        for (Sollbuchung sollb : sollbs)
+        {
+          sollb.setRechnung(rechnung);
+          sollb.updateForced();
+        }
+        rechnung.setBetrag(betrag);
+        rechnung.store();
 
-      DBTransaction.commit();
+      });
       GUI.getCurrentView().reload();
       GUI.getStatusBar().setSuccessText("Gesamtrechnung erstellt.");
     }
@@ -179,13 +181,11 @@ public class GesamtrechnungNeuAction implements Action
     }
     catch (ApplicationException e)
     {
-      DBTransaction.rollback();
       GUI.getStatusBar().setErrorText(e.getMessage());
       return;
     }
     catch (Exception e)
     {
-      DBTransaction.rollback();
       String fehler = "Fehler beim Erstellen der Gesamtrechnung";
       GUI.getStatusBar().setErrorText(fehler);
       Logger.error(fehler, e);

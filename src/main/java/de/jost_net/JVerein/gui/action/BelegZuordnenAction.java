@@ -98,43 +98,42 @@ public class BelegZuordnenAction implements Action
             {
               try
               {
-                DBTransaction.starten();
                 monitor.setStatus(ProgressMonitor.STATUS_RUNNING);
-                monitor.setStatusText("Starte Beleg(e) zuordnen.");
-                int anzahl = 0;
-                for (Beleg b : belege)
-                {
-                  for (AbstractBelegDBObject ob : objects)
+                monitor.setStatusText("Starte Belege zuordnen.");
+
+                DBTransaction.run(() -> {
+                  int count = 0;
+                  for (Beleg b : belege)
                   {
-                    try
+                    for (AbstractBelegDBObject ob : objects)
                     {
-                      ob.addBeleg(b);
-                      monitor.setStatusText("Beleg " + b.getBelegnummer()
-                          + ": Bei " + ob.getObjektName() + " " + ob.getID()
-                          + " zugeordnet.");
-                      anzahl++;
-                    }
-                    catch (ApplicationException ex)
-                    {
-                      monitor.setStatusText("Beleg " + b.getBelegnummer() + ": "
-                          + ob.getObjektName() + " " + ob.getID() + ": "
-                          + ex.getMessage());
+                      try
+                      {
+                        ob.addBeleg(b);
+                        monitor.setStatusText("Beleg " + b.getBelegnummer()
+                            + ": Bei " + ob.getObjektName() + " " + ob.getID()
+                            + " zugeordnet.");
+                        count++;
+                      }
+                      catch (ApplicationException ex)
+                      {
+                        monitor.setStatusText("Beleg " + b.getBelegnummer()
+                            + ": " + ob.getObjektName() + " " + ob.getID()
+                            + ": " + ex.getMessage());
+                      }
                     }
                   }
-                }
-                DBTransaction.commit();
-                monitor.setPercentComplete(100);
-                monitor.setStatus(ProgressMonitor.STATUS_DONE);
-                monitor.setStatusText(anzahl + " Belege zugeordnet.");
+                  monitor.setPercentComplete(100);
+                  monitor.setStatus(ProgressMonitor.STATUS_DONE);
+                  monitor.setStatusText(count + " Belege zugeordnet.");
+                });
               }
               catch (OperationCanceledException oce)
               {
-                DBTransaction.rollback();
                 throw oce;
               }
               catch (Exception oce)
               {
-                DBTransaction.rollback();
                 throw new ApplicationException(oce.getMessage());
               }
               GUI.getDisplay().syncExec(() -> {

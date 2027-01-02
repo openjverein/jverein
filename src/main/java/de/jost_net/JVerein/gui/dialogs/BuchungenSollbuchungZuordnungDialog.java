@@ -28,7 +28,6 @@ import org.eclipse.swt.widgets.Composite;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
 import de.jost_net.JVerein.server.BuchungImpl;
 import de.jost_net.JVerein.server.ExtendedDBIterator;
@@ -535,7 +534,6 @@ public class BuchungenSollbuchungZuordnungDialog extends AbstractDialog<Object>
         }
         catch (Exception e)
         {
-          DBTransaction.rollback();
           Logger.error("error while opening a dialog", e);
           throw new ApplicationException("Fehler beim Zuordnen", e);
         }

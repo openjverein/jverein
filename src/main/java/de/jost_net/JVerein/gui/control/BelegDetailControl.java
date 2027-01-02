@@ -179,31 +179,29 @@ public class BelegDetailControl extends VorZurueckControl implements Savable
   @Override
   public void handleStore() throws ApplicationException
   {
-    DBTransaction.starten();
     try
     {
-      Beleg beleg = prepareStore();
-      beleg.store();
-      if (belegObject != null)
-      {
-        belegObject.addBeleg(beleg);
-        // belegObject wird nur hier für das hinzufügen gebraucht, damit es
-        // nicht nochmal hinzugefügt wird, auf null setzen
-        belegObject = null;
-      }
-      DBTransaction.commit();
-    }
-    catch (RemoteException e)
-    {
-      DBTransaction.rollback();
-      String fehler = "Fehler bei speichern des Belegs";
-      Logger.error(fehler, e);
-      throw new ApplicationException(fehler, e);
+      DBTransaction.run(() -> {
+        Beleg beleg = prepareStore();
+        beleg.store();
+        if (belegObject != null)
+        {
+          belegObject.addBeleg(beleg);
+          // belegObject wird nur hier für das hinzufügen gebraucht, damit es
+          // nicht nochmal hinzugefügt wird, auf null setzen
+          belegObject = null;
+        }
+      });
     }
     catch (ApplicationException e)
     {
-      DBTransaction.rollback();
       throw e;
+    }
+    catch (Exception e)
+    {
+      String fehler = "Fehler bei speichern des Belegs";
+      Logger.error(fehler, e);
+      throw new ApplicationException(fehler, e);
     }
   }
 
