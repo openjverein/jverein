@@ -494,17 +494,14 @@ public class Gutschrift extends SEPASupport
       String zweck, BigDecimal betrag)
       throws RemoteException, ApplicationException
   {
-    ILastschrift ila;
     // Überweisungen erstellen
-    // Lastschrift wird als Datenklasse für die Überweisung benutzt
     Ueberweisung ueberweisung = (Ueberweisung) service
         .createObject(Ueberweisung.class, null);
 
     Mitglied m = prov.getGutschriftZahler();
     ueberweisung.setMitglied(Integer.parseInt(m.getID()));
-    ila = m;
-    ueberweisung.setBic(ila.getBic());
-    ueberweisung.setIban(ila.getIban());
+    ueberweisung.setBic(m.getBic());
+    ueberweisung.setIban(m.getIban());
     ueberweisung.setVerwendungszweck(zweck);
     ueberweisung.setBetrag(betrag);
     ueberweisung.setAbrechnungslauf(Integer.valueOf(abrl.getID()));
