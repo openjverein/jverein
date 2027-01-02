@@ -25,7 +25,6 @@ import de.jost_net.JVerein.gui.view.NichtMitgliedDetailView;
 import de.jost_net.JVerein.gui.view.MitgliedDetailView;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
 import de.jost_net.JVerein.server.IMitglied;
 import de.jost_net.JVerein.rmi.MailEmpfaenger;
@@ -60,11 +59,6 @@ public class MitgliedDetailAction implements Action
       {
         FamilienbeitragNode fbn = (FamilienbeitragNode) context;
         mitglied = fbn.getMitglied();
-      }
-      else if (context instanceof Sollbuchung)
-      {
-        Sollbuchung s = (Sollbuchung) context;
-        mitglied = s.getMitglied();
       }
       else if ((context instanceof Buchung)
           && ((Buchung) context).getSollbuchung() != null)
