@@ -18,8 +18,6 @@ import de.willuhn.datasource.rmi.ObjectNotFoundException;
 @DisplayName("DBTransaction")
 class DBTransactionTest extends AbstractH2Test
 {
-  private static final long TIMEOUT = 5;
-
   private Mail erstelleMail(String betreff) throws Exception
   {
     Mail mail = (Mail) Einstellungen.getDBService().createObject(Mail.class,
@@ -139,11 +137,11 @@ class DBTransactionTest extends AbstractH2Test
 
     assertNull(ladeMail(mail1.get()));
     assertNull(ladeMail(mail2.get()));
-  } 
-  
+  }
+
   // ------------------------------------------------------------
-   // Verschachtelte Transaktionen
-   // ------------------------------------------------------------
+  // Verschachtelte Transaktionen
+  // ------------------------------------------------------------
 
   @Test
   @DisplayName("Verschachtelte Aufrufe verwenden dieselbe Transaktion")
