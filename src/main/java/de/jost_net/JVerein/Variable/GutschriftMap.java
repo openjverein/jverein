@@ -22,7 +22,6 @@ import java.util.Map;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.formatter.IBANFormatter;
-import de.jost_net.JVerein.gui.input.GeschlechtInput;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Ueberweisung;
@@ -72,49 +71,6 @@ public class GutschriftMap extends AbstractMap
         case ABRECHNUNGSLAUF_FAELLIGKEIT:
           value = Datum.formatDate(abrl.getFaelligkeit());
           break;
-        case PERSONENART:
-          value = ueberweisung.getMitglied().getPersonenart();
-          break;
-        case GESCHLECHT:
-          value = ueberweisung.getMitglied().getGeschlecht();
-          break;
-        case ANREDE:
-          value = ueberweisung.getMitglied().getAnrede();
-          break;
-        case ANREDE_DU:
-          value = Adressaufbereitung.getAnredeDu(ueberweisung.getMitglied());
-          break;
-        case ANREDE_FOERMLICH:
-          value = Adressaufbereitung
-              .getAnredeFoermlich(ueberweisung.getMitglied());
-          break;
-        case TITEL:
-          value = ueberweisung.getMitglied().getTitel();
-          break;
-        case NAME:
-          value = ueberweisung.getMitglied().getName();
-          break;
-        case VORNAME:
-          value = ueberweisung.getMitglied().getVorname();
-          break;
-        case STRASSE:
-          value = ueberweisung.getMitglied().getStrasse();
-          break;
-        case ADRESSSIERUNGSZUSATZ:
-          value = ueberweisung.getMitglied().getAdressierungszusatz();
-          break;
-        case PLZ:
-          value = ueberweisung.getMitglied().getPlz();
-          break;
-        case ORT:
-          value = ueberweisung.getMitglied().getOrt();
-          break;
-        case STAAT:
-          value = ueberweisung.getMitglied().getStaat();
-          break;
-        case EMAIL:
-          value = ueberweisung.getMitglied().getEmail();
-          break;
         case BIC:
           value = ueberweisung.getBic();
           break;
@@ -149,6 +105,9 @@ public class GutschriftMap extends AbstractMap
         case EMPFAENGER:
           value = Adressaufbereitung.getAdressfeld(ueberweisung.getMitglied());
           break;
+        case KONTOINHABER:
+          value = ueberweisung.getKontoinhaber();
+          break;
       }
       map.put(var.getName(), value);
     }
@@ -181,48 +140,6 @@ public class GutschriftMap extends AbstractMap
         case ABRECHNUNGSLAUF_FAELLIGKEIT:
           value = "10.01.2025";
           break;
-        case ANREDE_DU:
-          value = "Hallo Willi,";
-          break;
-        case ANREDE_FOERMLICH:
-          value = "Sehr geehrter Herr Dr. Dr. Wichtig,";
-          break;
-        case PERSONENART:
-          value = "n";
-          break;
-        case GESCHLECHT:
-          value = GeschlechtInput.MAENNLICH;
-          break;
-        case ANREDE:
-          value = "Herr";
-          break;
-        case TITEL:
-          value = "Dr. Dr.";
-          break;
-        case NAME:
-          value = "Wichtig";
-          break;
-        case VORNAME:
-          value = "Willi";
-          break;
-        case STRASSE:
-          value = "Bahnhofstr. 22";
-          break;
-        case ADRESSSIERUNGSZUSATZ:
-          value = "Hinterhof bei Müller";
-          break;
-        case PLZ:
-          value = "12345";
-          break;
-        case ORT:
-          value = "Testenhausen";
-          break;
-        case STAAT:
-          value = "Deutschland";
-          break;
-        case EMAIL:
-          value = "willi.wichtig@email.de";
-          break;
         case BIC:
           value = "XXXXXXXXXXX";
           break;
@@ -243,6 +160,9 @@ public class GutschriftMap extends AbstractMap
           break;
         case EMPFAENGER:
           value = "Herr\nDr. Dr. Willi Wichtig\nHinterhof bei Müller\nBahnhofstr. 22\n12345 Testenhausen\nDeutschland";
+          break;
+        case KONTOINHABER:
+          value = "Dr. Dr. Willi Wichtig";
           break;
       }
       map.put(var.getName(), value);
