@@ -1,11 +1,15 @@
 package de.jost_net.JVerein.gui.control;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.rmi.RemoteException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Shell;
 import org.kapott.hbci.sepa.SepaVersion;
 
 import de.jost_net.JVerein.Einstellungen;
@@ -16,6 +20,7 @@ import de.jost_net.JVerein.Variable.MitgliedMap;
 import de.jost_net.JVerein.Variable.RechnungMap;
 import de.jost_net.JVerein.gui.action.BugObjektEditAction;
 import de.jost_net.JVerein.gui.action.InsertVariableDialogAction;
+import de.jost_net.JVerein.gui.dialogs.AbrechnungVorschauDialog;
 import de.jost_net.JVerein.gui.dialogs.GutschriftDialog;
 import de.jost_net.JVerein.gui.dialogs.JVereinYesNoDialog;
 import de.jost_net.JVerein.gui.input.BigDecimalInput;
@@ -26,22 +31,18 @@ import de.jost_net.JVerein.gui.menu.BugListMenu;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.AbrechnungSEPAParam;
 import de.jost_net.JVerein.io.Gutschrift;
+import de.jost_net.JVerein.io.GutschriftChecks;
 import de.jost_net.JVerein.gui.input.BuchungsartInput.buchungsarttyp;
+import de.jost_net.JVerein.keys.Abrechnungsausgabe;
 import de.jost_net.JVerein.keys.ArtBuchungsart;
-import de.jost_net.JVerein.rmi.Buchung;
+import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.rmi.Buchungsart;
 import de.jost_net.JVerein.rmi.Buchungsklasse;
-import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
-import de.jost_net.JVerein.rmi.Rechnung;
-import de.jost_net.JVerein.rmi.Sollbuchung;
-import de.jost_net.JVerein.rmi.SollbuchungPosition;
 import de.jost_net.JVerein.rmi.Steuer;
 import de.jost_net.JVerein.server.Bug;
 import de.jost_net.JVerein.server.IGutschriftProvider;
-import de.jost_net.OBanToo.SEPA.BIC;
-import de.jost_net.OBanToo.SEPA.IBAN;
-import de.jost_net.OBanToo.SEPA.SEPAException;
+import de.jost_net.JVerein.util.VorlageUtil;
 import de.willuhn.datasource.rmi.ObjectNotFoundException;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.input.AbstractInput;
@@ -50,8 +51,12 @@ import de.willuhn.jameica.gui.input.SelectInput;
 import de.willuhn.jameica.gui.input.TextInput;
 import de.willuhn.jameica.gui.parts.Button;
 import de.willuhn.jameica.gui.util.Color;
+import de.willuhn.jameica.system.Application;
+import de.willuhn.jameica.system.BackgroundTask;
+import de.willuhn.jameica.system.OperationCanceledException;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import de.willuhn.util.ProgressMonitor;
 
 public class GutschriftControl extends AbstractAbrechnungControl
 {
@@ -377,7 +382,7 @@ public class GutschriftControl extends AbstractAbrechnungControl
           }
         }
         saveSettings();
-        new Gutschrift(this, getAbrechnungSEPAParam());
+        startAbrechnung();
         dialog.close();
       }
       catch (ApplicationException e)
@@ -391,6 +396,91 @@ public class GutschriftControl extends AbstractAbrechnungControl
       }
     }, null, true, "ok.png");
     return b;
+  }
+
+  protected void startAbrechnung() throws ApplicationException, RemoteException
+  {
+    final AbrechnungSEPAParam param = getAbrechnungSEPAParam();
+
+    BackgroundTask t = new BackgroundTask()
+    {
+      private boolean interrupt = false;
+
+      @Override
+      public void run(ProgressMonitor monitor) throws ApplicationException
+      {
+        try
+        {
+          Gutschrift abrechnung = new Gutschrift();
+          abrechnung.abrechnen(param, getProviderArray(), monitor, this,
+              abrl -> {
+                if (!new AbrechnungVorschauDialog(abrl).open())
+                {
+                  throw new OperationCanceledException();
+                }
+
+                GUI.getDisplay().syncExec(() -> {
+                  if (param.abbuchungsausgabe == Abrechnungsausgabe.SEPA_DATEI)
+                  {
+                    Shell shell = GUI.getDisplay().getActiveShell();
+                    FileDialog fd = new FileDialog(
+                        shell == null ? GUI.getShell() : shell, SWT.SAVE);
+                    fd.setText("SEPA-Ausgabedatei wählen.");
+                    String path = settings.getString("lastdir.sepa",
+                        System.getProperty("user.home"));
+                    if (path != null && path.length() > 0)
+                    {
+                      fd.setFilterPath(path);
+                    }
+                    fd.setFileName(
+                        VorlageUtil.getName(VorlageTyp.GUTSCHRIFT_DATEINAME)
+                            + ".xml");
+                    fd.setFilterExtensions(new String[] { "*.xml" });
+
+                    String file = fd.open();
+                    if (file == null || file.length() == 0)
+                    {
+                      GUI.getStatusBar()
+                          .setErrorText("Keine Datei ausgewählt!");
+                      return;
+                    }
+                    if (!file.toLowerCase().endsWith(".xml"))
+                    {
+                      file = file + ".xml";
+                    }
+                    param.sepafileRCUR = new File(file);
+                    // Wir merken uns noch das Verzeichnis fürs nächste mal
+                    settings.setAttribute("lastdir.sepa",
+                        param.sepafileRCUR.getParent());
+                  }
+                });
+              });
+
+          monitor.setPercentComplete(100);
+          monitor.setStatus(ProgressMonitor.STATUS_DONE);
+          GUI.getStatusBar()
+              .setSuccessText("Abrechnung durchgeführt" + param.getText());
+        }
+        catch (ApplicationException ae)
+        {
+          GUI.getStatusBar().setErrorText(ae.getMessage());
+          throw ae;
+        }
+      }
+
+      @Override
+      public void interrupt()
+      {
+        interrupt = true;
+      }
+
+      @Override
+      public boolean isInterrupted()
+      {
+        return interrupt;
+      }
+    };
+    Application.getController().start(t);
   }
 
   @Override
@@ -563,9 +653,10 @@ public class GutschriftControl extends AbstractAbrechnungControl
     {
       checkVerrechnungskonto(bugs);
       checkGlobal(bugs);
+      AbrechnungSEPAParam params = new AbrechnungSEPAParam(this, null);
       for (IGutschriftProvider provider : getProviderArray())
       {
-        doChecks(provider, bugs);
+        GutschriftChecks.doChecks(params, provider, bugs);
       }
 
       if (bugs.isEmpty())
@@ -579,370 +670,6 @@ public class GutschriftControl extends AbstractAbrechnungControl
     }
 
     return bugs;
-  }
-
-  public String doChecks(IGutschriftProvider provider, ArrayList<Bug> bugs)
-      throws RemoteException
-  {
-    String meldung;
-
-    if (!(provider instanceof Lastschrift)
-        && provider.getGutschriftZahler() == null)
-    {
-      meldung = "Kein Zahler konfiguriert!";
-      if (bugs != null)
-      {
-        bugs.add(new Bug(provider, meldung, Bug.WARNING));
-      }
-      else
-      {
-        return meldung;
-      }
-    }
-
-    if (provider instanceof Lastschrift
-        && provider.getGutschriftZahler() == null)
-    {
-      meldung = "Es ist kein Mitglied konfiguriert!";
-      if (bugs != null)
-      {
-        bugs.add(new Bug(provider, meldung, Bug.WARNING));
-      }
-      else
-      {
-        return meldung;
-      }
-    }
-
-    // Bei Lastschrift ohne Zahler erstatten wir auf das gleiche Konto
-    // wie bei der Lastschrift
-    if (provider.getGutschriftZahler() != null)
-    {
-      String iban = provider.getGutschriftZahler().getIban();
-      if (iban == null || iban.isEmpty())
-      {
-        meldung = "Bei dem Mitglied ist keine IBAN gesetzt!";
-        if (bugs != null)
-        {
-          bugs.add(
-              new Bug(provider.getGutschriftZahler(), meldung, Bug.WARNING));
-        }
-        else
-        {
-          return meldung;
-        }
-      }
-      else
-      {
-        try
-        {
-          new IBAN(iban);
-        }
-        catch (SEPAException e)
-        {
-          meldung = "Ungültige IBAN des Mitglieds!";
-          if (bugs != null)
-          {
-            bugs.add(
-                new Bug(provider.getGutschriftZahler(), meldung, Bug.WARNING));
-          }
-          else
-          {
-            return meldung;
-          }
-        }
-      }
-      String bic = provider.getGutschriftZahler().getBic();
-      if (bic == null || bic.isEmpty())
-      {
-        meldung = "Bei dem Mitglied ist keine BIC gesetzt.";
-        if (bugs != null)
-        {
-          bugs.add(new Bug(provider.getGutschriftZahler(), meldung, Bug.HINT));
-        }
-      }
-      else
-      {
-        try
-        {
-          new BIC(bic);
-        }
-        catch (SEPAException e)
-        {
-          meldung = "Ungültige BIC des Mitglieds!";
-          if (bugs != null)
-          {
-            bugs.add(
-                new Bug(provider.getGutschriftZahler(), meldung, Bug.WARNING));
-          }
-          else
-          {
-            return meldung;
-          }
-        }
-      }
-    }
-
-    // Keine Gutschrift bei Erstattungen
-    if (provider.getBetrag().signum() < 0)
-    {
-      meldung = "Der Betrag ist negativ!";
-      if (bugs != null)
-      {
-        bugs.add(new Bug(provider, meldung, Bug.WARNING));
-      }
-      else
-      {
-        return meldung;
-      }
-    }
-
-    // Keine Gutschrift bei negativer Einzahlung
-    if (provider.getIstSumme().signum() < 0)
-    {
-      meldung = "Der Zahlungseingang ist negativ, dadurch kann nichts erstattet werden!";
-      if (bugs != null)
-      {
-        bugs.add(new Bug(provider, meldung, Bug.WARNING));
-      }
-      else
-      {
-        return meldung;
-      }
-    }
-
-    if (provider instanceof Sollbuchung)
-    {
-      meldung = checkSollbuchung((Sollbuchung) provider, bugs);
-      if (meldung != null)
-      {
-        return meldung;
-      }
-    }
-
-    List<Sollbuchung> sollbList = null;
-    if (provider instanceof Rechnung)
-    {
-      sollbList = ((Rechnung) provider).getSollbuchungList();
-      if (sollbList == null || sollbList.isEmpty())
-      {
-        meldung = "Die Rechnung hat keine Sollbuchungen!";
-        if (bugs != null)
-        {
-          bugs.add(new Bug(provider, meldung, Bug.WARNING));
-        }
-        else
-        {
-          return meldung;
-        }
-      }
-      if (sollbList != null)
-      {
-        for (Sollbuchung sollb : sollbList)
-        {
-          meldung = checkSollbuchung((Sollbuchung) sollb, bugs);
-          if (meldung != null)
-          {
-            return meldung;
-          }
-        }
-      }
-    }
-
-    boolean fixbetragabrechnen = (Boolean) fixerBetragAbrechnenInput.getValue();
-    BigDecimal fixerbetrag = (BigDecimal) fixerBetragInput.getValue();
-    if (provider instanceof Rechnung && fixbetragabrechnen && sollbList != null
-        && sollbList.size() > 1
-        && (provider.getBetrag().compareTo(provider.getIstSumme()) > 0))
-    {
-      // Bei Gesamtrechnung erlauben wir nicht, dass eine beteiligte Sollbuchung
-      // überzahlt ist falls es Ausgleichsbuchungen gibt, also nicht die ganze
-      // Rechnung überzahlt ist. Das ist im Code nicht implementiert.
-      for (Sollbuchung sollbuchung : sollbList)
-      {
-        if (sollbuchung.getIstSumme().compareTo(sollbuchung.getBetrag()) > 0)
-        {
-          meldung = "Die Gesamtrechnung enthält eine überzahlte Sollbuchung!";
-          if (bugs != null)
-          {
-            bugs.add(new Bug(sollbuchung, meldung, Bug.WARNING));
-          }
-          else
-          {
-            return meldung;
-          }
-        }
-      }
-    }
-
-    if (fixbetragabrechnen)
-    {
-      // Beträge bestimmen
-      BigDecimal tmp = provider.getBetrag().subtract(provider.getIstSumme());
-      BigDecimal offenbetrag = tmp.signum() > 0 ? tmp : BigDecimal.ZERO;
-      tmp = fixerbetrag.subtract(offenbetrag);
-      BigDecimal ueberweisungsbetrag = tmp.signum() > 0 ? tmp : BigDecimal.ZERO;
-      tmp = fixerbetrag.subtract(ueberweisungsbetrag);
-      BigDecimal ausgleichsbetrag = tmp.signum() > 0 ? tmp : BigDecimal.ZERO;
-
-      Sollbuchung sollbFix = null;
-      if (provider instanceof Rechnung)
-      {
-        // Fixer Betrag bei Gesamtrechnung wird nicht unterstützt
-        // Bei welcher Sollbuchung soll man da die Erstattung ausgleichen?
-        if (sollbList != null && sollbList.size() > 1)
-        {
-          meldung = "Fixer Betrag bei Gesamtrechnungen wird nicht unterstützt!";
-          if (bugs != null)
-          {
-            bugs.add(new Bug(provider, meldung, Bug.WARNING));
-          }
-          else
-          {
-            return meldung;
-          }
-        }
-
-        if (sollbList != null && sollbList.size() == 1)
-        {
-          sollbFix = ((Rechnung) provider).getSollbuchungList().get(0);
-        }
-      }
-
-      if (provider instanceof Sollbuchung)
-      {
-        sollbFix = (Sollbuchung) provider;
-      }
-
-      if (sollbFix != null
-          && !checkVorhandenePosten(sollbFix, ausgleichsbetrag))
-      {
-        meldung = "Der Betrag der Sollbuchungspositionen mit der gewählten Buchungsart, \n"
-            + "Buchungsklasse und Steuer ist nicht ausreichend!";
-        if (bugs != null)
-        {
-          bugs.add(new Bug(provider, meldung, Bug.WARNING));
-        }
-        else
-        {
-          return meldung;
-        }
-      }
-
-      if (ausgleichsbetrag.signum() > 0)
-      {
-        meldung = "Der Erstattungsbetrag wird mit offenen Forderungen verrechnet!";
-        if (bugs != null)
-        {
-          bugs.add(new Bug(provider, meldung, Bug.HINT));
-        }
-      }
-    }
-    return null;
-  }
-
-  private String checkSollbuchung(Sollbuchung sollb, ArrayList<Bug> bugs)
-      throws RemoteException
-  {
-    String meldung;
-    List<SollbuchungPosition> posList = sollb.getSollbuchungPositionList();
-    if (posList == null || posList.isEmpty())
-    {
-      meldung = "Die Sollbuchung hat keine Sollbuchungspositionen!";
-      if (bugs != null)
-      {
-        bugs.add(new Bug(sollb, meldung, Bug.WARNING));
-      }
-      else
-      {
-        return meldung;
-      }
-    }
-    else
-    {
-      for (SollbuchungPosition pos : posList)
-      {
-        if (pos.getBuchungsart() == null)
-        {
-          meldung = "Es haben nicht alle Sollbuchungspositionen eine Buchungsart!";
-          if (bugs != null)
-          {
-            bugs.add(new Bug(sollb, meldung, Bug.WARNING));
-          }
-          else
-          {
-            return meldung;
-          }
-          break;
-        }
-      }
-    }
-    List<Buchung> buList = sollb.getBuchungList();
-    if (buList != null && !buList.isEmpty())
-    {
-      for (Buchung bu : buList)
-      {
-        if (bu.getBuchungsart() == null)
-        {
-          meldung = "Die zugeordnete Buchung hat keine Buchungsart!";
-          if (bugs != null)
-          {
-            bugs.add(new Bug(bu, meldung, Bug.WARNING));
-          }
-          else
-          {
-            return meldung;
-          }
-        }
-      }
-    }
-    return null;
-  }
-
-  private boolean checkVorhandenePosten(Sollbuchung sollb,
-      BigDecimal ausgleichsbetrag) throws RemoteException
-  {
-    boolean buchungsklasseInBuchung = (Boolean) Einstellungen
-        .getEinstellung(Property.BUCHUNGSKLASSEINBUCHUNG);
-    boolean steuerInBuchung = (Boolean) Einstellungen
-        .getEinstellung(Property.STEUERINBUCHUNG);
-
-    BigDecimal summe = BigDecimal.ZERO;
-    for (SollbuchungPosition pos : sollb.getSollbuchungPositionList())
-    {
-      if (pos.getBuchungsart() == null
-          || (buchungsklasseInBuchung && pos.getBuchungsklasse() == null))
-      {
-        continue;
-      }
-      String posSteuer = pos.getSteuer() != null ? pos.getSteuer().getID()
-          : "0";
-      String posKlasse = pos.getBuchungsklasse() != null
-          ? pos.getBuchungsklasse().getID()
-          : "0";
-      String paramsSteuer = steuerInput != null
-          && steuerInput.getValue() != null
-              ? ((Steuer) steuerInput.getValue()).getID()
-              : "0";
-      String paramKlasse = buchungsklasseInput != null
-          && buchungsklasseInput.getValue() != null
-              ? ((Buchungsklasse) buchungsklasseInput.getValue()).getID()
-              : "0";
-      if (!pos.getBuchungsart().getID()
-          .equals(((Buchungsart) buchungsartInput.getValue()).getID())
-          || (buchungsklasseInBuchung && !posKlasse.equals(paramKlasse))
-          || (steuerInBuchung && !posSteuer.equals(paramsSteuer)))
-      {
-        continue;
-      }
-      summe = summe.add(pos.getBetrag());
-    }
-    if (summe.compareTo((BigDecimal) fixerBetragInput.getValue()) < 0)
-    {
-      // Es gibt nicht genügend Betrag für die Erstattung
-      return false;
-    }
-    return true;
   }
 
   @Override

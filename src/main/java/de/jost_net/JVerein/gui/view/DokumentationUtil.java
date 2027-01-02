@@ -136,6 +136,8 @@ public class DokumentationUtil
 
   public static final String LASTSCHRIFT = ABRECH + "lastschrift";
 
+  public static final String UEBERWEISUNG = ABRECH + "ueberweisung";
+
   public static final String SEPABUGS = ABRECH + "sepa-bugs";
 
   // Druck und Mail

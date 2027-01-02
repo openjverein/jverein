@@ -19,12 +19,10 @@ package de.jost_net.JVerein.rmi;
 import java.rmi.RemoteException;
 import java.util.Date;
 
-public interface Lehrgang extends JVereinDBObject
+import de.jost_net.JVerein.server.IMitglied;
+
+public interface Lehrgang extends JVereinDBObject, IMitglied
 {
-  public Mitglied getMitglied() throws RemoteException;
-
-  public void setMitglied(Integer mitglied) throws RemoteException;
-
   public Lehrgangsart getLehrgangsart() throws RemoteException;
 
   public void setLehrgangsart(Long lehrgangsart) throws RemoteException;

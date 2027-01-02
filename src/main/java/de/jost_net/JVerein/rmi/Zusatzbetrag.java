@@ -21,8 +21,9 @@ import java.rmi.RemoteException;
 import java.util.Date;
 
 import de.jost_net.JVerein.keys.Zahlungsweg;
+import de.jost_net.JVerein.server.IMitglied;
 
-public interface Zusatzbetrag extends JVereinDBObject
+public interface Zusatzbetrag extends JVereinDBObject, IMitglied
 {
 
   public static final String TABLE_NAME = "zusatzbetrag";
@@ -36,10 +37,6 @@ public interface Zusatzbetrag extends JVereinDBObject
   public static final String BUCHUNGSART = "buchungsart";
 
   public static final String T_BUCHUNGSART = TABLE_NAME + "." + BUCHUNGSART;
-
-  public Mitglied getMitglied() throws RemoteException;
-
-  public void setMitglied(Integer mitglied) throws RemoteException;
 
   public Date getFaelligkeit() throws RemoteException;
 

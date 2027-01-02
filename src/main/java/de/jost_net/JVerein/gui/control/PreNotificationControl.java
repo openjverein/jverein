@@ -32,19 +32,23 @@ import org.eclipse.swt.widgets.FileDialog;
 import org.eclipse.swt.widgets.TabFolder;
 
 import de.jost_net.JVerein.Einstellungen;
+import de.jost_net.JVerein.Variable.AllgemeineMap;
+import de.jost_net.JVerein.Variable.LastschriftMap;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.io.PreNotificationAusgabe;
-import de.jost_net.JVerein.io.Ueberweisung;
+import de.jost_net.JVerein.io.UeberweisungAusgabe;
+import de.jost_net.JVerein.io.VelocityTool;
 import de.jost_net.JVerein.keys.Ausgabeart;
 import de.jost_net.JVerein.keys.Filter;
 import de.jost_net.JVerein.keys.MailAuswahl;
 import de.jost_net.JVerein.keys.VorlageTyp;
 import de.jost_net.JVerein.keys.SuchVersand;
-import de.jost_net.JVerein.keys.UeberweisungAusgabe;
+import de.jost_net.JVerein.keys.SepaAusgabe;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
 import de.jost_net.JVerein.rmi.Formular;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.server.AbrechnungslaufImpl;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
@@ -110,15 +114,13 @@ public class PreNotificationControl extends DruckMailControl
     {
       return ct1ausgabe;
     }
-    UeberweisungAusgabe aus = UeberweisungAusgabe
-        .getByKey(settings.getInt(settingsprefix + "ct1ausgabe",
-            UeberweisungAusgabe.SEPA_DATEI.getKey()));
-    if (aus != UeberweisungAusgabe.SEPA_DATEI
-        && aus != UeberweisungAusgabe.HIBISCUS)
+    SepaAusgabe aus = SepaAusgabe.getByKey(settings.getInt(
+        settingsprefix + "ct1ausgabe", SepaAusgabe.SEPA_DATEI.getKey()));
+    if (aus != SepaAusgabe.SEPA_DATEI && aus != SepaAusgabe.HIBISCUS)
     {
-      aus = UeberweisungAusgabe.HIBISCUS;
+      aus = SepaAusgabe.HIBISCUS;
     }
-    ct1ausgabe = new SelectInput(UeberweisungAusgabe.values(), aus);
+    ct1ausgabe = new SelectInput(SepaAusgabe.values(), aus);
     ct1ausgabe.setName("Ausgabe");
     return ct1ausgabe;
   }
@@ -172,7 +174,7 @@ public class PreNotificationControl extends DruckMailControl
         folder.getSelectionIndex());
 
     settings.setAttribute(settingsprefix + "ct1ausgabe",
-        ((UeberweisungAusgabe) ct1ausgabe.getValue()).getKey());
+        ((SepaAusgabe) ct1ausgabe.getValue()).getKey());
 
     if (ausfuehrungsdatum != null && ausfuehrungsdatum.getValue() != null)
     {
@@ -224,10 +226,9 @@ public class PreNotificationControl extends DruckMailControl
     }
 
     File file = null;
-    UeberweisungAusgabe aa = UeberweisungAusgabe
-        .getByKey(settings.getInt(settingsprefix + "ct1ausgabe",
-            UeberweisungAusgabe.SEPA_DATEI.getKey()));
-    if (aa == UeberweisungAusgabe.SEPA_DATEI)
+    SepaAusgabe aa = SepaAusgabe.getByKey(settings.getInt(
+        settingsprefix + "ct1ausgabe", SepaAusgabe.SEPA_DATEI.getKey()));
+    if (aa == SepaAusgabe.SEPA_DATEI)
     {
       FileDialog fd = new FileDialog(GUI.getShell(), SWT.SAVE);
       fd.setText("SEPA-Ausgabedatei wählen.");
@@ -257,14 +258,36 @@ public class PreNotificationControl extends DruckMailControl
     String faelligkeitsdatum = settings
         .getString(settingsprefix + "faelligkeitsdatum", null);
     Date faell = Datum.toDate(faelligkeitsdatum);
-    UeberweisungAusgabe ct1ausgabe = UeberweisungAusgabe
-        .getByKey(settings.getInt(settingsprefix + "ct1ausgabe",
-            UeberweisungAusgabe.SEPA_DATEI.getKey()));
+    SepaAusgabe ct1ausgabe = SepaAusgabe.getByKey(settings.getInt(
+        settingsprefix + "ct1ausgabe", SepaAusgabe.SEPA_DATEI.getKey()));
     String verwendungszweck = settings
         .getString(settingsprefix + "verwendungszweck", "");
-    Ueberweisung ct1ueberweisung = new Ueberweisung(new BigDecimal("0.01"));
-    int anzahl = ct1ueberweisung.write(lastschriften, file, faell, ct1ausgabe,
-        verwendungszweck);
+
+    UeberweisungAusgabe ct1ueberweisung = new UeberweisungAusgabe(
+        new BigDecimal("0.01"));
+    ArrayList<Ueberweisung> ueberweisungen = new ArrayList<>();
+    String vzweck;
+    for (Lastschrift la : lastschriften)
+    {
+      if (la.getMitglied() != null)
+      {
+        Map<String, Object> map = new LastschriftMap().getMap(la, null);
+        map = new AllgemeineMap().getMap(map);
+        vzweck = VelocityTool.eval(map, verwendungszweck, true).toUpperCase();
+        Ueberweisung ueberweisung = (Ueberweisung) Einstellungen.getDBService()
+            .createObject(Ueberweisung.class, null);
+        ueberweisung.setAbrechnungslauf(
+            Integer.valueOf(la.getAbrechnungslauf().getID()));
+        ueberweisung.setMitglied(Integer.valueOf(la.getMitglied().getID()));
+        ueberweisung.setIban(la.getIban());
+        ueberweisung.setBic(la.getBic());
+        ueberweisung.setVerwendungszweck(vzweck);
+        ueberweisung.setKontoinhaber(la.getMitglied()
+            .getKontoinhaber(Mitglied.namenformat.KONTOINHABER));
+        ueberweisungen.add(ueberweisung);
+      }
+    }
+    int anzahl = ct1ueberweisung.write(ueberweisungen, file, faell, ct1ausgabe);
     GUI.getStatusBar().setSuccessText("Anzahl Überweisungen: " + anzahl);
     if ((Boolean) ct1versand.getValue())
     {

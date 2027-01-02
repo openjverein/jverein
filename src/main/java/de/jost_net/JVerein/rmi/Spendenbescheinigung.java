@@ -21,7 +21,9 @@ import java.rmi.RemoteException;
 import java.util.Date;
 import java.util.List;
 
-public interface Spendenbescheinigung extends JVereinDBObject
+import de.jost_net.JVerein.server.IMitglied;
+
+public interface Spendenbescheinigung extends JVereinDBObject, IMitglied
 {
   public int getSpendenart() throws RemoteException;
 
@@ -71,13 +73,9 @@ public interface Spendenbescheinigung extends JVereinDBObject
 
   public void setFormular(Formular formular) throws RemoteException;
 
-  public Mitglied getMitglied() throws RemoteException;
-
   public int getMitgliedID() throws RemoteException;
 
   public void setMitglied(Mitglied mitglied) throws RemoteException;
-
-  public void setMitglied(Integer id) throws RemoteException;
 
   /**
    * Liefert als Kennzeichen zurück, ob die Spendenbescheinigung eine

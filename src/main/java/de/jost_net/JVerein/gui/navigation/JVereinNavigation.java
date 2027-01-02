@@ -82,6 +82,7 @@ import de.jost_net.JVerein.gui.view.SollbuchungListeView;
 import de.jost_net.JVerein.gui.view.SpendenbescheinigungListeView;
 import de.jost_net.JVerein.gui.view.SpendenbescheinigungMailView;
 import de.jost_net.JVerein.gui.view.SteuerListeView;
+import de.jost_net.JVerein.gui.view.UeberweisungListeView;
 import de.jost_net.JVerein.gui.view.UmsatzsteuerSaldoView;
 import de.jost_net.JVerein.gui.view.WiedervorlageListeView;
 import de.jost_net.JVerein.gui.view.WirtschaftsplanListeView;
@@ -260,6 +261,9 @@ public class JVereinNavigation implements Extension
       abrechnung.addChild(new JVereinNavigationItem(abrechnung, "Lastschriften",
           new StartViewAction(LastschriftListeView.class), "lastschrift.png"));
       jverein.addChild(abrechnung);
+      abrechnung.addChild(new JVereinNavigationItem(abrechnung, "Überweisungen",
+          new StartViewAction(UeberweisungListeView.class),
+          "ueberweisung.png"));
 
       NavigationItem mail = new JVereinNavigationItem(jverein, "Druck & Mail",
           null);

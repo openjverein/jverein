@@ -17,16 +17,14 @@
 package de.jost_net.JVerein.Variable;
 
 import java.rmi.RemoteException;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.gui.formatter.IBANFormatter;
-import de.jost_net.JVerein.gui.input.GeschlechtInput;
 import de.jost_net.JVerein.io.Adressbuch.Adressaufbereitung;
 import de.jost_net.JVerein.rmi.Abrechnungslauf;
-import de.jost_net.JVerein.rmi.Lastschrift;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.OBanToo.SEPA.BankenDaten.Bank;
 import de.jost_net.OBanToo.SEPA.BankenDaten.Banken;
@@ -39,8 +37,8 @@ public class GutschriftMap extends AbstractMap
     super();
   }
 
-  public Map<String, Object> getMap(Lastschrift ls, Map<String, Object> inma)
-      throws RemoteException
+  public Map<String, Object> getMap(Ueberweisung ueberweisung,
+      Map<String, Object> inma) throws RemoteException
   {
     Map<String, Object> map = null;
     if (inma == null)
@@ -52,12 +50,12 @@ public class GutschriftMap extends AbstractMap
       map = inma;
     }
 
-    if (ls == null)
+    if (ueberweisung == null)
     {
       return getDummyMap(map);
     }
 
-    Abrechnungslauf abrl = ls.getAbrechnungslauf();
+    Abrechnungslauf abrl = ueberweisung.getAbrechnungslauf();
 
     for (GutschriftVar var : GutschriftVar.values())
     {
@@ -71,77 +69,18 @@ public class GutschriftMap extends AbstractMap
           value = Datum.formatDate(abrl.getDatum());
           break;
         case ABRECHNUNGSLAUF_FAELLIGKEIT:
-          // Damit Pre-Notifications für mit Versionen bis 2.8.18 erstellte
-          // Abrechnungsläufe korrekt erstellt werden, werden beide Felder
-          // verwendet.
-          if (ls.getMandatSequence().equals("FRST"))
-          {
-            value = Datum.formatDate(abrl.getFaelligkeit());
-          }
-          else
-          {
-            value = Datum
-                .formatDate((Date) abrl.getAttribute("faelligkeit2"));
-          }
-          break;
-        case PERSONENART:
-          value = ls.getPersonenart();
-          break;
-        case GESCHLECHT:
-          value = ls.getGeschlecht();
-          break;
-        case ANREDE:
-          value = ls.getAnrede();
-          break;
-        case ANREDE_DU:
-          value = Adressaufbereitung.getAnredeDu(ls);
-          break;
-        case ANREDE_FOERMLICH:
-          value = Adressaufbereitung.getAnredeFoermlich(ls);
-          break;
-        case TITEL:
-          value = ls.getTitel();
-          break;
-        case NAME:
-          value = ls.getName();
-          break;
-        case VORNAME:
-          value = ls.getVorname();
-          break;
-        case STRASSE:
-          value = ls.getStrasse();
-          break;
-        case ADRESSSIERUNGSZUSATZ:
-          value = ls.getAdressierungszusatz();
-          break;
-        case PLZ:
-          value = ls.getPlz();
-          break;
-        case ORT:
-          value = ls.getOrt();
-          break;
-        case STAAT:
-          value = ls.getStaat();
-          break;
-        case EMAIL:
-          value = ls.getEmail();
-          break;
-        case MANDATID:
-          value = ls.getMandatID();
-          break;
-        case MANDATDATUM:
-          value = Datum.formatDate(ls.getMandatDatum());
+          value = Datum.formatDate(abrl.getFaelligkeit());
           break;
         case BIC:
-          value = ls.getBic();
+          value = ueberweisung.getBic();
           break;
         case IBAN:
-          value = new IBANFormatter().format(ls.getIban());
+          value = new IBANFormatter().format(ueberweisung.getIban());
           break;
         case BANKNAME:
-          if (ls.getBic() != null)
+          if (ueberweisung.getBic() != null)
           {
-            Bank bank = Banken.getBankByBIC(ls.getBic());
+            Bank bank = Banken.getBankByBIC(ueberweisung.getBic());
             if (bank != null)
             {
               String name = bank.getBezeichnung();
@@ -153,18 +92,21 @@ public class GutschriftMap extends AbstractMap
           }
           break;
         case IBANMASKIERT:
-          value = ibanMaskieren(ls.getIban());
+          value = ibanMaskieren(ueberweisung.getIban());
           break;
         case VERWENDUNGSZWECK:
-          value = ls.getVerwendungszweck();
+          value = ueberweisung.getVerwendungszweck();
           break;
         case BETRAG:
-          value = ls.getBetrag() != null
-              ? Einstellungen.BIGDECIMALFORMAT.format(ls.getBetrag())
+          value = ueberweisung.getBetrag() != null
+              ? Einstellungen.BIGDECIMALFORMAT.format(ueberweisung.getBetrag())
               : "";
           break;
         case EMPFAENGER:
-          value = Adressaufbereitung.getAdressfeld(ls);
+          value = Adressaufbereitung.getAdressfeld(ueberweisung.getMitglied());
+          break;
+        case KONTOINHABER:
+          value = ueberweisung.getKontoinhaber();
           break;
       }
       map.put(var.getName(), value);
@@ -198,54 +140,6 @@ public class GutschriftMap extends AbstractMap
         case ABRECHNUNGSLAUF_FAELLIGKEIT:
           value = "10.01.2025";
           break;
-        case ANREDE_DU:
-          value = "Hallo Willi,";
-          break;
-        case ANREDE_FOERMLICH:
-          value = "Sehr geehrter Herr Dr. Dr. Wichtig,";
-          break;
-        case PERSONENART:
-          value = "n";
-          break;
-        case GESCHLECHT:
-          value = GeschlechtInput.MAENNLICH;
-          break;
-        case ANREDE:
-          value = "Herr";
-          break;
-        case TITEL:
-          value = "Dr. Dr.";
-          break;
-        case NAME:
-          value = "Wichtig";
-          break;
-        case VORNAME:
-          value = "Willi";
-          break;
-        case STRASSE:
-          value = "Bahnhofstr. 22";
-          break;
-        case ADRESSSIERUNGSZUSATZ:
-          value = "Hinterhof bei Müller";
-          break;
-        case PLZ:
-          value = "12345";
-          break;
-        case ORT:
-          value = "Testenhausen";
-          break;
-        case STAAT:
-          value = "Deutschland";
-          break;
-        case EMAIL:
-          value = "willi.wichtig@email.de";
-          break;
-        case MANDATID:
-          value = "12345";
-          break;
-        case MANDATDATUM:
-          value = "01.01.2024";
-          break;
         case BIC:
           value = "XXXXXXXXXXX";
           break;
@@ -266,6 +160,9 @@ public class GutschriftMap extends AbstractMap
           break;
         case EMPFAENGER:
           value = "Herr\nDr. Dr. Willi Wichtig\nHinterhof bei Müller\nBahnhofstr. 22\n12345 Testenhausen\nDeutschland";
+          break;
+        case KONTOINHABER:
+          value = "Dr. Dr. Willi Wichtig";
           break;
       }
       map.put(var.getName(), value);

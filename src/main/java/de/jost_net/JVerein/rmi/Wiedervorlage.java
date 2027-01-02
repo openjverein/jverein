@@ -19,12 +19,10 @@ package de.jost_net.JVerein.rmi;
 import java.rmi.RemoteException;
 import java.util.Date;
 
-public interface Wiedervorlage extends JVereinDBObject
+import de.jost_net.JVerein.server.IMitglied;
+
+public interface Wiedervorlage extends JVereinDBObject, IMitglied
 {
-  public Mitglied getMitglied() throws RemoteException;
-
-  public void setMitglied(Integer mitglied) throws RemoteException;
-
   public Date getDatum() throws RemoteException;
 
   public void setDatum(Date datum) throws RemoteException;

@@ -32,6 +32,7 @@ import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Mail;
 import de.jost_net.JVerein.rmi.Rechnung;
 import de.jost_net.JVerein.rmi.Spendenbescheinigung;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.datasource.rmi.DBService;
 import de.willuhn.datasource.rmi.ObjectNotFoundException;
@@ -56,7 +57,7 @@ public class DbBereinigenControl extends AbstractControl
 
   Date defaultDate = null;
 
-  private double anzahl = 8.0d;
+  private double anzahl = 9.0d;
 
   // Rechnungen loeschen
   private CheckboxInput rLoeschenInput = null;
@@ -79,6 +80,11 @@ public class DbBereinigenControl extends AbstractControl
   private CheckboxInput lLoeschenInput = null;
 
   private DateInput lDateInput = null;
+
+  // Überweisungen loeschen
+  private CheckboxInput ueberweisungenLoeschenInput = null;
+
+  private DateInput ueberweisungenDateInput = null;
 
   // Abrechnungslauf loeschen
   private CheckboxInput aLoeschenInput = null;
@@ -130,6 +136,8 @@ public class DbBereinigenControl extends AbstractControl
               (boolean) belegeLoeschenInput.getValue(),
               (Date) belegeDateInput.getValue(),
               (boolean) lLoeschenInput.getValue(), (Date) lDateInput.getValue(),
+              (boolean) ueberweisungenLoeschenInput.getValue(),
+              (Date) ueberweisungenDateInput.getValue(),
               (boolean) aLoeschenInput.getValue(), (Date) aDateInput.getValue(),
               (boolean) jLoeschenInput.getValue(), (Date) jDateInput.getValue(),
               (boolean) mLoeschenInput.getValue(),
@@ -149,6 +157,7 @@ public class DbBereinigenControl extends AbstractControl
       final boolean sloeschen, final Date sdate, final boolean bloeschen,
       final Date bdate, final boolean sollloeschen, final boolean belegloeschen,
       final Date belegdate, final boolean lloeschen, final Date ldate,
+      final boolean ueberweisungloeschen, final Date ueberweisungdate,
       final boolean aloeschen, final Date adate, final boolean jloeschen,
       final Date jdate, final boolean mloeschen, final Date mdate)
       throws RemoteException
@@ -235,6 +244,19 @@ public class DbBereinigenControl extends AbstractControl
           else if (lloeschen && ldate != null)
           {
             lastschriftenLoeschen(monitor, ldate);
+          }
+          monitor.setPercentComplete((int) (progress / anzahl * 100d));
+          progress++;
+
+          // Überweisungen löschen
+          if (ueberweisungloeschen && ueberweisungdate == null)
+          {
+            monitor
+                .log("Überweisungen löschen: Kein gültiges Datum eingegeben");
+          }
+          else if (ueberweisungloeschen && ueberweisungdate != null)
+          {
+            ueberweisungenLoeschen(monitor, ueberweisungdate);
           }
           monitor.setPercentComplete((int) (progress / anzahl * 100d));
           progress++;
@@ -401,6 +423,27 @@ public class DbBereinigenControl extends AbstractControl
     }
     lDateInput = new DateInput(defaultDate);
     return lDateInput;
+  }
+
+  // Überweisungen loeschen
+  public CheckboxInput getUeberweisungenLoeschen()
+  {
+    if (ueberweisungenLoeschenInput != null)
+    {
+      return ueberweisungenLoeschenInput;
+    }
+    ueberweisungenLoeschenInput = new CheckboxInput(false);
+    return ueberweisungenLoeschenInput;
+  }
+
+  public DateInput getDatumAuswahlUeberweisungen()
+  {
+    if (ueberweisungenDateInput != null)
+    {
+      return ueberweisungenDateInput;
+    }
+    ueberweisungenDateInput = new DateInput(defaultDate);
+    return ueberweisungenDateInput;
   }
 
   // Abrechnungslauf loeschen
@@ -797,6 +840,58 @@ public class DbBereinigenControl extends AbstractControl
     catch (Exception e)
     {
       String fehler = "Fehler beim Löschen von Lastschriften.";
+      monitor.setStatusText(fehler);
+    }
+  }
+
+  private void ueberweisungenLoeschen(ProgressMonitor monitor, final Date date)
+  {
+    try
+    {
+      DBIterator<Ueberweisung> it = Einstellungen.getDBService()
+          .createList(Ueberweisung.class);
+      it.join("abrechnungslauf");
+      it.addFilter("abrechnungslauf.id = ueberweisung.abrechnungslauf");
+      it.addFilter("faelligkeit < ?", date);
+      it.setOrder("order by faelligkeit");
+      int count = 0;
+      Ueberweisung ueberweisung = null;
+      while (it.hasNext())
+      {
+        try
+        {
+          ueberweisung = it.next();
+          ueberweisung.deleteForced();
+          count++;
+        }
+        catch (OperationCanceledException oce)
+        {
+          throw oce;
+        }
+        catch (Exception e)
+        {
+          String fehler = "Fehler beim Löschen der Überweisung mit Nr "
+              + ueberweisung.getID() + ", " + e.getMessage();
+          monitor.setStatusText(fehler);
+        }
+      }
+      if (count > 0)
+      {
+        monitor.setStatusText(String.format(
+            "%d Überweisung" + (count != 1 ? "en" : "") + " gelöscht.", count));
+      }
+      else
+      {
+        monitor.log("Keine Überweisungen im vorgegebenen Zeitraum vorhanden!");
+      }
+    }
+    catch (OperationCanceledException oce)
+    {
+      throw oce;
+    }
+    catch (Exception e)
+    {
+      String fehler = "Fehler beim Löschen von Überweisungen.";
       monitor.setStatusText(fehler);
     }
   }

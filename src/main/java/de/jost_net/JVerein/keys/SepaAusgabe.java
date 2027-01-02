@@ -19,7 +19,7 @@ package de.jost_net.JVerein.keys;
 /**
  * Abrechnungsausgabe
  */
-public enum UeberweisungAusgabe implements KeyEnum
+public enum SepaAusgabe implements KeyEnum
 {
 
   SEPA_DATEI(1, "Datei"),
@@ -29,7 +29,7 @@ public enum UeberweisungAusgabe implements KeyEnum
 
   private final int key;
 
-  UeberweisungAusgabe(int key, String text)
+  SepaAusgabe(int key, String text)
   {
     this.key = key;
     this.text = text;
@@ -46,9 +46,9 @@ public enum UeberweisungAusgabe implements KeyEnum
     return text;
   }
 
-  public static UeberweisungAusgabe getByKey(int key)
+  public static SepaAusgabe getByKey(int key)
   {
-    for (UeberweisungAusgabe ara : UeberweisungAusgabe.values())
+    for (SepaAusgabe ara : SepaAusgabe.values())
     {
       if (ara.getKey() == key)
       {

@@ -26,7 +26,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.Map;
 import java.util.Properties;
 
 import org.kapott.hbci.GV.SepaUtil;
@@ -36,11 +35,8 @@ import org.kapott.hbci.sepa.SepaVersion;
 
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.Einstellungen.Property;
-import de.jost_net.JVerein.Variable.AllgemeineMap;
-import de.jost_net.JVerein.Variable.LastschriftMap;
-import de.jost_net.JVerein.keys.UeberweisungAusgabe;
-import de.jost_net.JVerein.rmi.Lastschrift;
-import de.jost_net.JVerein.rmi.Mitglied;
+import de.jost_net.JVerein.keys.SepaAusgabe;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.util.JVDateFormatDATETIME;
 import de.jost_net.JVerein.util.StringTool;
 import de.jost_net.OBanToo.SEPA.SEPAException;
@@ -56,13 +52,13 @@ import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class Ueberweisung
+public class UeberweisungAusgabe
 {
   private BigDecimal betrag = null;
 
   private SepaSammelUeberweisung hibiscusAuftrag = null;
 
-  public Ueberweisung(BigDecimal betrag)
+  public UeberweisungAusgabe(BigDecimal betrag)
   {
     this.betrag = betrag;
   }
@@ -77,103 +73,78 @@ public class Ueberweisung
     return hibiscusAuftrag;
   }
 
-  public int write(ArrayList<Lastschrift> lastschriften, File file, Date faell,
-      UeberweisungAusgabe ausgabe, String verwendungszweck) throws Exception
+  public int write(ArrayList<Ueberweisung> ueberweisungen, File file,
+      Date faell, SepaAusgabe ausgabe) throws Exception
   {
     switch (ausgabe)
     {
       case SEPA_DATEI:
-        return dateiausgabe(lastschriften, file, faell, ausgabe,
-            verwendungszweck);
+        return dateiausgabe(ueberweisungen, file, faell);
 
       case HIBISCUS:
-        return hibiscusausgabe(lastschriften, file, faell, ausgabe,
-            verwendungszweck);
+        return hibiscusausgabe(ueberweisungen, faell);
     }
     return -1;
   }
 
   @SuppressWarnings("unchecked")
-  private int dateiausgabe(ArrayList<Lastschrift> lastschriften, File file,
-      Date faell, UeberweisungAusgabe ausgabe, String verwendungszweck)
-      throws Exception
+  private int dateiausgabe(ArrayList<Ueberweisung> ueberweisungen, File file,
+      Date faell) throws Exception
   {
     SepaVersion sepaVersion = SepaVersion
         .byURN((String) Einstellungen.getEinstellung(Property.CT1SEPAVERSION));
-    Properties ls_properties = new Properties();
-    ls_properties.setProperty("src.bic",
+    Properties properties = new Properties();
+    properties.setProperty("src.bic",
         (String) Einstellungen.getEinstellung(Property.BIC));
-    ls_properties.setProperty("src.iban",
+    properties.setProperty("src.iban",
         (String) Einstellungen.getEinstellung(Property.IBAN));
-    ls_properties.setProperty("src.name",
+    properties.setProperty("src.name",
         ((String) Einstellungen.getEinstellung(Property.NAME)).toUpperCase());
     long epochtime = Calendar.getInstance().getTimeInMillis();
     String epochtime_string = Long.toString(epochtime);
     DateFormat ISO_DATE = new SimpleDateFormat(SepaUtil.DATE_FORMAT);
-    ls_properties.setProperty("sepaid", epochtime_string);
-    ls_properties.setProperty("pmtinfid", epochtime_string);
-    ls_properties.setProperty("date", ISO_DATE.format(faell));
-    ls_properties.setProperty("batchbook", "false");
+    properties.setProperty("sepaid", epochtime_string);
+    properties.setProperty("pmtinfid", epochtime_string);
+    properties.setProperty("date", ISO_DATE.format(faell));
+    properties.setProperty("batchbook", "false");
     int counter = 0;
-    for (Lastschrift ls : lastschriften)
+    for (Ueberweisung ueberweisung : ueberweisungen)
     {
-      ls_properties.setProperty(SepaUtil.insertIndex("dst.bic", counter),
-          StringTool.trimToEmpty(ls.getBic()));
-      ls_properties.setProperty(SepaUtil.insertIndex("dst.iban", counter),
-          StringTool.trimToEmpty(ls.getIban()));
-      if (ls.getMitglied() != null)
-      {
-        ls_properties.setProperty(SepaUtil.insertIndex("dst.name", counter),
-            StringTool.trimToEmpty(ls.getMitglied()
-                .getKontoinhaber(Mitglied.namenformat.KONTOINHABER)
-                .toUpperCase()));
-      }
+      properties.setProperty(SepaUtil.insertIndex("dst.bic", counter),
+          StringTool.trimToEmpty(ueberweisung.getBic()));
+      properties.setProperty(SepaUtil.insertIndex("dst.iban", counter),
+          StringTool.trimToEmpty(ueberweisung.getIban()));
+      properties.setProperty(SepaUtil.insertIndex("dst.name", counter),
+          StringTool.trimToEmpty(ueberweisung.getKontoinhaber().toUpperCase()));
       if (betrag != null)
       {
-        ls_properties.setProperty(SepaUtil.insertIndex("btg.value", counter),
+        properties.setProperty(SepaUtil.insertIndex("btg.value", counter),
             betrag.toString());
       }
       else
       {
-        ls_properties.setProperty(SepaUtil.insertIndex("btg.value", counter),
-            ls.getBetrag().toString());
+        properties.setProperty(SepaUtil.insertIndex("btg.value", counter),
+            ueberweisung.getBetrag().toString());
       }
-      ls_properties.setProperty(SepaUtil.insertIndex("btg.curr", counter),
+      properties.setProperty(SepaUtil.insertIndex("btg.curr", counter),
           HBCIProperties.CURRENCY_DEFAULT_DE);
-      if (verwendungszweck != null)
-      {
-        ls_properties.setProperty(SepaUtil.insertIndex("usage", counter),
-            StringTool.trimToEmpty(eval(ls, verwendungszweck)));
-      }
-      else
-      {
-        ls_properties.setProperty(SepaUtil.insertIndex("usage", counter),
-            StringTool.trimToEmpty(ls.getVerwendungszweck()));
-      }
-      ls_properties.setProperty(SepaUtil.insertIndex("endtoendid", counter),
+      properties.setProperty(SepaUtil.insertIndex("usage", counter),
+          StringTool.trimToEmpty(ueberweisung.getVerwendungszweck()));
+      properties.setProperty(SepaUtil.insertIndex("endtoendid", counter),
           "NOTPROVIDED");
-      ls_properties.setProperty(SepaUtil.insertIndex("mandateid", counter),
-          StringTool.trimToEmpty(ls.getMandatID()));
-      if (ls.getMandatDatum() != null)
-      {
-        ls_properties.setProperty(
-            SepaUtil.insertIndex("manddateofsig", counter),
-            ISO_DATE.format(ls.getMandatDatum()));
-      }
       counter += 1;
     }
     final OutputStream os = Files.newOutputStream(file.toPath());
     System.setProperty("sepa.pain.formatted", "true");
     ISEPAGenerator<Properties> sepagenerator = SEPAGeneratorFactory
         .get("UebSEPA", sepaVersion);
-    sepagenerator.generate(ls_properties, os, true);
+    sepagenerator.generate(properties, os, true);
     os.close();
     return counter;
   }
 
-  private int hibiscusausgabe(ArrayList<Lastschrift> lastschriften, File file,
-      Date faell, UeberweisungAusgabe ct1ausgabe, String verwendungszweck)
-      throws Exception
+  private int hibiscusausgabe(ArrayList<Ueberweisung> ueberweisungen,
+      Date faell) throws Exception
   {
     try
     {
@@ -210,7 +181,7 @@ public class Ueberweisung
       sammelUeberweisung.setBezeichnung(
           "Gutschrift vom " + new JVDateFormatDATETIME().format(new Date()));
 
-      for (Lastschrift ls : lastschriften)
+      for (Ueberweisung ueberweisung : ueberweisungen)
       {
         SepaSammelUeberweisungBuchung ue = sammelUeberweisung.createBuchung();
 
@@ -220,29 +191,15 @@ public class Ueberweisung
         }
         else
         {
-          ue.setBetrag(ls.getBetrag().doubleValue());
+          ue.setBetrag(ueberweisung.getBetrag().doubleValue());
         }
-        ue.setGegenkontoBLZ(ls.getBic());
-        ue.setGegenkontoNummer(ls.getIban());
-        ue.setEndtoEndId(ls.getMandatID());
-        if (ls.getMitglied() != null)
-        {
-          ue.setGegenkontoName(
-              StringTool.getStringWithMaxLength(
-                  Zeichen.convert(ls.getMitglied()
-                      .getKontoinhaber(Mitglied.namenformat.KONTOINHABER)),
-                  255));
-        }
-        if (verwendungszweck != null)
-        {
-          ue.setZweck(StringTool.getStringWithMaxLength(
-              Zeichen.convert(eval(ls, verwendungszweck)), 140));
-        }
-        else
-        {
-          ue.setZweck(StringTool.getStringWithMaxLength(
-              Zeichen.convert(ls.getVerwendungszweck()), 140));
-        }
+        ue.setGegenkontoBLZ(ueberweisung.getBic());
+        ue.setGegenkontoNummer(ueberweisung.getIban());
+        ue.setEndtoEndId(ueberweisung.getMitglied().getID());
+        ue.setGegenkontoName(StringTool.getStringWithMaxLength(
+            Zeichen.convert(ueberweisung.getKontoinhaber()), 255));
+        ue.setZweck(StringTool.getStringWithMaxLength(
+            Zeichen.convert(ueberweisung.getVerwendungszweck()), 140));
         ue.store();
       }
       sammelUeberweisung.store();
@@ -257,13 +214,4 @@ public class Ueberweisung
     }
     return 1;
   }
-
-  private String eval(Lastschrift ls, String verwendungszweck)
-      throws ApplicationException, RemoteException
-  {
-    Map<String, Object> map = new LastschriftMap().getMap(ls, null);
-    map = new AllgemeineMap().getMap(map);
-    return VelocityTool.eval(map, verwendungszweck).toUpperCase();
-  }
-
 }

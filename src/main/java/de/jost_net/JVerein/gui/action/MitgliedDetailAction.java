@@ -25,16 +25,9 @@ import de.jost_net.JVerein.gui.view.NichtMitgliedDetailView;
 import de.jost_net.JVerein.gui.view.MitgliedDetailView;
 import de.jost_net.JVerein.rmi.Mitglied;
 import de.jost_net.JVerein.rmi.Buchung;
-import de.jost_net.JVerein.rmi.Arbeitseinsatz;
-import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Mitgliedstyp;
-import de.jost_net.JVerein.rmi.Rechnung;
-import de.jost_net.JVerein.rmi.Spendenbescheinigung;
-import de.jost_net.JVerein.rmi.Wiedervorlage;
-import de.jost_net.JVerein.rmi.Zusatzbetrag;
-import de.jost_net.JVerein.rmi.Lehrgang;
+import de.jost_net.JVerein.server.IMitglied;
 import de.jost_net.JVerein.rmi.MailEmpfaenger;
-import de.jost_net.JVerein.rmi.Lastschrift;
 import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.system.OperationCanceledException;
@@ -49,7 +42,15 @@ public class MitgliedDetailAction implements Action
     Mitglied mitglied;
     try
     {
-      if (context instanceof AbweichenderZahlerNode)
+      if (context instanceof Mitglied)
+      {
+        mitglied = (Mitglied) context;
+      }
+      else if (context instanceof IMitglied imitglied)
+      {
+        mitglied = imitglied.getMitglied();
+      }
+      else if (context instanceof AbweichenderZahlerNode)
       {
         AbweichenderZahlerNode azn = (AbweichenderZahlerNode) context;
         mitglied = azn.getMitglied();
@@ -58,50 +59,6 @@ public class MitgliedDetailAction implements Action
       {
         FamilienbeitragNode fbn = (FamilienbeitragNode) context;
         mitglied = fbn.getMitglied();
-      }
-      else if (context instanceof Arbeitseinsatz)
-      {
-        Arbeitseinsatz aeins = (Arbeitseinsatz) context;
-        mitglied = aeins.getMitglied();
-      }
-      else if (context instanceof Mitglied)
-      {
-        mitglied = (Mitglied) context;
-      }
-      else if (context instanceof Sollbuchung)
-      {
-        Sollbuchung s = (Sollbuchung) context;
-        mitglied = s.getMitglied();
-      }
-      else if (context instanceof Wiedervorlage)
-      {
-        Wiedervorlage w = (Wiedervorlage) context;
-        mitglied = w.getMitglied();
-      }
-      else if (context instanceof Zusatzbetrag)
-      {
-        Zusatzbetrag z = (Zusatzbetrag) context;
-        mitglied = z.getMitglied();
-      }
-      else if (context instanceof Lehrgang)
-      {
-        Lehrgang l = (Lehrgang) context;
-        mitglied = l.getMitglied();
-      }
-      else if (context instanceof Lastschrift)
-      {
-        Lastschrift l = (Lastschrift) context;
-        mitglied = l.getMitglied();
-      }
-      else if (context instanceof Rechnung)
-      {
-        Rechnung r = (Rechnung) context;
-        mitglied = r.getMitglied();
-      }
-      else if (context instanceof Spendenbescheinigung)
-      {
-        Spendenbescheinigung s = (Spendenbescheinigung) context;
-        mitglied = s.getMitglied();
       }
       else if ((context instanceof Buchung)
           && ((Buchung) context).getSollbuchung() != null)

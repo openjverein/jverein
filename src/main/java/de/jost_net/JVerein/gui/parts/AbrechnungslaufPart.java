@@ -61,6 +61,9 @@ public class AbrechnungslaufPart implements Part
     TabGroup tabLastschriften = new TabGroup(folder, "Lastschriften", true, 1);
     control.getLastschriftList().paint(tabLastschriften.getComposite());
 
+    TabGroup tabUeberweisungen = new TabGroup(folder, "Überweisungen", true, 1);
+    control.getUeberweisungList().paint(tabUeberweisungen.getComposite());
+
     if ((boolean) Einstellungen.getEinstellung(Property.ZUSATZBETRAG))
     {
       TabGroup tabZusatzbetraege = new TabGroup(folder, "Zusatzbeträge", true,

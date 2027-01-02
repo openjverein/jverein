@@ -31,12 +31,14 @@ import de.jost_net.JVerein.gui.formatter.SollbuchungFormatter;
 import de.jost_net.JVerein.gui.menu.BuchungAbrechnugslaufMenu;
 import de.jost_net.JVerein.gui.menu.LastschriftMenu;
 import de.jost_net.JVerein.gui.menu.SollbuchungMenu;
+import de.jost_net.JVerein.gui.menu.UeberweisungMenu;
 import de.jost_net.JVerein.gui.menu.ZusatzbetraegeMenu;
 import de.jost_net.JVerein.gui.parts.BetragSummaryTablePart;
 import de.jost_net.JVerein.gui.parts.BuchungListTablePart;
 import de.jost_net.JVerein.gui.parts.JVereinTablePart;
 import de.jost_net.JVerein.gui.view.LastschriftDetailView;
 import de.jost_net.JVerein.gui.view.SollbuchungDetailView;
+import de.jost_net.JVerein.gui.view.UeberweisungDetailView;
 import de.jost_net.JVerein.gui.view.ZusatzbetragDetailView;
 import de.jost_net.JVerein.keys.Abrechnungsmodi;
 import de.jost_net.JVerein.keys.SplitbuchungTyp;
@@ -48,6 +50,7 @@ import de.jost_net.JVerein.rmi.JVereinDBObject;
 import de.jost_net.JVerein.rmi.Lastschrift;
 import de.jost_net.JVerein.rmi.Sollbuchung;
 import de.jost_net.JVerein.rmi.Steuer;
+import de.jost_net.JVerein.rmi.Ueberweisung;
 import de.jost_net.JVerein.rmi.Zusatzbetrag;
 import de.jost_net.JVerein.util.Datum;
 import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
@@ -100,6 +103,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
 
   private BetragSummaryTablePart lastschriftList;
 
+  private BetragSummaryTablePart ueberweisungList;
+
   private BetragSummaryTablePart zusatzbetraegeList;
 
   private JVereinTablePart allebuchungList;
@@ -110,9 +115,11 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
 
   public final static int TAB_LASTSCHRIFTEN = 2;
 
-  public final static int TAB_ZUSATZBETRAEGE = 3;
+  public final static int TAB_UEBERWEISUNGEN = 3;
 
-  public final static int TAB_ALLEBUCHUNGEN = 4;
+  public final static int TAB_ZUSATZBETRAEGE = 4;
+
+  public final static int TAB_ALLEBUCHUNGEN = 5;
 
   private int selectedTab = TAB_BUCHUNGEN;
 
@@ -140,7 +147,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
     showMenue = false;
   }
 
-  private Abrechnungslauf getAbrechnungslauf()
+  public Abrechnungslauf getAbrechnungslauf()
   {
     if (abrl != null)
     {
@@ -311,6 +318,8 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         return getBuchungList();
       case TAB_LASTSCHRIFTEN:
         return getLastschriftList();
+      case TAB_UEBERWEISUNGEN:
+        return getUeberweisungList();
       case TAB_SOLLBUCHUNGEN:
         return getSollbuchungList();
       case TAB_ZUSATZBETRAEGE:
@@ -509,10 +518,44 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         new DateFormatter(new JVDateFormatTTMMJJJJ()));
     if (showMenue)
     {
-      lastschriftList.setContextMenu(new LastschriftMenu(lastschriftList));
+      lastschriftList.setContextMenu(new LastschriftMenu(null));
     }
     lastschriftList.setMulti(true);
     return lastschriftList;
+  }
+
+  public JVereinTablePart getUeberweisungList() throws RemoteException
+  {
+    if (ueberweisungList != null)
+    {
+      return ueberweisungList;
+    }
+    DBIterator<Ueberweisung> it = Einstellungen.getDBService()
+        .createList(Ueberweisung.class);
+    it.addFilter("abrechnungslauf = ?", getAbrechnungslauf().getID());
+
+    ueberweisungList = new BetragSummaryTablePart(it,
+        new EditAction(UeberweisungDetailView.class));
+    ueberweisungList.setTableName("Überweisungen");
+
+    ueberweisungList.addColumn("Nr", "id-int");
+    ueberweisungList.addColumn(getAbgeschlossenColumn(), false);
+    ueberweisungList.addColumn("Abrechnungslauf", "abrechnungslauf");
+    ueberweisungList.addColumn("Name", "mitglied.name");
+    ueberweisungList.addColumn("Vorname", "mitglied.vorname");
+    ueberweisungList.addColumn("Email", "mitglied.email");
+    ueberweisungList.addColumn("Zweck", "verwendungszweck");
+    ueberweisungList.addColumn("Betrag", "betrag",
+        new CurrencyFormatter("", Einstellungen.BIGDECIMALFORMAT));
+    ueberweisungList.addColumn("Fälligkeit", "faelligkeit",
+        new DateFormatter(new JVDateFormatTTMMJJJJ()));
+    ueberweisungList.addColumn("IBAN", "iban", new IBANFormatter());
+    if (showMenue)
+    {
+      ueberweisungList.setContextMenu(new UeberweisungMenu(null));
+    }
+    ueberweisungList.setMulti(true);
+    return ueberweisungList;
   }
 
   public JVereinTablePart getZusatzbetraegeList() throws RemoteException
@@ -584,8 +627,7 @@ public class AbrechnungslaufDetailControl extends VorZurueckControl
         new JaNeinFormatter(), false, Column.ALIGN_LEFT);
     if (showMenue)
     {
-      zusatzbetraegeList
-          .setContextMenu(new ZusatzbetraegeMenu(zusatzbetraegeList));
+      zusatzbetraegeList.setContextMenu(new ZusatzbetraegeMenu(null));
     }
     zusatzbetraegeList.setMulti(true);
 
